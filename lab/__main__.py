@@ -15,6 +15,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("serve", help="the API, the app, the MCP tools, and relate serve for the current run")
     r = sub.add_parser("run", help="run a recipe end to end, stopping before the push")
     r.add_argument("--recipe", default=None, help="a recipe YAML; default is the default recipe")
+    pu = sub.add_parser("push", help="print a run's review from the running lab and, with --confirm, push it "
+                                     "(a person's confirm, decision 54)")
+    pu.add_argument("run_id", metavar="RUN_ID")
+    pu.add_argument("--confirm", action="store_true", help="push after printing the review; without it nothing is sent")
+    pu.add_argument("--url", default=None,
+                    help="the running lab; default http://127.0.0.1:LAB_PORT, or port 8000 inside the lab's container")
     a = p.parse_args(argv)
 
     if a.cmd == "version":
@@ -37,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
         run = run_recipe(recipe)
         print(run.id)
         return 0
+    if a.cmd == "push":
+        from lab.api.push_cli import push_command
+
+        return push_command(a.run_id, confirm=a.confirm, url=a.url)
     return 2
 
 

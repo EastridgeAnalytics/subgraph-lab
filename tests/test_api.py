@@ -6,7 +6,9 @@ at the end run the real `relate` against the test Neo4j.
 """
 from __future__ import annotations
 
+import io
 import shutil
+import socket
 import threading
 import time
 from pathlib import Path
@@ -21,6 +23,7 @@ from lab.api.app import create_app
 from lab.api.connection import ConnectionState, check_connection
 from lab.api.errors import ApiError
 from lab.api.ops import LabState, check_run_id
+from lab.api.push_cli import default_url, push_command, summary_sentence
 from lab.api.worker import RunBusy, Worker
 from lab.contracts import api as contract
 from lab.contracts.api import ROUTES
@@ -594,6 +597,94 @@ def test_a_push_without_a_fresh_review_is_refused(client, scored_run, relate, ma
     assert d.status_code == 200, d.text
     r = client.post(f"/api/runs/{scored_run.id}/push", json={"confirm": True})
     assert r.status_code == 409 and "after the review" in r.json()["detail"] and relate.real_pushes == []
+
+
+# ---- the push command: a person's door (decision 54) --------------------------------------------------------------
+def push_cli(client, run_id: str, confirm: bool = False) -> tuple[int, str, str]:
+    """`python -m lab push RUN_ID [--confirm]` against the app in this process: its exit code, stdout and stderr."""
+    out, err = io.StringIO(), io.StringIO()
+    code = push_command(run_id, confirm=confirm, client=client, out=out, err=err)
+    return code, out.getvalue(), err.getvalue()
+
+
+def test_the_command_says_the_screens_sentence():
+    delta = contract.Delta(new_alerts=1, new_communities=1, accounts_scored=1, score_changes={}, missing_remote_keys=0,
+                           sampled=0, vectors=0, dispositions=0, bytes_estimate=0)
+    assert summary_sentence(delta) == ("This push adds 1 alert and 1 community, updates scores on 1 account, and "
+                                       "deletes nothing.")
+    more = delta.model_copy(update={"new_alerts": 0, "new_communities": 1200, "accounts_scored": 0})
+    assert summary_sentence(more) == ("This push adds 0 alerts and 1,200 communities, updates scores on 0 accounts, "
+                                      "and deletes nothing.")
+
+
+def test_the_command_without_confirm_prints_the_review_and_sends_nothing(client, scored_run, relate, master):
+    scored_run.manifest.push_requested_at = "2026-12-01T09:30:12.345678Z"  # as an agent's apply_push leaves it
+    scored_run.save()
+    code, out, err = push_cli(client, scored_run.id)
+    assert (code, err) == (0, "")
+    assert out.startswith(f"Run {scored_run.id}\nThis push adds ") and "updates scores on 200 accounts" in out
+    assert "An agent asked for this push at 2026-12-01T09:30:12.345678Z. Nothing has been sent." in out
+    assert all(entity in out for entity in ("Account", "Alert", "RiskCommunity"))
+    assert "200 accounts scored" in out
+    assert out.rstrip().endswith(f"Nothing was sent. To push it: python -m lab push {scored_run.id} --confirm")
+    assert relate.real_pushes == [] and master.writes() == []
+    assert RunManifest.load(scored_run.paths.manifest).step("push").status is StepStatus.PENDING
+
+
+def test_the_command_with_confirm_prints_the_review_then_pushes(client, scored_run, relate, master):
+    """No review is on record: the command's own review is the fresh one the push needs (decision 37)."""
+    assert RunManifest.load(scored_run.paths.manifest).step("review").status is StepStatus.PENDING
+    code, out, err = push_cli(client, scored_run.id, confirm=True)
+    assert (code, err) == (0, "")
+    assert out.index("and deletes nothing.") < out.index("\nPushed.\n")  # the review first, then the push
+    assert "LabRun" in out[out.index("\nPushed.\n"):] and len(relate.real_pushes) == 2
+    assert RunManifest.load(scored_run.paths.manifest).step("push").status is StepStatus.DONE
+
+
+def test_the_command_exits_1_when_the_push_stops_part_way(client, scored_run, master, monkeypatch):
+    stops = FakeRelate(fail_at="Alert")
+    monkeypatch.setattr("lab.roundtrip.push.relate_cli", stops)
+    code, out, err = push_cli(client, scored_run.id, confirm=True)
+    assert (code, err) == (1, "")
+    assert "The push stopped part way. Nothing was deleted." in out
+    assert f"python -m lab push {scored_run.id} --confirm again" in out
+    assert RunManifest.load(scored_run.paths.manifest).step("push").status is StepStatus.FAILED
+
+
+def test_the_command_exits_2_with_the_labs_sentence_when_the_lab_refuses(client, state, scored_run, data_dir, relate,
+                                                                          master):
+    empty = Run.create(Recipe(), data_dir=data_dir)
+    for run_id, sentence in ((ABSENT, f"no run {ABSENT}"), ("not-a-run", "a run id looks like"),
+                             (empty.id, "nothing is staged")):
+        for confirm in (False, True):
+            code, out, err = push_cli(client, run_id, confirm=confirm)
+            assert (code, out) == (2, "") and sentence in err and err.count("\n") == 1, (run_id, err)
+    with state.worker.exclusive(scored_run.id):  # the run is busy: the review is refused, so nothing is pushed
+        code, out, err = push_cli(client, scored_run.id, confirm=True)
+    assert code == 2 and out == "" and "in use" in err
+    assert relate.real_pushes == [] and master.writes() == []
+
+
+def test_the_command_says_in_one_line_when_the_lab_is_not_there(capsys):
+    from lab.__main__ import main
+
+    with socket.socket() as s:  # a port nothing listens on
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    code = main(["push", ABSENT, "--confirm", "--url", f"http://127.0.0.1:{port}"])
+    captured = capsys.readouterr()
+    assert code == 2 and captured.out == ""
+    assert captured.err == f"The lab is not reachable at http://127.0.0.1:{port}: start it, or pass --url. " \
+                           "Nothing was sent.\n"
+
+
+def test_the_command_finds_the_lab_where_it_listens(data_dir, monkeypatch):
+    monkeypatch.setenv("LAB_PORT", "9123")
+    reload_settings()
+    assert default_url() == "http://127.0.0.1:9123"  # on the host: LAB_PORT
+    monkeypatch.setenv("LAB_RELATE_HOST", "0.0.0.0")
+    reload_settings()
+    assert default_url() == "http://127.0.0.1:8000"  # in the container: the port the lab listens on there
 
 
 # ---- the timeline ----------------------------------------------------------------------------------------------
