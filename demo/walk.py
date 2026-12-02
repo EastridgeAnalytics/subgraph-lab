@@ -3,14 +3,17 @@
     uv run python demo/walk.py run            Connect, Models, Slice and estimate, Run until done; prints the run id
     uv run python demo/walk.py ring RUN KEY   Results, the community KEY, a reviewer decision, search, Review and push
     uv run python demo/walk.py neo4j RUN KEY PASSWORD   Neo4j Browser on the bundled Neo4j: the ring on the master graph
-    uv run python demo/walk.py agent RUN KEY  The agent's run (demo/agent.md): the Run screen and its community's summary
+    uv run python demo/walk.py agent RUN KEY  The agent's run (demo/agent.md): the Run screen, its community's summary,
+                                              and Review and push saying the agent asked for the push
 
 Screenshots go to demo/shots/, which is not committed. `build_walkthrough.py` crops them into img/ and writes the
 pages. Needs the lab running (`docker compose --profile local up`, or `uv run python -m lab serve` against it) and
-Playwright with Chromium (`uv run --with playwright python -m playwright install chromium`).
+Playwright with Chromium (`uv run --with playwright python -m playwright install chromium`). A lab on another port,
+or another folder for the shots: set LAB_WALK_URL or LAB_WALK_SHOTS.
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 import time
@@ -18,9 +21,9 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = "http://localhost:8000"
+BASE = os.environ.get("LAB_WALK_URL", "http://localhost:8000").rstrip("/")
 NEO4J_BROWSER = "http://localhost:17474/browser/?dbms=neo4j://neo4j@localhost:17687&db=neo4j"
-OUT = Path(__file__).resolve().parent / "shots"
+OUT = Path(os.environ.get("LAB_WALK_SHOTS") or Path(__file__).resolve().parent / "shots")
 SINCE = "2026-10-20"
 SEARCH_TEXT = "new accounts sharing one device and address"
 REVIEWER = "Demo reviewer"
@@ -155,6 +158,12 @@ def stage_agent(run_id: str, key: str) -> None:
         card.scroll_into_view_if_needed()
         time.sleep(0.5)
         shot(page, "31-agent-summary", clip=card)
+        # Decision 54: the agent asked for the push; the person reads the review and confirms. Opening the screen
+        # records a review and sends nothing.
+        page.goto(f"{BASE}/review?run={run_id}")
+        expect(page.get_by_text("An agent asked for this push")).to_be_visible()
+        time.sleep(1)
+        shot(page, "32-agent-asked")  # the top of the screen: the sentence, the target graph and the notice
         b.close()
 
 
