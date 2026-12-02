@@ -24,8 +24,8 @@ INTRO = """\
 Gave Claude Code (Sonnet) two MCP servers, the lab's and Relate's, and nothing else. The task, in plain words: find
 the riskiest ring among accounts active since 20 October 2026 and explain it. It found R0006, the planted ring a
 person finds in [the walkthrough](README.md). On the way it pulled a slice, searched it, scored it, read the
-communities through Relate, wrote a summary the lab checked, read the dry run and pushed the results back with a
-confirm. 13 turns, 2.8 minutes.
+communities through Relate, wrote a summary the lab checked, read the dry run and asked for the push, which waits
+for a person to confirm it. {turns} turns, {minutes} minutes.
 
 This page is rendered from the session's log, [`agent/session.jsonl`](agent/session.jsonl), by
 [`build_agent.py`](build_agent.py). Nobody edits it by hand.
@@ -40,9 +40,11 @@ None of these rely on the prompt. Each is a flag or a check in the lab's code.
   refuses any write sent through it.
 - **Actions go through the lab's nine tools.** The long ones queue their work and answer at once. `run_status`
   waits for them.
-- **One write reaches the master graph: `apply_push` with `confirm` set to the JSON boolean `true`.** A string or a
-  number is refused (decision 50). It fails without a `preview_push` newer
-  than the last thing staged. That review is Relate's dry run plus the lab's own delta.
+- **The agent can only ask for the push. A person confirms it.** `apply_push` needs `confirm` set to the JSON
+  boolean `true` (a string or a number is refused, decision 50) and a `preview_push` newer than the last thing
+  staged. Then it sends nothing. A person reads the same review, Relate's dry run plus the lab's own delta, and
+  confirms it in the app or with `python -m lab push` (decision 54). `LAB_PERSON_CONFIRMS=0` lets the tool push,
+  for unattended runs.
 - **The agent's summary gets the same checks as the API's.** Every number has to be in the evidence, every member it
   names has to be a member, and no verdict words. A summary that fails is replaced by the template, and the tool
   says why. This one failed on three numbers.
@@ -55,6 +57,7 @@ installed, from the repo root, in any shell:
 ```
 uv run python demo/agent/run.py      # the prompt is demo/agent/prompt.md; the ports come from .env, as Compose's do
 uv run python demo/build_agent.py    # this page, from the new log
+uv run python -m lab push RUN_ID --confirm   # a person confirms the push the agent asked for, or in the app
 ```
 """
 
@@ -214,6 +217,8 @@ def summarise(server: str, name: str, args: dict, text: str, is_error: bool) -> 
                 f"{d.get('new_communities')} new communities, {d.get('vectors')} vectors, {d.get('dispositions')} reviewer "
                 f"decisions, about {d.get('bytes_estimate', 0) / 2**10:.0f} KB.")
     if name == "apply_push":
+        if data.get("waiting_for_person"):  # decision 54: the agent asked; nothing was sent
+            return f"Waiting for a person: {data.get('message', '')}"
         return (f"Pushed: {data.get('pushed')}. {data.get('message', '')}\n\n{plan_table(data.get('entities', []), landed=True)}")
     if isinstance(data, dict):
         bits = []
@@ -244,16 +249,18 @@ def render() -> str:
     servers = ", ".join(f"`{s.get('name')}` {s.get('status')}" for s in init.get("mcp_servers", []))
     tools = [t for t in init.get("tools", []) if t.startswith("mcp__")]
     other = [t for t in init.get("tools", []) if not t.startswith("mcp__")]
-    out = [INTRO, "## The session", ""]
+    turns, minutes = final.get("num_turns", "?"), round(final.get("duration_ms", 0) / 60000, 1)  # the log's own record
+    out = [INTRO.format(turns=turns, minutes=minutes), "## The session", ""]
     out.append(f"Model `{init.get('model', '?')}`. MCP servers: {servers}. Tools the agent had: {len(tools)} from the "
                f"two servers" + (f", and {', '.join(other)}" if other else ", and nothing else") + ". "
-               f"{final.get('num_turns', '?')} turns, {round(final.get('duration_ms', 0) / 60000, 1)} minutes.")
+               f"{turns} turns, {minutes} minutes.")
     out.append("")
     if MANIFEST.exists():
         m = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        pushed = m.get("routes", {}).get("push")
         out.append(f"The run it made, from the lab's manifest ([`agent/manifest.json`](agent/manifest.json)): "
-                   f"`{m.get('run_id')}`, pulled by `{m.get('routes', {}).get('pull')}` and pushed by "
-                   f"`{m.get('routes', {}).get('push')}`.")
+                   f"`{m.get('run_id')}`, pulled by `{m.get('routes', {}).get('pull')}` and "
+                   + (f"pushed by `{pushed}`." if pushed else "not pushed when the manifest was saved."))
         out += ["", steps_table(m), ""]
 
     report = (final.get("result") or "").strip()  # the last message is the report: shown once, under its heading
