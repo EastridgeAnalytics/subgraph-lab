@@ -236,7 +236,7 @@ Two ways to find the next one. **Communities like this one** runs one hybrid sea
 
 ### 11. Review the push
 
-Before anything is written, the lab shows two things side by side. One is the plan from Relate's dry run. The other is **the lab's own comparison with the master graph**: 211 new alerts, 172 new communities, scores on 7,254 accounts, one reviewer decision. Nothing is deleted, ever.
+Before anything is written, the lab shows two things side by side. One is the plan from Relate's dry run. The other is **the lab's own comparison with the master graph**: 211 new alerts, 172 new communities, scores on 7,254 accounts, one reviewer decision. A push deletes nothing.
 
 ![Review and push: the delta and the plan, before anything is sent.](img/review.png)
 
@@ -244,7 +244,7 @@ Before anything is written, the lab shows two things side by side. One is the pl
 
 ### 12. One confirm
 
-The confirm names the graph it will write to and says what will land. It is the only place in the lab that writes to the master graph. An agent working through the lab's tools gets the same gate.
+The confirm names the graph it will write to and says what will land. It is a person's, here or with `python -m lab push RUN_ID --confirm`. An agent working through the lab's tools can ask for the push, and this screen then says so, but it cannot confirm it.
 
 ![The one confirm.](img/confirm.png)
 
