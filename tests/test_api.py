@@ -575,6 +575,8 @@ def test_a_confirmed_push_lands_every_entity_and_the_labrun(client, scored_run, 
     assert r.status_code == 200, r.text
     result = contract.PushResult.model_validate(r.json())
     assert result.pushed and all(e.landed for e in result.entities) and "LabRun" in {e.entity for e in result.entities}
+    assert not result.waiting_for_person  # decision 54: the route is a person's door, and pushes with the setting on
+    assert get_settings().person_confirms is True
     assert len(relate.real_pushes) == 2  # everything, then the LabRun
     assert RunManifest.load(scored_run.paths.manifest).step("push").status is StepStatus.DONE
 

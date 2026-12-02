@@ -105,11 +105,12 @@ def test_a4_a_search_slice_keeps_to_k_and_h_with_the_estimate_first(data_dir, fi
     run.close()
 
 
-# ---- A5 · an agent runs the loop through the tools; apply fails without confirm --------------------------------------
+# ---- A5 · an agent runs the loop through the tools and asks for the push; a person's confirm pushes ------------------
 @pytest.mark.live
-def test_a5_an_agent_runs_the_loop_and_apply_needs_confirm(live_neo4j, data_dir):
+def test_a5_an_agent_runs_the_loop_and_asks_and_a_person_pushes(live_neo4j, data_dir, monkeypatch):
     """The functions the MCP tools call, in the order an agent calls them. tests/test_mcp.py runs the same over the
-    MCP transport."""
+    MCP transport. `apply_push` is `ops.request_push`: by default it asks and sends nothing (decision 54), and the
+    person's confirm is `ops.push`, what the REST route, the app and `python -m lab push` run."""
     from lab.api import ops
     from lab.api.worker import Worker
     from lab.common.neo4j import master_rows
@@ -119,6 +120,8 @@ def test_a5_an_agent_runs_the_loop_and_apply_needs_confirm(live_neo4j, data_dir)
     from tests.push_helpers import wipe_lab
 
     wipe_lab()
+    monkeypatch.delenv("LAB_PERSON_CONFIRMS", raising=False)  # the default: a person confirms
+    reload_settings()
     state = ops.LabState(worker=Worker())
     state.worker.start()
     try:
@@ -132,10 +135,17 @@ def test_a5_an_agent_runs_the_loop_and_apply_needs_confirm(live_neo4j, data_dir)
         m = ops.run_status(out.run_id, wait_seconds=240)
         assert m.step("score").status is StepStatus.DONE, m.step("score").note
         assert ops.review(state, out.run_id).plan
+
+        def labruns() -> int:
+            return master_rows("MATCH (r:LabRun {run_id: $id}) RETURN count(r) AS n", {"id": out.run_id})[0]["n"]
+
         with pytest.raises(PushNotConfirmed):
-            ops.push(state, out.run_id, confirm=False)
-        assert ops.push(state, out.run_id, confirm=True).pushed
-        assert master_rows("MATCH (r:LabRun {run_id: $id}) RETURN count(r) AS n", {"id": out.run_id})[0]["n"] == 1
+            ops.request_push(state, out.run_id, confirm=False)
+        asked = ops.request_push(state, out.run_id, confirm=True)  # the agent's apply_push
+        assert asked.waiting_for_person and not asked.pushed and labruns() == 0
+        assert ops.review(state, out.run_id).push_requested_at  # what the person sees
+        assert ops.push(state, out.run_id, confirm=True).pushed  # the person's confirm
+        assert labruns() == 1
     finally:
         state.worker.stop()
         wipe_lab()

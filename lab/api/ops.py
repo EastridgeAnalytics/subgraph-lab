@@ -10,6 +10,8 @@ Rules kept here:
   `worker.exclusive` first, and only then reads its manifest, so it never runs beside the worker or another
   request on the same run. Work that only reads takes a `RunView`, which never opens the manifest (`view.py`).
 - `push` refuses without `confirm=True` before it opens anything. `apply` refuses again, as its first act.
+- `push` is a person's door: the REST route, which the app and `python -m lab push` call. The `apply_push` tool is
+  `request_push`, which by default records that an agent asked and sends nothing (decision 54).
 """
 from __future__ import annotations
 
@@ -32,7 +34,7 @@ from lab.contracts.api import (
     SliceEstimate,
     SliceRequest,
 )
-from lab.contracts.manifest import RunManifest, StepStatus
+from lab.contracts.manifest import RunManifest, StepStatus, now_iso
 from lab.contracts.recipe import Recipe
 from lab.contracts.tools import (
     DescribeIn,
@@ -182,6 +184,33 @@ def push(state: LabState, run_id: str, confirm: bool) -> PushResult:
             return run.apply_push(confirm=True)
         finally:
             run.close()
+
+
+def request_push(state: LabState, run_id: str, confirm: bool) -> PushResult:
+    """The `apply_push` tool (decision 54): an agent asks for the push, and a person confirms it in the app or with
+    `python -m lab push RUN_ID --confirm`, both through `push`. With LAB_PERSON_CONFIRMS off it is `push` itself.
+
+    It refuses as `push` does and in the same order: no confirm (before anything is opened), a bad or missing run, a run
+    busy elsewhere, no review newer than the last thing staged (decision 37). Then it records the time on the manifest
+    as `push_requested_at` and sends nothing to the master graph."""
+    from lab.settings import get_settings
+
+    if confirm is not True or not get_settings().person_confirms:
+        return push(state, run_id, confirm)  # the same refusal without a confirm; with the setting off, the push
+    check_run_id(run_id)
+    with state.worker.exclusive(run_id):
+        run = load_run(run_id)
+        try:
+            require_fresh_review(run)
+            run.manifest.push_requested_at = now_iso()
+            run.save()
+        finally:
+            run.close()
+    return PushResult(
+        run_id=run_id, pushed=False, waiting_for_person=True, entities=[],
+        message=(f"Nothing was sent. The push of {run_id} waits for a person to confirm it: Review and push in the app "
+                 f"(/review?run={run_id}), or `python -m lab push {run_id} --confirm`."),
+    )
 
 
 def require_fresh_review(run) -> None:

@@ -223,7 +223,9 @@ test("a second click cannot send a second push while one is on its way", async (
   expect(screen.getByText(/Sending to the master graph/)).toBeInTheDocument();
   expect(push).toHaveBeenCalledTimes(1);
 
-  await act(async () => { release({ run_id: DONE, pushed: true, resumed: false, entities: [], message: "Pushed 0 entities." }); });
+  await act(async () => {
+    release({ run_id: DONE, pushed: true, resumed: false, waiting_for_person: false, entities: [], message: "Pushed 0 entities." });
+  });
   expect(await screen.findByText("Pushed to the master graph")).toBeInTheDocument();
   expect(push).toHaveBeenCalledTimes(1);
 });

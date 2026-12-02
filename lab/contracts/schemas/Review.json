@@ -133,6 +133,18 @@
       "title": "Plan Text",
       "type": "string"
     },
+    "push_requested_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Push Requested At"
+    },
     "run_id": {
       "title": "Run Id",
       "type": "string"

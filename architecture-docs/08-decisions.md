@@ -150,6 +150,13 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
     is `up --build`, so the image always comes from the code in the folder. A second clone sets
     `COMPOSE_PROJECT_NAME` and its own ports in `.env`, which Compose reads before the file's name. Dropping the
     fixed name would not help: a clone made by the README is a folder called `subgraph-lab` either way.
+54. **An agent asks; a person confirms.** `apply_push` refuses as before: without the JSON boolean `true` (decision
+    50) and without a fresh review (decision 37). With both, it records `push_requested_at` on the run's manifest and
+    sends nothing. A person confirms in Review and push, which says when the agent asked, or with
+    `python -m lab push RUN_ID --confirm`, which prints the same review first. Both go through the REST route, which
+    is unchanged. An agent that confirms its own write removes the one checkpoint before the system of record; the
+    person reads the same dry run and delta the agent read. `LAB_PERSON_CONFIRMS=0` gives the tool its old
+    behaviour, for CI and unattended runs.
 
 ## Open
 

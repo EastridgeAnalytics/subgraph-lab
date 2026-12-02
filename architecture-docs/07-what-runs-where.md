@@ -77,6 +77,7 @@ inline in code.
 |---|---|---|
 | `NEO4J_URI` · `NEO4J_USERNAME` · `NEO4J_PASSWORD` · `NEO4J_DATABASE` | The bundled Neo4j | The master graph, for the Bolt driver |
 | `NEO4J_QUERY_URI` | Derived from `NEO4J_URI` | The `http(s)` Query API that `relate pull` and `relate push` use. Set it when Neo4j's ports are not the defaults |
+| `LAB_PERSON_CONFIRMS` | On | On, an agent's `apply_push` asks for the push and sends nothing; a person confirms it in the app or with `python -m lab push RUN_ID --confirm`. Off (`0`), for CI and unattended runs, `apply_push` pushes (decision 54) |
 | `ANTHROPIC_API_KEY` | Unset | Summaries through the Anthropic API. Unset, the agent or the template writes them ([05](05-summaries.md)) |
 | `LAB_MODEL` | `claude-sonnet-5-5` | The model behind summaries |
 | `LAB_SEARCH_K` · `LAB_SEARCH_HOPS` | 50 · 1 | Defaults for a search slice; a hop is one account-to-account step (decision 41) |

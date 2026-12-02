@@ -49,6 +49,8 @@ export interface RunManifest {
   run_id: string; recipe_hash: string; created_at: string; finished_at?: string | null; status: StepStatus;
   routes: Record<string, Route>; fallbacks: Fallback[]; steps: Step[]; push: PushEntity[];
   counts: Record<string, number>; model_hash?: string | null; factor_version?: string | null;
+  /** Decision 54: when an agent asked for the push. A person confirms it. */
+  push_requested_at?: string | null;
 }
 export interface RunStarted { run_id: string }
 export interface RunsList { runs: RunManifest[] }
@@ -98,8 +100,17 @@ export interface Delta {
   new_alerts: number; new_communities: number; accounts_scored: number; score_changes: Record<string, number>;
   missing_remote_keys: number; sampled: number; vectors: number; dispositions: number; bytes_estimate: number;
 }
-export interface Review { run_id: string; plan: PushEntity[]; plan_text: string; delta: Delta }
-export interface PushResult { run_id: string; pushed: boolean; entities: PushEntity[]; resumed: boolean; message: string }
+export interface Review {
+  run_id: string; plan: PushEntity[]; plan_text: string; delta: Delta;
+  /** Decision 54: when an agent asked for this push, while the push is not done. */
+  push_requested_at?: string | null;
+}
+export interface PushResult {
+  run_id: string; pushed: boolean; entities: PushEntity[]; resumed: boolean;
+  /** Decision 54: the agent's tool asked for the push and sent nothing; a person confirms it. */
+  waiting_for_person: boolean;
+  message: string;
+}
 export interface DispositionRequest { kind: "account" | "alert" | "community"; key: string; disposition: Disposition; by: string }
 export interface DispositionResult { ok: boolean; staged: boolean }
 export interface TimelinePoint { at: string; accounts: number; payments: number; amount: number }

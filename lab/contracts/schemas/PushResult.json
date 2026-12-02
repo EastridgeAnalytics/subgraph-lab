@@ -86,6 +86,11 @@
     "run_id": {
       "title": "Run Id",
       "type": "string"
+    },
+    "waiting_for_person": {
+      "default": false,
+      "title": "Waiting For Person",
+      "type": "boolean"
     }
   },
   "required": [

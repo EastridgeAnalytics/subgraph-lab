@@ -1,8 +1,9 @@
 """The lab's nine MCP tools (page 06): names, inputs, outputs. The two long ones queue work and answer at once
 (decision 38); `run_status` follows them.
 
-Only `apply_push` with `confirm=true` writes to the master graph. `describe_alert` stores a summary only after the
-same checks the API's summaries pass.
+By default no tool writes to the master graph: `apply_push` with `confirm=true` asks for the push and a person confirms
+it (decision 54). With LAB_PERSON_CONFIRMS off, `apply_push` pushes, the only tool that can. `describe_alert` stores a
+summary only after the same checks the API's summaries pass.
 """
 from __future__ import annotations
 
@@ -114,8 +115,9 @@ TOOLS: dict[str, tuple[type[BaseModel], type[BaseModel], str]] = {
     "score": (ScoreIn, ScoreOut, "Queue the models, factors, policy, communities and summaries on a run's slice. "
               "Answers at once; poll run_status until score is done."),
     "preview_push": (RunIn, Review, "The dry-run plan plus the delta. Writes nothing."),
-    "apply_push": (ApplyPushIn, PushResult, "Push a run to the master graph. Fails unless confirm is the JSON "
-                   "boolean true."),
+    "apply_push": (ApplyPushIn, PushResult, "Ask for a run's push to the master graph. Needs confirm as the JSON "
+                   "boolean true and a preview_push newer than the last thing staged. By default it sends nothing: a "
+                   "person confirms the push. With LAB_PERSON_CONFIRMS off it pushes."),
     "explain_alert": (SubjectIn, ExplainOut, "The evidence object for an account, alert or community."),
     "describe_alert": (DescribeIn, DescribeOut, "Store a summary for an alert or community, after the checks."),
     "graph_diff": (GraphDiffIn, GraphDiffOut, "What changed between two runs."),

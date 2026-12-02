@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     neo4j_database: str = Field("neo4j", alias="NEO4J_DATABASE")
     neo4j_query_uri: str | None = Field(None, alias="NEO4J_QUERY_URI")
 
+    # Who confirms a push (decision 54): on, an agent's apply_push only asks and a person confirms. Off, for CI and
+    # unattended runs, apply_push pushes.
+    person_confirms: bool = Field(True, alias="LAB_PERSON_CONFIRMS")
+
     # Summaries
     anthropic_api_key: str | None = Field(None, alias="ANTHROPIC_API_KEY")
     model: str = Field("claude-sonnet-5-5", alias="LAB_MODEL")

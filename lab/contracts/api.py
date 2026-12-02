@@ -191,6 +191,7 @@ class Review(BaseModel):
     plan: list[PushEntity]  # the dry run, parsed
     plan_text: str  # the dry run as relate printed it
     delta: Delta
+    push_requested_at: str | None = None  # decision 54: when an agent asked for this push, while it is not done
 
 
 class PushRequest(BaseModel):
@@ -202,6 +203,7 @@ class PushResult(BaseModel):
     pushed: bool
     entities: list[PushEntity]
     resumed: bool = False
+    waiting_for_person: bool = False  # decision 54: apply_push asked for the push, sent nothing; a person confirms
     message: str
 
 

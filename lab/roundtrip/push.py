@@ -181,6 +181,8 @@ def _staged_counts(run: Run) -> dict[str, int]:
 def preview(run: Run) -> Review:
     """The dry run plus the delta, for a person to read before anything is sent. Writes nothing to the master graph.
 
+    `push_requested_at` says when an agent's `apply_push` asked for this push (decision 54), until a push is done.
+
     Raises `NothingStaged` when the push store is empty, `DeltaError` when the master graph cannot be read over Bolt
     (a delta nobody can see is not a review), `PushError` when `relate` fails.
     """
@@ -227,7 +229,8 @@ def preview(run: Run) -> Review:
         "sampled": delta.sampled,
     })
     run.save()
-    return Review(run_id=run.id, plan=plan, plan_text=plan_text, delta=delta)
+    asked = manifest.push_requested_at if manifest.step("push").status is not StepStatus.DONE else None
+    return Review(run_id=run.id, plan=plan, plan_text=plan_text, delta=delta, push_requested_at=asked)
 
 
 def _counted(run: Run, plan: list[PushEntity], delta: Delta, session, settings: Settings) -> list[PushEntity]:

@@ -4,8 +4,9 @@
 fields as its arguments (an agent sends `{"run_id": ..., "confirm": true}`, not a wrapper) and returns its output model,
 so the schemas an agent reads are the contract's.
 
-`apply_push` refuses unless `confirm` is true (A5), before anything is opened. A failure an agent should read comes back as
-a tool error with one plain sentence; the same sentence a route would put in `{"detail": ...}`.
+`apply_push` refuses unless `confirm` is true (A5), before anything is opened. Then, by default, it asks for the push and
+sends nothing: a person confirms it (decision 54, `ops.request_push`). A failure an agent should read comes back as a
+tool error with one plain sentence; the same sentence a route would put in `{"detail": ...}`.
 
 A field's constraints go into the tool's signature with its type (decision 50). The SDK checks a call's arguments
 against a model of its own, built from that signature, before the contract's model sees them. With the type alone it
@@ -28,8 +29,9 @@ from lab.contracts.tools import TOOLS
 INSTRUCTIONS = (
     "subgraph-lab: pull a slice of the master graph into a run store (egress, queued: poll run_status until "
     "first_pass is done), search it (search_slice), score it (score, queued: poll run_status until score is done), "
-    "read the dry-run plan (preview_push), and push (apply_push, which needs confirm set to the JSON boolean true and "
-    "writes to the master graph). Read the subgraph itself through Relate's own MCP server, read-only."
+    "read the dry-run plan (preview_push), and ask for the push (apply_push, which needs confirm set to the JSON "
+    "boolean true and a fresh preview_push; by default it sends nothing and a person confirms the push, and with "
+    "LAB_PERSON_CONFIRMS off it pushes). Read the subgraph itself through Relate's own MCP server, read-only."
 )
 
 
@@ -41,7 +43,7 @@ def implementations(state: ops.LabState) -> dict[str, Callable[[Any], BaseModel]
         "search_slice": lambda i: ops.search_slice(state, i),
         "score": lambda i: ops.score(state, i.run_id),
         "preview_push": lambda i: ops.review(state, i.run_id),
-        "apply_push": lambda i: ops.push(state, i.run_id, i.confirm),
+        "apply_push": lambda i: ops.request_push(state, i.run_id, i.confirm),  # decision 54: a person confirms
         "explain_alert": lambda i: ops.explain(i.run_id, i.key),
         "describe_alert": lambda i: ops.describe(state, i),
         "graph_diff": lambda i: ops.graph_diff(i),

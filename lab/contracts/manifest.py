@@ -77,6 +77,7 @@ class RunManifest(BaseModel):
     counts: dict[str, int] = Field(default_factory=dict)
     model_hash: str | None = None
     factor_version: str | None = None
+    push_requested_at: str | None = None  # decision 54: when an agent's apply_push asked; a person confirms the push
 
     def step(self, name: str) -> Step:
         for s in self.steps:

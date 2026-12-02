@@ -159,6 +159,18 @@
           "title": "Push",
           "type": "array"
         },
+        "push_requested_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Push Requested At"
+        },
         "recipe_hash": {
           "title": "Recipe Hash",
           "type": "string"

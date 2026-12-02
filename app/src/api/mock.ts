@@ -196,7 +196,7 @@ function mockPush(id: string, body: unknown): T.PushResult {
   const landed = (name: string): T.PushEntity => ({ ...byName(name), landed: true });
   if (id === mockRunIds.partialPush && attempt === 1) {
     return {
-      run_id: id, pushed: false, resumed: false,
+      run_id: id, pushed: false, resumed: false, waiting_for_person: false,
       entities: [
         landed("Alert"), landed("Account"),
         { ...byName("RiskCommunity"), created: 0, landed: false, error: "Batch 1 (rows 1 to 7, MERGE on :RiskCommunity) failed: the Query API answered 503." },
@@ -208,7 +208,7 @@ function mockPush(id: string, body: unknown): T.PushResult {
   }
   const resumed = attempt > 1;
   return {
-    run_id: id, pushed: true, resumed,
+    run_id: id, pushed: true, resumed, waiting_for_person: false,
     entities: ["Alert", "Account", "RiskCommunity", "HAS_ALERT", "IN_COMMUNITY"].map(landed),
     message: resumed ? "Resumed: pushed the 3 entities that had not landed. LabRun written last." : "Pushed 5 entities. LabRun written last.",
   };

@@ -30,6 +30,7 @@ from lab.contracts.recipe import Recipe
 from lab.contracts.tools import TOOLS
 from lab.roundtrip.pull import PullResult
 from lab.runs import Run
+from lab.settings import Settings, get_settings, reload_settings
 from tests.push_helpers import (
     FakeRelate,
     FakeSession,
@@ -113,6 +114,26 @@ def master(monkeypatch) -> FakeSession:
     return patch_master(monkeypatch, FakeSession())
 
 
+@pytest.fixture
+def setting(data_dir, monkeypatch):
+    """Decision 54's LAB_PERSON_CONFIRMS, as a test sets it: `setting(None)` leaves it at its default (a person
+    confirms), `setting(False)` lets apply_push push. Unset again afterwards, so no cached setting outlives the test."""
+
+    def set_to(on: bool | None) -> None:
+        if on is None:
+            monkeypatch.delenv("LAB_PERSON_CONFIRMS", raising=False)
+        else:
+            monkeypatch.setenv("LAB_PERSON_CONFIRMS", "1" if on else "0")
+        reload_settings()
+
+    yield set_to
+    monkeypatch.delenv("LAB_PERSON_CONFIRMS", raising=False)
+    reload_settings()
+
+
+EITHER = pytest.mark.parametrize("person_confirms", [None, False], ids=["a-person-confirms", "the-agent-pushes"])
+
+
 # ---- the tools -------------------------------------------------------------------------------------------------
 def test_the_nine_tools_are_listed_with_the_contracts_schemas(served):
     async def go():
@@ -130,7 +151,9 @@ def test_the_nine_tools_are_listed_with_the_contracts_schemas(served):
         assert tool.output_schema is not None and set(tool.output_schema["properties"]) == set(want_out["properties"]), name
 
 
-def test_apply_push_is_refused_without_confirm_and_nothing_runs(served, data_dir, monkeypatch):
+@EITHER
+def test_apply_push_is_refused_without_confirm_and_nothing_runs(served, data_dir, monkeypatch, setting, person_confirms):
+    setting(person_confirms)
     run = staged(data_dir)
 
     def boom(*a, **k):
@@ -147,10 +170,13 @@ def test_apply_push_is_refused_without_confirm_and_nothing_runs(served, data_dir
     assert RunManifest.load(run.paths.manifest).step("push").status is StepStatus.PENDING
 
 
+@EITHER
 @pytest.mark.parametrize("confirm", ["yes", "true", "false", "1", "null", 1, 0, None])
-def test_apply_push_takes_only_the_json_boolean_and_nothing_else_writes(served, data_dir, relate, master, confirm):
+def test_apply_push_takes_only_the_json_boolean_and_nothing_else_writes(served, data_dir, relate, master, confirm,
+                                                                        setting, person_confirms):
     """Decision 50: after a review, a string, a number or null is refused by the tool's own schema check. Before it, the
-    SDK read "yes" and 1 as true and pushed."""
+    SDK read "yes" and 1 as true and pushed. Under decision 54's setting either way: nothing is asked for either."""
+    setting(person_confirms)
     run = staged(data_dir)
     assert not call(served, "preview_push", run_id=run.id).is_error  # so a value read as true would push
     before = run.paths.manifest.read_bytes()
@@ -173,22 +199,71 @@ def test_the_published_schemas_carry_the_strict_confirm_and_the_wait_limit(serve
     assert (wait["type"], wait["minimum"], wait["maximum"]) == ("integer", 0, 240)
 
 
-def test_apply_push_with_confirm_pushes_and_answers_with_its_model(served, data_dir, relate, master):
+def test_by_default_apply_push_asks_for_the_push_and_sends_nothing(served, data_dir, relate, master, setting):
+    """Decision 54: after a review, confirm true records that the agent asked, and a person confirms the push."""
+    setting(None)
+    assert Settings.model_fields["person_confirms"].default is True and get_settings().person_confirms is True
+    run = staged(data_dir)
+    assert not call(served, "preview_push", run_id=run.id).is_error  # decision 37: the review comes first
+    result = call(served, "apply_push", run_id=run.id, confirm=True)
+    assert not result.is_error, text(result)
+    asked = contract.PushResult.model_validate(result.structured_content)
+    assert asked.run_id == run.id and asked.waiting_for_person and not asked.pushed and asked.entities == []
+    assert asked.message.startswith("Nothing was sent.") and f"/review?run={run.id}" in asked.message
+    assert f"python -m lab push {run.id} --confirm" in asked.message
+    assert relate.real_pushes == [] and master.writes() == []
+    manifest = RunManifest.load(run.paths.manifest)
+    assert manifest.push_requested_at and manifest.step("push").status is StepStatus.PENDING and manifest.push == []
+
+
+def test_the_review_says_an_agent_asked_until_a_person_pushes(served, data_dir, relate, master, setting):
+    """Decision 54: preview_push and the review route carry `push_requested_at` while the push waits, and not once the
+    person's push, through the REST route the app and `python -m lab push` use, has landed."""
+    setting(None)
+    run = staged(data_dir)
+    first = contract.Review.model_validate(call(served, "preview_push", run_id=run.id).structured_content)
+    assert first.push_requested_at is None  # nobody has asked yet
+    assert not call(served, "apply_push", run_id=run.id, confirm=True).is_error
+    asked_at = RunManifest.load(run.paths.manifest).push_requested_at
+    waiting = contract.Review.model_validate(call(served, "preview_push", run_id=run.id).structured_content)
+    assert asked_at and waiting.push_requested_at == asked_at
+    route = httpx.get(f"http://127.0.0.1:{served.port}/api/runs/{run.id}/review", timeout=60)
+    assert route.status_code == 200 and route.json()["push_requested_at"] == asked_at
+
+    r = httpx.post(f"http://127.0.0.1:{served.port}/api/runs/{run.id}/push", json={"confirm": True}, timeout=60)
+    assert r.status_code == 200, r.text
+    pushed = contract.PushResult.model_validate(r.json())
+    assert pushed.pushed and not pushed.waiting_for_person and len(relate.real_pushes) == 2  # everything, then LabRun
+    after = contract.Review.model_validate(call(served, "preview_push", run_id=run.id).structured_content)
+    assert after.push_requested_at is None
+    assert RunManifest.load(run.paths.manifest).push_requested_at == asked_at  # the record stays on the manifest
+
+
+def test_with_person_confirms_off_apply_push_pushes_and_answers_with_its_model(served, data_dir, relate, master,
+                                                                                setting):
+    """LAB_PERSON_CONFIRMS=0, for CI and unattended runs: the tool pushes, as it did before decision 54."""
+    setting(False)
     run = staged(data_dir)
     assert not call(served, "preview_push", run_id=run.id).is_error  # decision 37: the review comes first
     result = call(served, "apply_push", run_id=run.id, confirm=True)
     assert not result.is_error, text(result)
     pushed = contract.PushResult.model_validate(result.structured_content)
     assert pushed.pushed and pushed.run_id == run.id and "LabRun" in {e.entity for e in pushed.entities}
-    assert RunManifest.load(run.paths.manifest).step("push").status is StepStatus.DONE
+    assert not pushed.waiting_for_person and len(relate.real_pushes) == 2
+    manifest = RunManifest.load(run.paths.manifest)
+    assert manifest.step("push").status is StepStatus.DONE and manifest.push_requested_at is None
 
 
-def test_an_agent_that_never_previews_cannot_push(served, data_dir, relate, master):
-    """Decision 37: confirm is not enough; the agent must preview first (A2 and A5)."""
+@EITHER
+def test_an_agent_that_never_previews_cannot_push_or_ask(served, data_dir, relate, master, setting, person_confirms):
+    """Decision 37: confirm is not enough; the agent must preview first (A2 and A5), whatever decision 54's setting."""
+    setting(person_confirms)
     run = staged(data_dir)
     assert RunManifest.load(run.paths.manifest).step("review").status is StepStatus.PENDING
     result = call(served, "apply_push", run_id=run.id, confirm=True)
-    assert result.is_error and "review" in text(result) and relate.real_pushes == []
+    assert result.is_error and relate.real_pushes == [] and master.writes() == []
+    assert "open the review first: a push follows a dry run someone has seen. Nothing was sent." in text(result)
+    assert RunManifest.load(run.paths.manifest).push_requested_at is None
 
 
 def test_preview_push_is_the_plan_and_the_delta_and_sends_nothing(served, data_dir, relate, master):
@@ -390,9 +465,9 @@ def test_the_endpoint_answers_only_to_the_loopback_host(served):
     assert httpx.get(f"http://127.0.0.1:{served.port}/api/health").json()["ok"] is True  # the API shares the server
 
 
-# ---- live: A5, the whole loop through the tools --------------------------------------------------------------------
+# ---- live: A5, the whole loop through the tools, and a person's push ----------------------------------------------
 @pytest.mark.live
-def test_mcp_live_an_agent_pulls_searches_scores_previews_and_pushes_and_apply_needs_confirm(live_neo4j, served, data_dir):
+def test_mcp_live_an_agent_runs_the_loop_and_asks_and_a_person_pushes(live_neo4j, served, data_dir):
     from lab.common.neo4j import master_rows
     from tests.push_helpers import wipe_lab
 
@@ -419,8 +494,12 @@ def test_mcp_live_an_agent_pulls_searches_scores_previews_and_pushes_and_apply_n
         assert {e.entity for e in review.plan} >= {"Account"} and labruns(run_id) == 0
         refused = call(served, "apply_push", run_id=run_id)
         assert refused.is_error and "confirm=true" in text(refused) and labruns(run_id) == 0
-        pushed = contract.PushResult.model_validate(call(served, "apply_push", run_id=run_id, confirm=True).structured_content)
-        assert pushed.pushed and labruns(run_id) == 1
+        asked = contract.PushResult.model_validate(call(served, "apply_push", run_id=run_id, confirm=True).structured_content)
+        assert asked.waiting_for_person and not asked.pushed and labruns(run_id) == 0  # decision 54: the agent asks
+        # the person's confirm: the REST route the app and `python -m lab push` call
+        pushed = httpx.post(f"http://127.0.0.1:{served.port}/api/runs/{run_id}/push", json={"confirm": True}, timeout=900)
+        assert pushed.status_code == 200 and pushed.json()["pushed"] is True, pushed.text
+        assert labruns(run_id) == 1
     finally:
         wipe_lab()
 
