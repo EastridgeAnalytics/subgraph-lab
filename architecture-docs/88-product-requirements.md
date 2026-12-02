@@ -46,11 +46,12 @@ Any failure keeps the template. Summaries are stored and cached with their evide
 
 **Review and push.** R19 Results staged in Relate under a run id, in `risk_*` properties. R20 Review shows the
 dry-run plan plus the delta: new alerts and communities, score changes, keys missing remotely, vectors, bytes.
-R21 One confirm. `apply_push(confirm=true)` is the lab's only code path that writes to the master graph. R22 Reviewers
-mark accounts and communities confirmed, false positive or needs more, written back as `risk_disposition` with
-who and when. R23 `relate push`: keyed merge, batches of 5,000, no deletes, creating `RiskCommunity` nodes and
-member links. R24 A manifest per batch, so a stopped push resumes. R25 A `LabRun` node written last, with counts,
-model hash and factor file version. R26 Bolt fallback for retractions and for servers without the Query API.
+R21 One confirm, a person's. The confirmed push is the lab's only code path that writes to the master graph; an
+agent can ask for it (decision 54). R22 Reviewers mark accounts and communities confirmed, false positive or needs
+more, written back as `risk_disposition` with who and when. R23 `relate push`: keyed merge, batches of 5,000, no
+deletes, creating `RiskCommunity` nodes and member links. R24 A manifest per batch, so a stopped push resumes. R25
+A `LabRun` node written last, with counts, model hash and factor file version. R26 Bolt fallback for retractions
+and for servers without the Query API.
 
 **App, agent, packaging.** R27 Seven screens: Connect, Slice, Models, Run, Results, Review and push, Timeline.
 React, Vite, TypeScript and Tailwind on FastAPI. R28 Defaults everywhere, estimates before anything slow, "show
@@ -74,7 +75,7 @@ submission.
 | A2 | Safety | Every push follows a dry run the user saw |
 | A3 | Safety | Pushing the same run twice changes nothing the second time |
 | A4 | Use | A search slice keeps to `k` hits and `h` hops, with the estimate shown first |
-| A5 | Safety | An agent runs pull, search, score, preview and apply through MCP, and apply fails without confirm |
+| A5 | Safety | An agent runs pull, search, score and preview through MCP and asks for the push; apply fails without confirm, and the push lands only after a person's confirm |
 | A6 | Safety | A push with a forced failing batch resumes and finishes |
 | A7 | Measurement | The small seed loads into Aura Free |
 | A8 | Measurement | Every number on the measured page names its run |

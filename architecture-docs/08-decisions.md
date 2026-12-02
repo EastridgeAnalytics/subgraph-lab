@@ -28,8 +28,9 @@ Settled, then open. A later decision can replace an earlier one. The number stay
 12. **The app is React 18, Vite, TypeScript and Tailwind on FastAPI.** Seven screens in the MVP.
 13. **The agent reads through Relate's MCP server and skill, and acts through the lab's tools** (nine since
     decision 38).
-    `apply_push` with confirm set is the lab's only writer to the master graph (the seed loader, decision 52, only
-    fills an empty one).
+    The confirmed push is the lab's only writer to the master graph (the seed loader, decision 52, only fills an
+    empty one): the app's route, `python -m lab push`, or `apply_push` with `LAB_PERSON_CONFIRMS` off. By default
+    the agent's `apply_push` asks and a person confirms (decision 54).
 14. **No model code of our own.** Adapters to PyTorch Geometric, the TGB layout, NetworkX and Arrow, and the
     libraries' own examples.
 15. **No number is published until it is measured.** Until then it is tagged "to measure", and the README says so.
@@ -80,8 +81,8 @@ Decisions 18 to 28 come from wave 0, which ran every Relate claim against 1.0.1
     store against the master graph over Bolt and refuses the whole push when any is missing.
 36. **The community score's weights live in the policy file** (`community.weights`, `community.min_size`), beside
     the account policy. Each part is in [0, 1] and the score is their weighted mean.
-37. **A push from the API or an agent needs a review newer than the last thing staged** (A2). Without one the
-    route and the `apply_push` tool answer 409 and nothing is sent. `apply` itself still runs a dry run first.
+37. **A push, or an agent's request for one, needs a review newer than the last thing staged** (A2). Without one
+    the route and the `apply_push` tool answer 409 and nothing is sent. `apply` itself still runs a dry run first.
 38. **The agent's long tools queue their work and answer at once.** `egress` (the pull and the first pass) and
     `score` return the run id with status queued; a ninth tool, `run_status`, returns the manifest to poll. A
     blocking call longer than an agent's tool timeout left half-done runs behind (wave 2). `run_status` takes

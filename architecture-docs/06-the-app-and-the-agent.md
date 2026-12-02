@@ -1,21 +1,24 @@
 # 06 · The app and the agent
 
-Two ways in. People use the app. Agents read through Relate's own MCP server and act through the lab's tools.
+Two ways in. People use the app. Agents read through Relate's own MCP server and act through the lab's tools. An
+agent can ask for the push; a person confirms it.
 
 ```mermaid
 flowchart LR
   person["A person"]
   app["The app<br/>React 18 · Vite · TypeScript · Tailwind"]
+  cli["python -m lab push"]
   api["FastAPI<br/>port 8000 · REST and the lab's MCP tools"]
   agent["An agent<br/>Claude Code or another, with Relate's skill installed"]
   rmcp["Relate's MCP server<br/>get_schema · read_cypher<br/>--read-only=live"]
   store[("Relate store")]
   master[("Master graph")]
   person --> app --> api
-  agent --> api
+  person --> cli --> api
+  agent -->|"asks for the push"| api
   agent --> rmcp --> store
   api --> store
-  api -->|"apply_push, confirm set"| master
+  api -->|"the confirmed push"| master
 ```
 
 ## The rules for every screen
@@ -34,7 +37,7 @@ flowchart LR
 | Models | Pick models and risk factors: TGN, Node2Vec, the rule factors, the velocity forecast. Read each one's code or YAML. Set weights and thresholds | MVP |
 | Run | One bar per step with live counts. A failed step says what failed and offers to resume | MVP |
 | Results | Two tabs, accounts and communities. Open a community: its members on a graph, its score and the parts of it, the summary with its source, the evidence, and "communities like this one". Confirmed, false positive or needs more on every row | MVP |
-| Review and push | The dry-run plan and the lab's delta, grouped by kind, with one confirm button | MVP |
+| Review and push | The dry-run plan and the lab's delta, grouped by kind, with one confirm button. When an agent asked for the push, a notice says when | MVP |
 | Timeline | A slider that re-queries Relate "as of t" on the server | MVP. The in-browser version is 1.1 |
 | History | Every run with its recipe and counts. Pick two to compare | Later |
 
@@ -46,8 +49,8 @@ is not measured yet.
 
 Install Relate's skill with `relate skill install`. Connect the agent to two MCP servers: Relate's, serving the
 lab's store read-only and following the lab's writes, and the lab's. The two long tools queue their work and
-answer at once; the agent polls `run_status` (decision 38). A recorded session is
-[`demo/agent.md`](../demo/agent.md).
+answer at once; the agent polls `run_status` (decision 38). Its last step asks for the push, and a person confirms
+it (decision 54, below). A recorded session is [`demo/agent.md`](../demo/agent.md).
 
 | The lab's tool | Does |
 |---|---|
@@ -56,15 +59,31 @@ answer at once; the agent polls `run_status` (decision 38). A recorded session i
 | `search_slice` | Hybrid search plus hops; returns the hits, the size and the memory |
 | `score` | Queue the models, factors, policy, communities and summaries on the slice. Answers at once |
 | `preview_push` | The dry-run plan plus the delta |
-| `apply_push` | Push. Fails unless `confirm` is the JSON boolean `true` (decision 50), and without a review newer than the last thing staged (decision 37) |
+| `apply_push` | Ask for the push. Fails unless `confirm` is the JSON boolean `true` (decision 50), and without a review newer than the last thing staged (decision 37). Then it records when it asked and sends nothing; a person confirms (decision 54). With `LAB_PERSON_CONFIRMS` off it pushes |
 | `explain_alert` | The evidence object for an account or a community |
 | `describe_alert` | Store a summary for an account or a community, after the checks |
 | `graph_diff` | What changed between two runs |
 
 - **The agent reads the subgraph and the evidence through Relate's `read_cypher`. It never writes to the store directly.**
-- **`apply_push` with confirm set is the only tool that writes to the master graph.**
+- **By default no tool writes to the master graph. `apply_push` asks for the push and a person confirms it.** With
+  `LAB_PERSON_CONFIRMS` off, for CI and unattended runs, `apply_push` pushes, the only tool that can.
 - **Whatever the agent writes through `describe_alert` passes the same checks as the API's summaries.**
+
+## A person confirms
+
+An agent's `apply_push` records on the run's manifest when it asked, and Review and push says so above the delta. A
+person confirms there, or on the command line:
+
+```
+python -m lab push RUN_ID                                    # print the review; send nothing
+python -m lab push RUN_ID --confirm                          # print the review, then push
+docker compose exec lab python -m lab push RUN_ID --confirm  # the same, inside the lab's container
+```
+
+The command talks to the running lab over HTTP, through the routes the screen uses, so it meets the same refusals.
+It prints the screen's sentence, the plan, the delta, and when an agent asked. It exits 0 when the push lands or
+when it only printed the review, 1 when the push stops part way, and 2 when the lab refuses or cannot be reached.
 
 ## Where it lives
 
-`app/` for the screens, `lab/api/` for the routes and the MCP tools.
+`app/` for the screens, `lab/api/` for the routes, the MCP tools and the push command (`push_cli.py`).

@@ -166,7 +166,7 @@
 <p>The demo bank is made up: 10,000 accounts, 120,000 payments, 60 planted fraud rings and 60 honest groups that look like rings. The answer key is written down, so anyone can check the lab against it. In the walkthrough run, the top group of 172 is exactly ring R0006, no more accounts and no fewer, and 210 of the 211 alerts land on planted ring accounts.</p>
 <p>The data is built to be found, so those numbers don't prove the lab beats anything. What they show is the whole loop working.</p>
 <h3>Where AI fits, and where it stops</h3>
-<p>We gave an AI agent, Claude Code, the lab's tools and Relate's, and nothing else. Then we asked it in plain words to find the riskiest ring among accounts active since 20 October. It found R0006 in 13 turns and under four minutes, and pushed the result back with a confirm.</p>
+<p>We gave an AI agent, Claude Code, the lab's tools and Relate's, and nothing else. Then we asked it in plain words to find the riskiest ring among accounts active since 20 October. It found R0006 in 13 turns and under four minutes. It can ask for the push, but it can't confirm it: a person does that, after reading the same dry run.</p>
 <p>Two recorded sessions of the same job are on GitHub. <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md">The person's session</a> is the walkthrough: ring R0006 followed through every screen, with the screenshots from one real run. <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/agent.md">The agent's session</a> is rendered from its own log, so nobody edited it by hand.</p>
 <p>It also got one thing wrong. The summary it wrote quoted three numbers that weren't in the evidence, so the lab refused it and kept its own. Every summary passes that check, whoever writes it.</p>
 <p>An agent should be able to read everything in the slice and change nothing in Neo4j without a review. Here that rule is in the code, not in the instructions the agent was given.</p>
@@ -239,8 +239,8 @@
 <td><code>demo/agent.md</code>, <code>demo/agent/session.jsonl</code></td>
 </tr>
 <tr>
-<td>Read only, nine tools, one confirm</td>
-<td><code>lab/api/mcp_tools.py</code>, <code>lab/roundtrip/push.py</code></td>
+<td>Read only, nine tools, one confirm, the agent asks and a person confirms</td>
+<td><code>lab/api/mcp_tools.py</code>, <code>lab/api/ops.py</code>, <code>lab/roundtrip/push.py</code></td>
 </tr>
 <tr>
 <td>The four packs</td>
@@ -671,7 +671,7 @@ Figure({ svg:'fig-loop', card:'card-loop', ctl:'ctl-loop', w:1200, h:560, s:15, 
       files:'lab/roundtrip/push.py, lab/roundtrip/delta.py, lab/roundtrip/retract.py' },
     { id:'agent', draw:'cage', sx:575, sy:150, lab:['AN AI AGENT', 'TWO MCP SERVERS, NO OTHER TOOLS'], pos:'right',
       name:'An AI agent', where:'Claude Code, in the recorded session',
-      d:['An agent can do the reviewer’s legwork through the lab’s tools. It reads the store through Relate, read only.', 'It can’t change Neo4j without the same dry run and confirm a person needs.'],
+      d:['An agent can do the reviewer’s legwork through the lab’s tools. It reads the store through Relate, read only.', 'It can ask for the push, but not confirm it. A person reads the same dry run and confirms.'],
       files:'demo/agent.md, lab/api/mcp_tools.py' },
   ],
   conns:[
@@ -690,7 +690,7 @@ Figure({ svg:'fig-loop', card:'card-loop', ctl:'ctl-loop', w:1200, h:560, s:15, 
     person:{ name:'Where a person decides', where:'the Review screen',
       d:['Nothing goes back to Neo4j until a person has seen the dry run and pressed confirm.', 'The reviewer can also mark a group confirmed, a false positive, or needing more work. That decision goes back too.'] },
     agent:{ name:'What the agent can touch', where:'two MCP servers, no other tools',
-      d:['It reads everything in the store, read only, and acts through the lab’s nine tools.', 'The one tool that writes to Neo4j refuses without a fresh review and a confirm.'] },
+      d:['It reads everything in the store, read only, and acts through the lab’s nine tools.', 'Its push tool refuses without a fresh review and a confirm, and even then only asks. A person confirms the push.'] },
   },
   overview:{ title:'The loop', where:'click any part, or a path above',
     d:['Left to right: take a slice of the graph out into a Relate file, learn from it, explain what was found, and write it back after a review.', 'Dashed shapes aren’t ours.'],

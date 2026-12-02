@@ -70,8 +70,11 @@ scores that moved grouped by size, vectors, and bytes to send.
   wave 5c; not yet on Aura). The review counts them over Bolt, read only: `Alert` and `RiskCommunity` created are the
   delta's new keys, an account is created only if the master graph lacks it, and a link is created unless it is
   already there. Total, batches and skipped are relate's. The review's text says which is which.
-- **One confirm. `apply_push(confirm=true)` is the only code path in the lab that writes to the master graph.** The
-  seed loader outside it only fills an empty database (decision 52).
+- **One confirm, a person's. The confirmed push is the only code path in the lab that writes to the master graph.**
+  It is `apply(run, confirm=True)`, reached from the app's Review and push, from
+  `python -m lab push RUN_ID --confirm`, and from the `apply_push` tool only when `LAB_PERSON_CONFIRMS` is off. By
+  default the tool asks for the push and sends nothing (decision 54). The seed loader outside it only fills an empty
+  database (decision 52).
 
 ## Push
 

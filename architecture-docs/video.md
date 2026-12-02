@@ -28,7 +28,7 @@ unlisted YouTube link meets that.
 | 3 | 0:35 to 0:55 | Find | Slice, By search, text "money in and out within a day across new accounts", Estimate | "Vector and full-text in one statement, fused by rank, then one step out from each hit. That is the part worth working on." |
 | 4 | 0:55 to 1:15 | Score | Models: the factors with their weights, Show code on "Money in and out within a day". Run: every step done. Results, Accounts | "Risk factors in a YAML file, scored by Cypher, a forecast and a temporal model. Anyone can add one." |
 | 5 | 1:15 to 1:35 | Explain | Results, Communities, the top community: its graph, its parts, its summary, its evidence. Communities like this one | "The ring, its shared device, the money that came back. A summary written only from checked evidence, with the innocent reading to rule out." |
-| 6 | 1:35 to 2:00 | Review and push | Review and push: What changes, Push to the master graph, Confirm and push. Neo4j Browser, the second and third queries below | "A dry run, the delta, one confirm. Back in Neo4j: the community, its members, and the run that put them there. An agent can run the same loop through MCP, and its recorded session is in the repo." |
+| 6 | 1:35 to 2:00 | Review and push | Review and push: What changes, Push to the master graph, Confirm and push. Neo4j Browser, the second and third queries below | "A dry run, the delta, one confirm. Back in Neo4j: the community, its members, and the run that put them there. An agent can run the same loop through MCP and ask for the push, and a person confirms it here." |
 
 ## The Cypher
 
@@ -59,6 +59,7 @@ ORDER BY r.finished_at DESC LIMIT 1
 ## Notes
 
 - Beat 4 can swap Models for the agent: Claude Code with the lab's MCP tools running `search_slice` and `score`,
-  then `preview_push`, and `apply_push` refusing without confirm. Ten seconds, if the cut allows it.
+  then `preview_push`, and `apply_push` asking for the push and sending nothing. Beat 6 then opens on Review and
+  push saying an agent asked, and the person confirms. Ten seconds, if the cut allows it.
 - Say "Built with Relate by Neo4j". No Neo4j logo, and nothing that implies an endorsement.
 - Never say a precision, a recall or a time that is not on 98.

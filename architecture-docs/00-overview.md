@@ -48,8 +48,9 @@ flowchart LR
 
 ## What holds everywhere
 
-- **Nothing is ever deleted on the master graph.**
-- **Nothing reaches the master graph until a person, or an agent with confirm set, says so.**
+- **Push never deletes.** Retract removes one run's own nodes and scores, by its run id, and nothing else.
+- **Nothing reaches the master graph until a person confirms. An agent can ask for the push, and its own confirm
+  pushes only when `LAB_PERSON_CONFIRMS` is off.**
 - **Every write carries a run id. A re-run replaces its own results and touches nothing else.**
 - **Three formats out (a table, a PyTorch Geometric object, a NetworkX graph). One format in (a table with a key column).**
 - **Every number in a summary comes from the evidence it was written from.**

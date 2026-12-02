@@ -33,8 +33,9 @@ evidence object of them, so every number in it is in the graph.
 
 - **For a Neo4j team.** Value added on top of the graph they already have, a slice at a time, pushed back to Aura
   with a record of what changed.
-- **For whoever answers for the data.** The dry run and the delta first, then one confirm. Every write carries a
-  run id, nothing is deleted, and a run can be retracted.
+- **For whoever answers for the data.** An agent can run the loop and ask for the push. A person reads the dry run
+  and the delta and confirms it, in the app or with one command. Every write carries the run id, `LabRun` goes last,
+  and a run can be retracted by its id.
 - **For an agent.** It can read everything and change nothing without the gate.
 
 ## Fraud today, other verticals next
@@ -91,10 +92,12 @@ Tests are in `tests/`, one file per piece; each code folder has a README.
 ## AI in the product, and AI that built it
 
 **In the product.** An agent connects to two MCP servers: Relate's, serving the run's store read-only, and the
-lab's, with nine tools from `egress` to `apply_push`. `apply_push` fails without `confirm=true` and without a
-review newer than the last thing staged. Summaries come from Claude through the Anthropic API, from the agent, or
-from a template, all through the same checks: every number in the text is in the evidence, every member named is a
-member, no verdict words.
+lab's, with nine tools from `egress` to `apply_push`. The agent can run the whole loop and ask for the push:
+`apply_push` needs `confirm=true` and a review newer than the last thing staged, and then sends nothing. A person
+reads the same delta and confirms it in the app or with `python -m lab push RUN_ID --confirm`. For CI and
+unattended runs, `LAB_PERSON_CONFIRMS=0` lets the agent's confirm push. Summaries come from Claude through the
+Anthropic API, from the agent, or from a template, all through the same checks: every number in the text is in the
+evidence, every member named is a member, no verdict words.
 
 **In the build.** One Claude Opus session directed it from [the development plan](architecture-docs/97-development-plan.md).
 Claude Sonnet builders took one written brief each, in their own git worktrees, up to three at a time, and nothing
@@ -103,7 +106,7 @@ One person owns the project and reviews it.
 
 ## What is measured, and what waits
 
-760 tests on a fixture graph, 35 live tests against Neo4j, 254 app tests, and A1 to A11 from
+780 tests on a fixture graph, 35 live tests against Neo4j, 257 app tests, and A1 to A11 from
 [the requirements](architecture-docs/88-product-requirements.md) in [`tests/acceptance/`](tests/acceptance/).
 Every number in the docs is on [98](architecture-docs/98-measured.md) with the run that produced it: a pull of one
 million relationships takes 124 seconds by `relate pull`, and a clean clone to a reviewed push takes 160 seconds
