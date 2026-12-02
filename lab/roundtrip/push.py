@@ -44,7 +44,7 @@ from lab.contracts.graph import (
     LABRUN_KEY,
     LABRUN_LABEL,
 )
-from lab.contracts.manifest import PushEntity, Route, StepStatus, now_iso
+from lab.contracts.manifest import PushEntity, Route, RunManifest, StepStatus, now_iso
 from lab.roundtrip import ledger
 from lab.roundtrip.delta import DeltaError, compute, missing_on_master, read_remote
 from lab.roundtrip.indexes import unique_constraint
@@ -181,7 +181,7 @@ def _staged_counts(run: Run) -> dict[str, int]:
 def preview(run: Run) -> Review:
     """The dry run plus the delta, for a person to read before anything is sent. Writes nothing to the master graph.
 
-    `push_requested_at` says when an agent's `apply_push` asked for this push (decision 54), until a push is done.
+    `push_requested_at` says when an agent's `apply_push` asked for this push (decision 54), until a push lands after it.
 
     Raises `NothingStaged` when the push store is empty, `DeltaError` when the master graph cannot be read over Bolt
     (a delta nobody can see is not a review), `PushError` when `relate` fails.
@@ -229,8 +229,15 @@ def preview(run: Run) -> Review:
         "sampled": delta.sampled,
     })
     run.save()
-    asked = manifest.push_requested_at if manifest.step("push").status is not StepStatus.DONE else None
-    return Review(run_id=run.id, plan=plan, plan_text=plan_text, delta=delta, push_requested_at=asked)
+    return Review(run_id=run.id, plan=plan, plan_text=plan_text, delta=delta, push_requested_at=_waiting(manifest))
+
+
+def _waiting(manifest: RunManifest) -> str | None:
+    """When an agent asked for the push, unless a push has landed since (both are `now_iso` strings, so they sort)."""
+    asked, push = manifest.push_requested_at, manifest.step("push")
+    if asked and push.status is StepStatus.DONE and push.finished_at and push.finished_at >= asked:
+        return None
+    return asked
 
 
 def _counted(run: Run, plan: list[PushEntity], delta: Delta, session, settings: Settings) -> list[PushEntity]:

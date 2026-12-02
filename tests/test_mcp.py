@@ -237,6 +237,9 @@ def test_the_review_says_an_agent_asked_until_a_person_pushes(served, data_dir, 
     after = contract.Review.model_validate(call(served, "preview_push", run_id=run.id).structured_content)
     assert after.push_requested_at is None
     assert RunManifest.load(run.paths.manifest).push_requested_at == asked_at  # the record stays on the manifest
+    assert not call(served, "apply_push", run_id=run.id, confirm=True).is_error  # asked again, after that push
+    again = contract.Review.model_validate(call(served, "preview_push", run_id=run.id).structured_content)
+    assert again.push_requested_at and again.push_requested_at > asked_at and len(relate.real_pushes) == 2
 
 
 def test_with_person_confirms_off_apply_push_pushes_and_answers_with_its_model(served, data_dir, relate, master,
