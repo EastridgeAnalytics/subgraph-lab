@@ -60,6 +60,9 @@ uv run python demo/agent/run.py      # the prompt is demo/agent/prompt.md; the p
 uv run python demo/build_agent.py    # this page, from the new log
 uv run python -m lab push RUN_ID --confirm   # a person confirms the push the agent asked for, or in the app
 ```
+
+Relate's server starts once the lab has a pulled run to serve. On a fresh stack, make one run first (Slice, then Run
+in the app); a session that starts with Relate's server down is kept beside the log as `.part`, not written over it.
 """
 
 CLOSE = """\

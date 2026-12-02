@@ -40,6 +40,9 @@ uv run python demo/build_agent.py    # this page, from the new log
 uv run python -m lab push RUN_ID --confirm   # a person confirms the push the agent asked for, or in the app
 ```
 
+Relate's server starts once the lab has a pulled run to serve. On a fresh stack, make one run first (Slice, then Run
+in the app); a session that starts with Relate's server down is kept beside the log as `.part`, not written over it.
+
 ## The session
 
 Model `claude-sonnet-5-5`. MCP servers: `lab` connected, `relate` connected. Tools the agent had: 11 from the two servers, and nothing else. 14 turns, 1.2 minutes.
