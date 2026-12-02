@@ -189,6 +189,7 @@ def preview(run: Run) -> Review:
     settings = get_settings()
     _staged_counts(run)
     manifest = run.manifest
+    before = manifest.status  # `start` sets the run RUNNING; a review is not the run's work, so it is put back below
     manifest.start("review")
     run.save()
     try:
@@ -228,8 +229,20 @@ def preview(run: Run) -> Review:
         "new_communities": delta.new_communities, "missing_remote_keys": delta.missing_remote_keys,
         "sampled": delta.sampled,
     })
+    manifest.status = _settled(manifest, before)
     run.save()
     return Review(run_id=run.id, plan=plan, plan_text=plan_text, delta=delta, push_requested_at=_waiting(manifest))
+
+
+def _settled(manifest: RunManifest, before: StepStatus) -> StepStatus:
+    """The run's own status once a review has finished: what it was before the review, since a review is not a step of
+    the run's work (a run left RUNNING makes `run_status` wait out its whole timeout). When that was PENDING or RUNNING,
+    as older code left it after a review, or FAILED with no failed step left (an earlier review that has now passed),
+    it is read from the steps: FAILED if any step failed, else DONE. Nothing else runs meanwhile: the review holds the
+    run exclusively."""
+    if before is StepStatus.DONE:
+        return before
+    return StepStatus.FAILED if any(s.status is StepStatus.FAILED for s in manifest.steps) else StepStatus.DONE
 
 
 def _waiting(manifest: RunManifest) -> str | None:

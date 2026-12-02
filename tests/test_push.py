@@ -7,6 +7,7 @@ prints reports in the shape wave 1 recorded) and for the master graph's Bolt ses
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -289,6 +290,44 @@ def test_preview_says_what_a_stopped_push_would_resume(fixture_run, relate, mast
     review = preview(fixture_run)
     assert "An earlier push of this run stopped. Landed: Account. Not landed: Alert" in review.plan_text
     assert [e.landed for e in fixture_run.manifest.push][:2] == [True, False]  # a review does not touch the record
+
+
+def status_after_review(run: Run, status: StepStatus, failed: str | None = None) -> StepStatus:
+    """The run's own status as a review finds it (with `failed` a failed step), and as the review leaves it."""
+    stage_all(run)
+    if failed:
+        run.manifest.fail(failed, "it failed")
+    run.manifest.status = status
+    run.save()
+    preview(run)
+    return reloaded(run).status
+
+
+@pytest.mark.parametrize("status, failed", [(StepStatus.DONE, None), (StepStatus.FAILED, "models")])
+def test_a_review_leaves_the_runs_status_as_it_found_it(fixture_run, relate, master, status, failed):
+    """The pipeline leaves a run DONE, its push waiting for a person (decision 54). A review used to leave it RUNNING."""
+    assert status_after_review(fixture_run, status, failed) is status
+
+
+@pytest.mark.parametrize("status", [StepStatus.RUNNING, StepStatus.PENDING])
+def test_a_run_left_running_with_no_step_running_comes_out_done(fixture_run, relate, master, status):
+    """As the older code left a run after a review: RUNNING, every step done or pending. Nothing runs, so DONE."""
+    assert status_after_review(fixture_run, status) is StepStatus.DONE
+
+
+def test_a_failure_an_earlier_review_left_clears_when_a_review_passes(fixture_run, relate, master):
+    assert status_after_review(fixture_run, StepStatus.FAILED, failed="review") is StepStatus.DONE
+
+
+def test_run_status_answers_at_once_after_a_review(fixture_run, relate, master):
+    """An agent that previews, asks for the push and polls `run_status` with a wait gets its answer at once: the run
+    is idle, waiting for a person. Before, the review left it RUNNING and the call waited out the whole wait."""
+    from lab.api.ops import run_status
+
+    status_after_review(fixture_run, StepStatus.DONE)
+    started = time.monotonic()
+    manifest = run_status(fixture_run.id, wait_seconds=10)
+    assert time.monotonic() - started < 3 and manifest.status is StepStatus.DONE
 
 
 # ---- push -------------------------------------------------------------------------------------------------------
