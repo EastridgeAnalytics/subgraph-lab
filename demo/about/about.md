@@ -82,11 +82,11 @@ The data is built to be found, so those numbers don't prove the lab beats anythi
 
 ### Where AI fits, and where it stops
 
-We gave an AI agent, Claude Code, the lab's tools and Relate's, and nothing else. Then we asked it in plain words to find the riskiest ring among accounts active since 20 October. It found R0006 in 13 turns and under four minutes. It can ask for the push, but it can't confirm it: a person does that, after reading the same dry run.
+We gave an AI agent, Claude Code, the lab's tools and Relate's, and nothing else. Then we asked it in plain words to find the riskiest ring among accounts active since 20 October. It found R0006 in 14 turns and under two minutes, then asked for the push. It can ask, but it can't confirm: a person does that, after reading the same dry run.
 
 Two recorded sessions of the same job are on GitHub. [The person's session](https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md) is the walkthrough: ring R0006 followed through every screen, with the screenshots from one real run. [The agent's session](https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/agent.md) is rendered from its own log, so nobody edited it by hand.
 
-It also got one thing wrong. The summary it wrote quoted three numbers that weren't in the evidence, so the lab refused it and kept its own. Every summary passes that check, whoever writes it.
+It also got one thing wrong. Its first summary quoted two numbers that weren't in the evidence, parts of dates, so the lab refused it and kept its own. The agent wrote it again without them, and the lab stored that one. Every summary passes that check, whoever writes it.
 
 An agent should be able to read everything in the slice and change nothing in Neo4j without a review. Here that rule is in the code, not in the instructions the agent was given.
 
@@ -136,7 +136,7 @@ Every claim on this page, and where it comes from.
 | The demo bank, the answer key, 210 of 211 alerts | `README.md`, "What you will see" |
 | The loop, step by step | `README.md`, `architecture-docs/00-overview.md` |
 | 160 seconds from starting the lab to a reviewed push | `architecture-docs/98-measured.md` |
-| The agent: 13 turns, 2.8 minutes, three numbers refused | `demo/agent.md`, `demo/agent/session.jsonl` |
+| The agent: 14 turns, 1.2 minutes, two numbers refused, the push asked for and not sent | `demo/agent.md`, `demo/agent/session.jsonl` |
 | Read only, nine tools, one confirm, the agent asks and a person confirms | `lab/api/mcp_tools.py`, `lab/api/ops.py`, `lab/roundtrip/push.py` |
 | The four packs | `architecture-docs/99-build-status.md`, the 2.0 row |
 | The figures | `demo/about/figures.js`, built into this page by `demo/build_about.py` |

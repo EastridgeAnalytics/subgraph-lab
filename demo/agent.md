@@ -3,8 +3,8 @@
 Gave Claude Code (Sonnet) two MCP servers, the lab's and Relate's, and nothing else. The task, in plain words: find
 the riskiest ring among accounts active since 20 October 2026 and explain it. It found R0006, the planted ring a
 person finds in [the walkthrough](README.md). On the way it pulled a slice, searched it, scored it, read the
-communities through Relate, wrote a summary the lab checked, read the dry run and pushed the results back with a
-confirm. 13 turns, 2.8 minutes.
+communities through Relate, wrote a summary the lab checked, read the dry run and asked for the push, which waits
+for a person to confirm it. 14 turns, 1.2 minutes.
 
 This page is rendered from the session's log, [`agent/session.jsonl`](agent/session.jsonl), by
 [`build_agent.py`](build_agent.py). Nobody edits it by hand.
@@ -19,12 +19,15 @@ None of these rely on the prompt. Each is a flag or a check in the lab's code.
   refuses any write sent through it.
 - **Actions go through the lab's nine tools.** The long ones queue their work and answer at once. `run_status`
   waits for them.
-- **One write reaches the master graph: `apply_push` with `confirm` set to the JSON boolean `true`.** A string or a
-  number is refused (decision 50). It fails without a `preview_push` newer
-  than the last thing staged. That review is Relate's dry run plus the lab's own delta.
+- **The agent can only ask for the push. A person confirms it.** `apply_push` needs `confirm` set to the JSON
+  boolean `true` (a string or a number is refused, decision 50) and a `preview_push` newer than the last thing
+  staged. Then it sends nothing. A person reads the same review, Relate's dry run plus the lab's own delta, and
+  confirms it in the app or with `python -m lab push` (decision 54). `LAB_PERSON_CONFIRMS=0` lets the tool push,
+  for unattended runs.
 - **The agent's summary gets the same checks as the API's.** Every number has to be in the evidence, every member it
   names has to be a member, and no verdict words. A summary that fails is replaced by the template, and the tool
-  says why. This one failed on three numbers.
+  says why. Here the first text failed on two numbers from dates the evidence does not hold; the second passed and
+  was stored.
 
 ## Run it yourself
 
@@ -34,27 +37,28 @@ installed, from the repo root, in any shell:
 ```
 uv run python demo/agent/run.py      # the prompt is demo/agent/prompt.md; the ports come from .env, as Compose's do
 uv run python demo/build_agent.py    # this page, from the new log
+uv run python -m lab push RUN_ID --confirm   # a person confirms the push the agent asked for, or in the app
 ```
 
 ## The session
 
-Model `claude-sonnet-5-5`. MCP servers: `lab` connected, `relate` connected. Tools the agent had: 11 from the two servers, and nothing else. 13 turns, 2.8 minutes.
+Model `claude-sonnet-5-5`. MCP servers: `lab` connected, `relate` connected. Tools the agent had: 11 from the two servers, and nothing else. 14 turns, 1.2 minutes.
 
-The run it made, from the lab's manifest ([`agent/manifest.json`](agent/manifest.json)): `run-20261116T152139Z-1923a8`, pulled by `relate` and pushed by `relate`.
+The run it made, from the lab's manifest ([`agent/manifest.json`](agent/manifest.json)): `run-20261202T060057Z-bed9ed`, pulled by `relate` and not pushed when the manifest was saved.
 
 | step | status | counts |
 |---|---|---|
-| pull | done | nodes 28,677, relationships 30,882, constraints 7 |
+| pull | done | nodes 28,677, relationships 30,882, constraints 4 |
 | indexes | done | indexes 4, created 4 |
 | first_pass | done | accounts 7,254, embeddings 7,254, summaries 7,254 |
 | slice | done | hits 20, hops 1, accounts 103 |
 | models | skipped |  |
 | score | done | accounts 103, alerts 21, factors 7 |
-| communities | done | communities 11, community_members 45, largest 7 |
-| summaries | done | summaries 32, from_api 0, from_template 32 |
-| stage | done | accounts 103, communities 12, members 50 |
-| review | done | entities 5, rows 201, new_alerts 21 |
-| push | done | entities 6, rows 202, created 99 |
+| communities | done | communities 9, community_members 38, largest 7 |
+| summaries | done | summaries 30, from_api 0, from_template 30 |
+| stage | done | accounts 103, communities 11, members 48 |
+| review | done | entities 5, rows 192, new_alerts 21 |
+| push | pending |  |
 
 **1. `egress`** on `lab`
 
@@ -64,64 +68,25 @@ The run it made, from the lab's manifest ([`agent/manifest.json`](agent/manifest
     "name": "agent-demo",
     "pull": {
       "mode": "schema",
-      "since": "2026-10-20T00:00:00Z",
-      "labels": [],
-      "types": [],
-      "params": {}
+      "since": "2026-10-20T00:00:00Z"
     },
     "models": [
       "node2vec",
       "communities",
       "velocity"
     ],
-    "summaries": true,
-    "graph": {
-      "account_key": "account_id",
-      "account_label": "Account",
-      "account_opened": "opened",
-      "identifiers": [
-        {
-          "key": "device_id",
-          "kind": "device",
-          "label": "Device",
-          "rel_type": "USES_DEVICE"
-        },
-        {
-          "key": "email_id",
-          "kind": "email",
-          "label": "Email",
-          "rel_type": "HAS_EMAIL"
-        },
-        {
-          "key": "address_id",
-          "kind": "address",
-          "label": "Address",
-          "rel_type": "HAS_ADDRESS"
-        }
-      ],
-      "payment_amount": "amount",
-      "payment_key": "tx_id",
-      "payment_time": "ts",
-      "payment_type": "TX"
-    },
-    "write_back": {
-      "accounts": true,
-      "alerts": true,
-      "communities": true,
-      "dispositions": true,
-      "vectors": true
-    }
+    "summaries": true
   }
 }
 ```
 
-`run_id`: run-20261127T215354Z-594813 · `status`: queued
+`run_id`: run-20261202T060057Z-bed9ed · `status`: queued
 
 <details><summary>The whole result</summary>
 
 ```
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "status": "queued",
   "nodes": null,
   "relationships": null,
@@ -135,7 +100,7 @@ The run it made, from the lab's manifest ([`agent/manifest.json`](agent/manifest
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "wait_seconds": 240
 }
 ```
@@ -144,7 +109,7 @@ Run `done`.
 
 | step | status | counts |
 |---|---|---|
-| pull | done | nodes 28,677, relationships 30,882, constraints 7 |
+| pull | done | nodes 28,677, relationships 30,882, constraints 4 |
 | indexes | done | indexes 4, created 4 |
 | first_pass | done | accounts 7,254, embeddings 7,254, summaries 7,254 |
 | slice | skipped |  |
@@ -160,9 +125,9 @@ Run `done`.
 
 ```
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "recipe_hash": "48044ee5511e0a38",
-  "created_at": "2026-11-27T21:53:54.100590Z",
+  "created_at": "2026-12-02T06:00:57.925438Z",
   "finished_at": null,
   "status": "done",
   "routes": {
@@ -173,20 +138,20 @@ Run `done`.
     {
       "name": "pull",
       "status": "done",
-      "started_at": "2026-11-27T21:53:54.115297Z",
-      "finished_at": "2026-11-27T21:54:46.956840Z",
+      "started_at": "2026-12-02T06:00:57.937534Z",
+      "finished_at": "2026-12-02T06:01:03.012213Z",
       "counts": {
         "nodes": 28677,
         "relationships": 30882,
-        "constraints": 7
+        "constraints": 4
       },
-      "note": "route relate, 52.0s"
+      "note": "route relate, 4.9s"
     },
     {
       "name": "indexes",
       "status": "done",
-      "started_at": "2026-11-27T21:54:46.957496Z",
-      "finished_at": "2026-11-27T21:54:47.198601Z",
+      "started_at": "2026-12-02T06:01:03.012937Z",
+      "finished_at": "2026-12-02T06:01:03.066646Z",
       "counts": {
         "indexes": 4,
         "created": 4
@@ -196,8 +161,8 @@ Run `done`.
     {
       "name": "first_pass",
       "status": "done",
-      "started_at": "2026-11-27T21:54:47.200094Z",
-      "finished_at": "2026-11-27T21:56:09.132322Z",
+      "started_at": "2026-12-02T06:01:03.067812Z",
+      "finished_at": "2026-12-02T06:01:43.319076Z",
       "counts": {
         "accounts": 7254,
         "embeddings": 7254,
@@ -207,7 +172,7 @@ Run `done`.
         "embedding_dim": 64,
         "write_batches": 1
       },
-      "note": "81.9s"
+      "note": "40.3s"
     },
     {
       "name": "slice",
@@ -239,7 +204,7 @@ Run `done`.
       "started_at": null,
       "finished_at": null,
       "counts": {},
-... 40 more lines
+... 41 more lines
 ```
 
 </details>
@@ -248,7 +213,7 @@ Run `done`.
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "search": {
     "text": "new accounts sharing one device and address",
     "k": 20,
@@ -347,31 +312,29 @@ Run `done`.
 
 </details>
 
-> 20 hits; slice of 372 nodes and 431 relationships.
-
 **4. `score`** on `lab`
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813"
+  "run_id": "run-20261202T060057Z-bed9ed"
 }
 ```
 
-`run_id`: run-20261127T215354Z-594813 · `status`: queued
+`run_id`: run-20261202T060057Z-bed9ed · `status`: queued
 
 <details><summary>The whole result</summary>
 
 ```
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "status": "queued",
   "accounts_scored": null,
   "alerts": null,
   "communities": null,
   "manifest": {
-    "run_id": "run-20261127T215354Z-594813",
+    "run_id": "run-20261202T060057Z-bed9ed",
     "recipe_hash": "48044ee5511e0a38",
-    "created_at": "2026-11-27T21:53:54.100590Z",
+    "created_at": "2026-12-02T06:00:57.925438Z",
     "finished_at": null,
     "status": "running",
     "routes": {
@@ -382,20 +345,20 @@ Run `done`.
       {
         "name": "pull",
         "status": "done",
-        "started_at": "2026-11-27T21:53:54.115297Z",
-        "finished_at": "2026-11-27T21:54:46.956840Z",
+        "started_at": "2026-12-02T06:00:57.937534Z",
+        "finished_at": "2026-12-02T06:01:03.012213Z",
         "counts": {
           "nodes": 28677,
           "relationships": 30882,
-          "constraints": 7
+          "constraints": 4
         },
-        "note": "route relate, 52.0s"
+        "note": "route relate, 4.9s"
       },
       {
         "name": "indexes",
         "status": "done",
-        "started_at": "2026-11-27T21:54:46.957496Z",
-        "finished_at": "2026-11-27T21:54:47.198601Z",
+        "started_at": "2026-12-02T06:01:03.012937Z",
+        "finished_at": "2026-12-02T06:01:03.066646Z",
         "counts": {
           "indexes": 4,
           "created": 4
@@ -405,8 +368,8 @@ Run `done`.
       {
         "name": "first_pass",
         "status": "done",
-        "started_at": "2026-11-27T21:54:47.200094Z",
-        "finished_at": "2026-11-27T21:56:09.132322Z",
+        "started_at": "2026-12-02T06:01:03.067812Z",
+        "finished_at": "2026-12-02T06:01:43.319076Z",
         "counts": {
           "accounts": 7254,
           "embeddings": 7254,
@@ -416,13 +379,13 @@ Run `done`.
           "embedding_dim": 64,
           "write_batches": 1
         },
-        "note": "81.9s"
+        "note": "40.3s"
       },
       {
         "name": "slice",
         "status": "done",
-        "started_at": "2026-11-27T21:56:12.480891Z",
-        "finished_at": "2026-11-27T21:56:13.743892Z",
+        "started_at": "2026-12-02T06:01:45.109067Z",
+        "finished_at": "2026-12-02T06:01:45.609570Z",
         "counts": {
           "hits": 20,
           "hops": 1,
@@ -442,7 +405,7 @@ Run `done`.
         "note": "the recipe does not ask for it"
       },
       {
-... 54 more lines
+... 55 more lines
 ```
 
 </details>
@@ -451,7 +414,7 @@ Run `done`.
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "wait_seconds": 240
 }
 ```
@@ -460,7 +423,7 @@ Run `done`.
 
 | step | status | counts |
 |---|---|---|
-| pull | done | nodes 28,677, relationships 30,882, constraints 7 |
+| pull | done | nodes 28,677, relationships 30,882, constraints 4 |
 | indexes | done | indexes 4, created 4 |
 | first_pass | done | accounts 7,254, embeddings 7,254, summaries 7,254 |
 | slice | done | hits 20, hops 1, accounts 103 |
@@ -476,9 +439,9 @@ Run `done`.
 
 ```
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "recipe_hash": "48044ee5511e0a38",
-  "created_at": "2026-11-27T21:53:54.100590Z",
+  "created_at": "2026-12-02T06:00:57.925438Z",
   "finished_at": null,
   "status": "done",
   "routes": {
@@ -489,20 +452,20 @@ Run `done`.
     {
       "name": "pull",
       "status": "done",
-      "started_at": "2026-11-27T21:53:54.115297Z",
-      "finished_at": "2026-11-27T21:54:46.956840Z",
+      "started_at": "2026-12-02T06:00:57.937534Z",
+      "finished_at": "2026-12-02T06:01:03.012213Z",
       "counts": {
         "nodes": 28677,
         "relationships": 30882,
-        "constraints": 7
+        "constraints": 4
       },
-      "note": "route relate, 52.0s"
+      "note": "route relate, 4.9s"
     },
     {
       "name": "indexes",
       "status": "done",
-      "started_at": "2026-11-27T21:54:46.957496Z",
-      "finished_at": "2026-11-27T21:54:47.198601Z",
+      "started_at": "2026-12-02T06:01:03.012937Z",
+      "finished_at": "2026-12-02T06:01:03.066646Z",
       "counts": {
         "indexes": 4,
         "created": 4
@@ -512,8 +475,8 @@ Run `done`.
     {
       "name": "first_pass",
       "status": "done",
-      "started_at": "2026-11-27T21:54:47.200094Z",
-      "finished_at": "2026-11-27T21:56:09.132322Z",
+      "started_at": "2026-12-02T06:01:03.067812Z",
+      "finished_at": "2026-12-02T06:01:43.319076Z",
       "counts": {
         "accounts": 7254,
         "embeddings": 7254,
@@ -523,13 +486,13 @@ Run `done`.
         "embedding_dim": 64,
         "write_batches": 1
       },
-      "note": "81.9s"
+      "note": "40.3s"
     },
     {
       "name": "slice",
       "status": "done",
-      "started_at": "2026-11-27T21:56:12.480891Z",
-      "finished_at": "2026-11-27T21:56:13.743892Z",
+      "started_at": "2026-12-02T06:01:45.109067Z",
+      "finished_at": "2026-12-02T06:01:45.609570Z",
       "counts": {
         "hits": 20,
         "hops": 1,
@@ -551,11 +514,11 @@ Run `done`.
     {
       "name": "score",
       "status": "done",
-      "started_at": "2026-11-27T21:56:15.113133Z",
-      "finished_at": "2026-11-27T21:56:18.665958Z",
+      "started_at": "2026-12-02T06:01:46.702310Z",
+      "finished_at": "2026-12-02T06:01:48.556368Z",
       "counts": {
         "accounts": 103,
-... 85 more lines
+... 86 more lines
 ```
 
 </details>
@@ -584,29 +547,8 @@ Labels with counts: Account 7,254, Address 7,133, Device 7,133, Email 7,157, Ris
       "opened": {
         "type": "Temporal"
       },
-      "risk_at": {
-        "type": "String"
-      },
-      "risk_community_key": {
-        "type": "String"
-      },
       "risk_embedding": {
         "type": "List"
-      },
-      "risk_factors": {
-        "type": "String"
-      },
-      "risk_run_id": {
-        "type": "String"
-      },
-      "risk_score": {
-        "type": "Float"
-      },
-      "risk_score_model": {
-        "type": "Float"
-      },
-      "risk_score_rules": {
-        "type": "Float"
       }
     },
     "relationships": {
@@ -651,7 +593,28 @@ Labels with counts: Account 7,254, Address 7,133, Device 7,133, Email 7,157, Ris
           "Device"
         ]
       }
-... 55 more lines
+    },
+    "type": "node"
+  },
+  "Address": {
+    "count": 7133,
+    "properties": {
+      "address_id": {
+        "type": "String"
+      }
+    },
+    "type": "node"
+  },
+  "Device": {
+    "count": 7133,
+    "properties": {
+      "device_id": {
+        "type": "String"
+      }
+    },
+    "type": "node"
+  },
+... 34 more lines
 ```
 
 </details>
@@ -664,11 +627,11 @@ MATCH (c:RiskCommunity) RETURN c.community_key AS community_key, c.size AS size,
 
 | community_key | score | size | summary |
 |---|---|---|---|
-| 81799b80c38ce1f8055c596433e980c55b78945c | 0.8436 | 5 | This community has 5 accounts and scores 0.84, ranking 1 of 9 communities in the slice; its members share address AD0000896 (5 members) and device D0000896 (... |
-| 22f88d2b98a32105d9edb36c86945354e3742c06 | 0.7742 | 6 | This community has 6 accounts and scores 0.77, ranking 2 of 9 communities in the slice; its members share address AD0000171 (6 members) and device D0000171 (... |
-| d58834fca1b2241cbb47f0e15b47dee6e5e08217 | 0.7178 | 7 | This community has 7 accounts and scores 0.72, ranking 3 of 9 communities in the slice; its members share address AD0000350 (7 members) and device D0000350 (... |
-| 9299c945d22c943371f59dda6f8be0e3e873bcba | 0.6785 | 3 | This community has 3 accounts and scores 0.68, ranking 4 of 9 communities in the slice; its members share address AD0000501 (3 members) and device D0000501 (... |
-| b62b03e3af2082e1f5a02e1ee04ddd90592d333c | 0.2755 | 4 | This community has 4 accounts and scores 0.28, ranking 5 of 9 communities in the slice; its members share address AD0003435 (4 members) and device D0003435 (... |
+| 71be0ffa095edf1cbedb0e608683ce0be2a34f3b | 0.8436 | 5 | This community has 5 accounts and scores 0.84, ranking 1 of 9 communities in the slice; its members share address AD0000896 (5 members) and device D0000896 (... |
+| 197c461e3578ac5d96f9c59a3636672ebdb131f8 | 0.7742 | 6 | This community has 6 accounts and scores 0.77, ranking 2 of 9 communities in the slice; its members share address AD0000171 (6 members) and device D0000171 (... |
+| 17ba28dcd485fc1215a858be83dd4f34ece9ae0e | 0.7178 | 7 | This community has 7 accounts and scores 0.72, ranking 3 of 9 communities in the slice; its members share address AD0000350 (7 members) and device D0000350 (... |
+| 8b0d62d8fb56e9a028f38b7541f5fac6a11f4a6d | 0.6785 | 3 | This community has 3 accounts and scores 0.68, ranking 4 of 9 communities in the slice; its members share address AD0000501 (3 members) and device D0000501 (... |
+| f7eac8c7e8794d949757f20ef7b5e188ffd4deeb | 0.2755 | 4 | This community has 4 accounts and scores 0.28, ranking 5 of 9 communities in the slice; its members share address AD0003435 (4 members) and device D0003435 (... |
 
 <details><summary>The whole result</summary>
 
@@ -686,13 +649,13 @@ MATCH (c:RiskCommunity) RETURN c.community_key AS community_key, c.size AS size,
     "score",
     "summary"
   ],
-  "elapsed_ms": 0.438617,
+  "elapsed_ms": 0.232788,
   "error": null,
-  "execute_ms": 0.258421,
-  "lex_parse_ms": 0.02595,
-  "lower_ms": 0.04079,
+  "execute_ms": 0.154022,
+  "lex_parse_ms": 0.010570000000000001,
+  "lower_ms": 0.015912,
   "notifications": [],
-  "parse_ms": 0.108244,
+  "parse_ms": 0.048139,
   "plan": {
     "profiled": false,
     "root": {
@@ -718,36 +681,36 @@ MATCH (c:RiskCommunity) RETURN c.community_key AS community_key, c.size AS size,
     "statement": "MATCH (c:RiskCommunity) RETURN c.community_key AS community_key, c.size AS size, c.score AS score, c.summary AS summary ORDER BY c.score DESC LIMIT 5"
   },
   "plan_cache": "miss",
-  "plan_ms": 0.051817999999999996,
-  "result_generation_ms": 0.000625,
-  "rewrite_ms": 0.0032990000000000003,
+  "plan_ms": 0.022156,
+  "result_generation_ms": 0.0009620000000000001,
+  "rewrite_ms": 0.001226,
   "rows": [
     {
-      "community_key": "81799b80c38ce1f8055c596433e980c55b78945c",
+      "community_key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b",
       "score": 0.8435942399999999,
       "size": 5,
       "summary": "This community has 5 accounts and scores 0.84, ranking 1 of 9 communities in the slice; its members share address AD0000896 (5 members) and device D0000896 (5 members); they took in 82,073.13, paid out 27,959.08 and moved 54,190.76 between members; money went round 21 payment cycles among them; payments ran from 2026-10-20 to 2026-10-30; Money in and out of similar size within a day (5 accounts) and New accounts sharing an identifier (5 accounts) fired. A pattern like this could indicate accounts run together rather than by independent customers and money moving in a loop between linked accounts. An innocent explanation to rule out first is a household or a shared computer."
     },
     {
-      "community_key": "22f88d2b98a32105d9edb36c86945354e3742c06",
+      "community_key": "197c461e3578ac5d96f9c59a3636672ebdb131f8",
       "score": 0.774208,
       "size": 6,
       "summary": "This community has 6 accounts and scores 0.77, ranking 2 of 9 communities in the slice; its members share address AD0000171 (6 members) and device D0000171 (6 members); they took in 80,037.65, paid out 511.29 and moved 42,937.03 between members; money went round 10 payment cycles among them; payments ran from 2026-10-20 to 2026-10-27; New accounts sharing an identifier (6 accounts) and Five or more accounts on one device (6 accounts) fired; the highest scores belong to A0000171, A0003223 and A0003974. A pattern like this could indicate accounts run together rather than by independent customers and money moving in a loop between linked accounts. An innocent explanation to rule out first is a household or a shared computer."
     },
     {
-      "community_key": "d58834fca1b2241cbb47f0e15b47dee6e5e08217",
+      "community_key": "17ba28dcd485fc1215a858be83dd4f34ece9ae0e",
       "score": 0.71776,
       "size": 7,
       "summary": "This community has 7 accounts and scores 0.72, ranking 3 of 9 communities in the slice; its members share address AD0000350 (7 members) and device D0000350 (7 members); they took in 64,899.53, paid out 420.92 and moved 30,060.39 between members; payments ran from 2026-10-20 to 2026-10-29; New accounts sharing an identifier (7 accounts) and Five or more accounts on one device (7 accounts) fired; the highest scores belong to A0000350, A0001346 and A0001825. A pattern like this could indicate accounts run together rather than by independent customers and a batch of newly opened accounts. An innocent explanation to rule out first is a household or a shared computer, or people who share a home or an office."
     },
     {
-      "community_key": "9299c945d22c943371f59dda6f8be0e3e873bcba",
+      "community_key": "8b0d62d8fb56e9a028f38b7541f5fac6a11f4a6d",
       "score": 0.6784666666666667,
       "size": 3,
       "summary": "This community has 3 accounts and scores 0.68, ranking 4 of 9 communities in the slice; its members share address AD0000501 (3 members) and device D0000501 (3 members); they took in 70.16, paid out 532.19 and moved 0.00 between members; payments ran from 2026-10-20 to 2026-10-26; New accounts sharing an identifier (3 accounts) fired; the highest scores belong to A0001833, A0002239 and A0006090. A pattern like this could indicate accounts run together rather than by independent customers and members that already score high on their own. An innocent explanation to rule out first is a household or a shared computer, or people who share a home or an office."
     },
     {
-      "community_key": "b62b03e3af2082e1f5a02e1ee04ddd90592d333c",
+      "community_key": "f7eac8c7e8794d949757f20ef7b5e188ffd4deeb",
       "score": 0.2755279788818902,
       "size": 4,
       "summary": "This community has 4 accounts and scores 0.28, ranking 5 of 9 communities in the slice; its members share address AD0003435 (4 members) and device D0003435 (4 members); they took in 122.77, paid out 999.20 and moved 382.61 between members; money went round 1 payment cycle among them; payments ran from 2026-10-20 to 2026-10-31. A pattern like this could indicate accounts run together rather than by independent customers and a batch of newly opened accounts. An innocent explanation to rule out first is a household or a shared computer, or people who share a home or an office."
@@ -761,16 +724,16 @@ MATCH (c:RiskCommunity) RETURN c.community_key AS community_key, c.size AS size,
 **8. `read_cypher`** on `relate`
 
 ```cypher
-MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key: $k}) OPTIONAL MATCH (a)-[:USES_DEVICE]->(d:Device) OPTIONAL MATCH (a)-[:HAS_ADDRESS]->(ad:Address) RETURN a.account_id AS account, a.risk_score AS risk_score, d.device_id AS device, ad.address_id AS address ORDER BY a.risk_score DESC
+MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key:$k}) OPTIONAL MATCH (a)-[:USES_DEVICE]->(d:Device) OPTIONAL MATCH (a)-[:HAS_ADDRESS]->(ad:Address) RETURN a.account_id AS account, d.device_id AS device, ad.address_id AS address
 ```
 
-| account | address | device | risk_score |
-|---|---|---|---|
-| A0005373 | AD0000896 | D0000896 | 0.902 |
-| A0001818 | AD0000896 | D0000896 | 0.902 |
-| A0001723 | AD0000896 | D0000896 | 0.902 |
-| A0001287 | AD0000896 | D0000896 | 0.902 |
-| A0000897 | AD0000896 | D0000896 | 0.902 |
+| account | address | device |
+|---|---|---|
+| A0005373 | AD0000896 | D0000896 |
+| A0001818 | AD0000896 | D0000896 |
+| A0001723 | AD0000896 | D0000896 |
+| A0001287 | AD0000896 | D0000896 |
+| A0000897 | AD0000896 | D0000896 |
 
 <details><summary>The whole result</summary>
 
@@ -778,23 +741,32 @@ MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key: $k}) OP
 {
   "columnTypes": [
     "STRING",
-    "FLOAT",
     "STRING",
     "STRING"
   ],
   "columns": [
     "account",
-    "risk_score",
     "device",
     "address"
   ],
-  "elapsed_ms": 0.5281170000000001,
+  "elapsed_ms": 0.38475899999999996,
   "error": null,
-  "execute_ms": 0.33388500000000004,
-  "lex_parse_ms": 0.026698,
-  "lower_ms": 0.045518,
-  "notifications": [],
-  "parse_ms": 0.10999300000000001,
+  "execute_ms": 0.284099,
+  "lex_parse_ms": 0.009208000000000001,
+  "lower_ms": 0.018559,
+  "notifications": [
+    {
+      "category": "PERFORMANCE",
+      "code": "Relate.Notification.Statement.MissingIndex",
+      "description": "the equality predicate on community_key filters :RiskCommunity without a range index on (:RiskCommunity {community_key})",
+      "gql_status": "03C91",
+      "operator_id": 3,
+      "remedy": "CREATE INDEX relate_RiskCommunity__community_5fkey FOR (n:RiskCommunity) ON (n.community_key)",
+      "severity": "INFORMATION",
+      "title": "Missing index"
+    }
+  ],
+  "parse_ms": 0.043358,
   "plan": {
     "profiled": false,
     "root": {
@@ -809,11 +781,21 @@ MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key: $k}) OP
                 {
                   "actual": null,
                   "children": [],
-                  "details": "RANGE INDEX c:RiskCommunity(community_key) WHERE community_key = $k, (c:RiskCommunity)<-[:IN_RISK_COMMUNITY]-(a:Account)",
-                  "estimated_rows": 1,
+                  "details": "(c:RiskCommunity)<-[:IN_RISK_COMMUNITY]-(a:Account)",
+                  "estimated_rows": null,
                   "identifiers": [],
-                  "operator": "NodeIndexSeek",
-                  "warnings": []
+                  "operator": "Expand",
+                  "warnings": [
+                    {
+                      "category": "PERFORMANCE",
+                      "code": "Relate.Notification.Statement.MissingIndex",
+                      "description": "the equality predicate on community_key filters :RiskCommunity without a range index on (:RiskCommunity {community_key})",
+                      "gql_status": "03C91",
+                      "remedy": "CREATE INDEX relate_RiskCommunity__community_5fkey FOR (n:RiskCommunity) ON (n.community_key)",
+                      "severity": "INFORMATION",
+                      "title": "Missing index"
+                    }
+                  ]
                 }
               ],
               "details": "(a)-[:USES_DEVICE]->(d:Device), optional",
@@ -830,32 +812,13 @@ MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key: $k}) OP
           "warnings": []
         }
       ],
-      "details": "4 item(s), ordered",
+      "details": "3 item(s)",
       "estimated_rows": null,
       "identifiers": [],
       "operator": "ProduceResults",
       "warnings": []
     },
-    "schema": "relate.plan/v1",
-    "statement": "MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key: $k}) OPTIONAL MATCH (a)-[:USES_DEVICE]->(d:Device) OPTIONAL MATCH (a)-[:HAS_ADDRESS]->(ad:Address) RETURN a.account_id AS account, a.risk_score AS risk_score, d.device_id AS device, ad.address_id AS address ORDER BY a.risk_score DESC"
-  },
-  "plan_cache": "miss",
-  "plan_ms": 0.066601,
-  "result_generation_ms": 0.000556,
-  "rewrite_ms": 0.0029059999999999997,
-  "rows": [
-    {
-      "account": "A0005373",
-      "address": "AD0000896",
-      "device": "D0000896",
-      "risk_score": 0.902
-    },
-    {
-      "account": "A0001818",
-      "address": "AD0000896",
-      "device": "D0000896",
-      "risk_score": 0.902
-... 34 more lines
+... 48 more lines
 ```
 
 </details>
@@ -864,12 +827,12 @@ MATCH (a:Account)-[:IN_RISK_COMMUNITY]->(c:RiskCommunity {community_key: $k}) OP
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813",
-  "key": "81799b80c38ce1f8055c596433e980c55b78945c"
+  "run_id": "run-20261202T060057Z-bed9ed",
+  "key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b"
 }
 ```
 
-The evidence object for community `81799b80c38c…`: 5 members (A0000897, A0001287, A0001723, A0001818, A0005373), score 0.8436, rank 1 of 9.
+The evidence object for community `71be0ffa095e…`: 5 members (A0000897, A0001287, A0001723, A0001818, A0005373), score 0.8436, rank 1 of 9.
 
 - Shared identifiers: address AD0000896 shared by 5; device D0000896 shared by 5
 - Money: in 82,073.13, out 27,959.08, between members 54,190.76, 21 cycles, 2026-10-20 to 2026-10-30
@@ -883,8 +846,8 @@ The evidence object for community `81799b80c38c…`: 5 members (A0000897, A00012
 {
   "evidence": {
     "subject": "community",
-    "key": "81799b80c38ce1f8055c596433e980c55b78945c",
-    "run_id": "run-20261127T215354Z-594813",
+    "key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b",
+    "run_id": "run-20261202T060057Z-bed9ed",
     "member_count": 5,
     "member_keys": [
       "A0000897",
@@ -969,13 +932,13 @@ The evidence object for community `81799b80c38c…`: 5 members (A0000897, A00012
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813",
-  "key": "81799b80c38ce1f8055c596433e980c55b78945c",
-  "text": "Five newly opened accounts (A0000897, A0001287, A0001723, A0001818, A0005373) all share one device (D0000896) and one address (AD0000896). Between 20 and 30 October 2026 they took in 82,073.13, paid out 27,959.08 and moved 54,190.76 among themselves, through 21 payment cycles. Money in and out of similar size within a day fired for all five. Each member scores 0.902; the community scores 0.84, ranking first of nine. Shared identifiers plus fast circular movement could indicate accounts run together rather than by independent customers. The innocent explanation to rule out first is a household or shared computer, such as housemates or a small office using one connection and one address."
+  "run_id": "run-20261202T060057Z-bed9ed",
+  "key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b",
+  "text": "Five newly opened accounts share one address (AD0000896) and one device (D0000896). Between 20 and 30 October they took in 82,073.13, paid out 27,959.08 and moved 54,190.76 among themselves over 21 payment cycles, with money in and out of similar size within a day. The community scores 0.84, first of 9 in the slice. This could indicate accounts run together rather than by independent customers, with money moving in a loop between linked accounts. Rule out first a household or a shared computer, such as people sharing a home or office, before reading anything further into the flows."
 }
 ```
 
-**Not stored.** The lab kept the template instead: agent text failed checks: numbers: 20 is not in the evidence; 30 is not in the evidence; 2026 is not in the evidence.
+**Not stored.** The lab kept the template instead: agent text failed checks: numbers: 20 is not in the evidence; 30 is not in the evidence.
 
 The summary now on the community (source `template`):
 
@@ -987,11 +950,11 @@ The summary now on the community (source `template`):
 {
   "stored": false,
   "summary": {
-    "key": "81799b80c38ce1f8055c596433e980c55b78945c",
+    "key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b",
     "text": "This community has 5 accounts and scores 0.84, ranking 1 of 9 communities in the slice; its members share address AD0000896 (5 members) and device D0000896 (5 members); they took in 82,073.13, paid out 27,959.08 and moved 54,190.76 between members; money went round 21 payment cycles among them; payments ran from 2026-10-20 to 2026-10-30; Money in and out of similar size within a day (5 accounts) and New accounts sharing an identifier (5 accounts) fired. A pattern like this could indicate accounts run together rather than by independent customers and money moving in a loop between linked accounts. An innocent explanation to rule out first is a household or a shared computer.",
     "source": "template",
     "model": null,
-    "evidence_hash": "0715580891f046640a105effc3435b26f6f769a8c050933011566d279254db84",
+    "evidence_hash": "43d82493a9f02b857d4f1e0cae733576600ac870fdcf4c22b6ca8fa37aa44cda",
     "checks": {
       "numbers": false,
       "members": true,
@@ -999,18 +962,61 @@ The summary now on the community (source `template`):
       "length": true,
       "parts": true
     },
-    "failed_reason": "agent text failed checks: numbers: 20 is not in the evidence; 30 is not in the evidence; 2026 is not in the evidence"
+    "failed_reason": "agent text failed checks: numbers: 20 is not in the evidence; 30 is not in the evidence"
   }
 }
 ```
 
 </details>
 
-**11. `preview_push`** on `lab`
+> The lab didn't store my text. It failed the numbers check because "20" and "30" (the dates) aren't in the evidence as numbers. I'll retry once without them.
+
+**11. `describe_alert`** on `lab`
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813"
+  "run_id": "run-20261202T060057Z-bed9ed",
+  "key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b",
+  "text": "Five newly opened accounts share one address (AD0000896) and one device (D0000896). They took in 82,073.13, paid out 27,959.08 and moved 54,190.76 among themselves over 21 payment cycles, with money in and out of similar size within a day. The community scores 0.84, first of 9 in the slice. This could indicate accounts run together rather than by independent customers, with money moving in a loop between linked accounts. Rule out first a household or a shared computer, such as people sharing a home or office."
+}
+```
+
+**Stored.** The agent's text passed every check.
+
+The summary now on the community (source `agent`):
+
+> Five newly opened accounts share one address (AD0000896) and one device (D0000896). They took in 82,073.13, paid out 27,959.08 and moved 54,190.76 among themselves over 21 payment cycles, with money in and out of similar size within a day. The community scores 0.84, first of 9 in the slice. This could indicate accounts run together rather than by independent customers, with money moving in a loop between linked accounts. Rule out first a household or a shared computer, such as people sharing a home or office.
+
+<details><summary>The whole result</summary>
+
+```
+{
+  "stored": true,
+  "summary": {
+    "key": "71be0ffa095edf1cbedb0e608683ce0be2a34f3b",
+    "text": "Five newly opened accounts share one address (AD0000896) and one device (D0000896). They took in 82,073.13, paid out 27,959.08 and moved 54,190.76 among themselves over 21 payment cycles, with money in and out of similar size within a day. The community scores 0.84, first of 9 in the slice. This could indicate accounts run together rather than by independent customers, with money moving in a loop between linked accounts. Rule out first a household or a shared computer, such as people sharing a home or office.",
+    "source": "agent",
+    "model": null,
+    "evidence_hash": "43d82493a9f02b857d4f1e0cae733576600ac870fdcf4c22b6ca8fa37aa44cda",
+    "checks": {
+      "numbers": true,
+      "members": true,
+      "verdict_words": true,
+      "length": true,
+      "parts": true
+    },
+    "failed_reason": null
+  }
+}
+```
+
+</details>
+
+**12. `preview_push`** on `lab`
+
+```json
+{
+  "run_id": "run-20261202T060057Z-bed9ed"
 }
 ```
 
@@ -1024,13 +1030,13 @@ The plan, from Relate's dry run:
 | (Alert)-[:ALERT_ON]->(Account) | relationship | 21 | 0 |
 | (Account)-[:IN_RISK_COMMUNITY]->(RiskCommunity) | relationship | 38 | 0 |
 
-The lab's own delta against the master graph: 103 accounts scored, 21 new alerts, 9 new communities, 112 vectors, 0 reviewer decisions, about 269 KB.
+The lab's own delta against the master graph: 103 accounts scored, 21 new alerts, 9 new communities, 112 vectors, 0 reviewer decisions, about 268 KB.
 
 <details><summary>The whole result</summary>
 
 ```
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "plan": [
     {
       "entity": "Account",
@@ -1094,8 +1100,8 @@ The lab's own delta against the master graph: 103 accounts scored, 21 new alerts
     "new_communities": 9,
     "accounts_scored": 103,
     "score_changes": {
-      "new": 0,
-      "0.0-0.1": 103,
+      "new": 103,
+      "0.0-0.1": 0,
       "0.1-0.2": 0,
       "0.2-0.5": 0,
       "0.5-1.0": 0
@@ -1104,111 +1110,37 @@ The lab's own delta against the master graph: 103 accounts scored, 21 new alerts
     "sampled": 103,
     "vectors": 112,
     "dispositions": 0,
-    "bytes_estimate": 275027
-  }
+    "bytes_estimate": 274856
+  },
+  "push_requested_at": null
 }
 ```
 
 </details>
 
-> The plan writes only Account scores, Alert nodes, RiskCommunity nodes and their two link types. The lab adds uniqueness constraints on its own labels. That matches the criteria, so I'm pushing.
+> The plan writes only Account scores, Alert nodes, RiskCommunity nodes and their links, so I'm asking for the push.
 
-**12. `apply_push`** on `lab`
+**13. `apply_push`** on `lab`
 
 ```json
 {
-  "run_id": "run-20261127T215354Z-594813",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "confirm": true
 }
 ```
 
-Pushed: True. Pushed: 193 rows in 6 entities by relate; LabRun run-20261127T215354Z-594813 written last.
-
-| entity | kind | created | updated | landed |
-|---|---|---|---|---|
-| Account | node | 0 | 103 | true |
-| Alert | node | 21 | 0 | true |
-| RiskCommunity | node | 9 | 0 | true |
-| (Alert)-[:ALERT_ON]->(Account) | relationship | 21 | 0 | true |
-| (Account)-[:IN_RISK_COMMUNITY]->(RiskCommunity) | relationship | 38 | 0 | true |
-| LabRun | node | 1 | 0 | true |
+Waiting for a person: Nothing was sent. The push of run-20261202T060057Z-bed9ed waits for a person to confirm it: Review and push in the app (/review?run=run-20261202T060057Z-bed9ed), or `python -m lab push run-20261202T060057Z-bed9ed --confirm`.
 
 <details><summary>The whole result</summary>
 
 ```
 {
-  "run_id": "run-20261127T215354Z-594813",
-  "pushed": true,
-  "entities": [
-    {
-      "entity": "Account",
-      "kind": "node",
-      "total": 103,
-      "created": 0,
-      "updated": 103,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "Alert",
-      "kind": "node",
-      "total": 21,
-      "created": 21,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "RiskCommunity",
-      "kind": "node",
-      "total": 9,
-      "created": 9,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "(Alert)-[:ALERT_ON]->(Account)",
-      "kind": "relationship",
-      "total": 21,
-      "created": 21,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "(Account)-[:IN_RISK_COMMUNITY]->(RiskCommunity)",
-      "kind": "relationship",
-      "total": 38,
-      "created": 38,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "LabRun",
-      "kind": "node",
-      "total": 1,
-      "created": 1,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    }
-  ],
+  "run_id": "run-20261202T060057Z-bed9ed",
+  "pushed": false,
+  "entities": [],
   "resumed": false,
-  "message": "Pushed: 193 rows in 6 entities by relate; LabRun run-20261127T215354Z-594813 written last."
+  "waiting_for_person": true,
+  "message": "Nothing was sent. The push of run-20261202T060057Z-bed9ed waits for a person to confirm it: Review and push in the app (/review?run=run-20261202T060057Z-bed9ed), or `python -m lab push run-20261202T060057Z-bed9ed --confirm`."
 }
 ```
 
@@ -1216,40 +1148,34 @@ Pushed: True. Pushed: 193 rows in 6 entities by relate; LabRun run-20261127T2153
 
 ## The agent's report
 
-> **Run:** `run-20261127T215354Z-594813`. Every step finished, and no tool call failed.
+> **Run:** run-20261202T060057Z-bed9ed
 >
-> **Search:** 20 hits. The 1-hop slice around them is 372 nodes and 431 relationships, covering 103 accounts.
->
-> **Top community:** key `81799b80c38ce1f8055c596433e980c55b78945c`, size 5, score 0.84, ranked 1 of 9. Its members are A0000897, A0001287, A0001723, A0001818 and A0005373. Each scores 0.902.
->
-> **What members share:** all five use device D0000896 and address AD0000896.
->
-> **Evidence:**
-> - Between 20 and 30 October, 82,073.13 came in and 27,959.08 went out.
-> - 54,190.76 moved between members, across 21 payment cycles.
-> - Money in and out of similar size within a day fired for all five.
->
-> **describe_alert:** The lab did not store my text. It kept its template summary (`source: template`). My text failed the numbers check, because "20", "30" and "2026" are not in the evidence. The members, verdict-word, length and parts checks passed. I did not retry.
->
-> **Push:** landed.
-> - 103 Account scores updated.
-> - 21 Alert nodes and 9 RiskCommunity nodes created.
-> - 21 ALERT_ON links and 38 IN_RISK_COMMUNITY links created.
-> - The LabRun marker was written last.
->
-> Shared new-account identifiers plus fast circular payments could indicate accounts run together. A household or shared computer is the first innocent explanation to rule out.
+> - **Search:** 20 hits. The 1-hop slice around them is 372 nodes and 431 relationships, covering 103 accounts.
+> - **Top community:** key `71be0ffa095edf1cbedb0e608683ce0be2a34f3b`, size 5, score 0.84, ranked 1 of 9.
+> - **What its members share:** all five accounts (A0000897, A0001287, A0001723, A0001818, A0005373) use address AD0000896 and device D0000896.
+> - **Evidence:** The members are new accounts on one device and address. They took in 82,073.13, paid out 27,959.08 and moved 54,190.76 among themselves over 21 payment cycles. This could indicate accounts run together rather than by independent customers, though a household or a shared computer should be ruled out first.
+> - **Summary text:** My first `describe_alert` was replaced by the template. It failed the numbers check because "20" and "30" (the dates) aren't in the evidence as numbers. I resubmitted without the dates and the lab stored it (`source: agent`).
+> - **Push:**
+>   - The plan wrote only Account scores, Alert nodes, RiskCommunity nodes and their links, so I asked for the push.
+>   - `apply_push` answered `pushed: false, waiting_for_person: true`. Nothing was sent.
+>   - A person has to confirm it in the app's Review and push, or with `python -m lab push run-20261202T060057Z-bed9ed --confirm`.
+> - **Failures:** None. The run's own summaries step used templates only because no `ANTHROPIC_API_KEY` is set.
 
 ## The same run in the app
 
 The agent's run is an ordinary run: the app shows it like any other.
 
-![The Run screen for the agent's run: ten of eleven steps done (this recipe skips the models step), pulled and pushed by Relate, the review on record.](img/agent-run.png)
+![The Run screen for the agent's run: nine of eleven steps done (this recipe skips the models step), pulled by Relate, the review on record, and the push not run.](img/agent-run.png)
 
-*The Run screen for the agent's run: ten of eleven steps done (this recipe skips the models step), pulled and pushed by Relate, the review on record.*
+*The Run screen for the agent's run: nine of eleven steps done (this recipe skips the models step), pulled by Relate, the review on record, and the push not run.*
 
-![Results: the community the agent found. The summary on it is the template, because the agent's own text failed the numbers check.](img/agent-summary.png)
+![Results: the community the agent found, with the agent's own summary. Its first text failed the numbers check; this one passed.](img/agent-summary.png)
 
-*Results: the community the agent found. The summary on it is the template, because the agent's own text failed the numbers check.*
+*Results: the community the agent found, with the agent's own summary. Its first text failed the numbers check; this one passed.*
+
+![Review and push for the agent's run: what the push would do, and that the agent asked for it. Nothing is sent until a person confirms.](img/agent-asked.png)
+
+*Review and push for the agent's run: what the push would do, and that the agent asked for it. Nothing is sent until a person confirms.*
 
 ## What the agent used, and what it could not do
 
@@ -1258,19 +1184,13 @@ communities and the identifiers their members share with Cypher through Relate's
 from the evidence object the lab built from those links. Its report above is its own words, including anything
 it could not do.
 
-Its last note has a plain cause. The store Relate serves is the slice as it was pulled from Neo4j, and the run's own
-scores are staged beside it until the push. The five members had no score on Neo4j when this run pulled, because
-retracting the first recording (below) had cleared them.
+It stopped where its job stops. `apply_push` checked the confirm and the fresh review, recorded when the agent
+asked, and sent nothing (decision 54). The manifest and the pictures above are from before anyone confirmed: every
+step done except the push, which waits. Review and push shows a person the same dry run and delta the agent read,
+and says when the agent asked.
 
-The first recording of this session found a bug in the lab. `describe_alert` ran the checks and stored the result,
-then failed to answer, because it handed back the summary alone where its contract promises `stored` and the
-summary. The agent reported "Error executing tool" twice and carried on. The fix and a test for both outcomes are
-in the same commit as this page, and the session above is the second recording.
-
-After the session the agent's run was retracted from the demo Neo4j with `retract(run, confirm=True)`, which
-removes one run's own writes and nothing else. An account carries the scores of the last run that pushed it, so
-the retraction also cleared the scores on the accounts both runs touched; [the walkthrough's](README.md) run was
-pushed again to put them back. The demo graph holds only that run.
+The session ran against a fresh clone of this repo with its own bundled Neo4j, on Relate 1.1.0. The demo graph
+was not touched.
 
 The same agent with a different factor file is the next vertical: see
 [Fraud today, other verticals next](../README.md#fraud-today-other-verticals-next).

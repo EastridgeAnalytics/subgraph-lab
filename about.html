@@ -166,9 +166,9 @@
 <p>The demo bank is made up: 10,000 accounts, 120,000 payments, 60 planted fraud rings and 60 honest groups that look like rings. The answer key is written down, so anyone can check the lab against it. In the walkthrough run, the top group of 172 is exactly ring R0006, no more accounts and no fewer, and 210 of the 211 alerts land on planted ring accounts.</p>
 <p>The data is built to be found, so those numbers don't prove the lab beats anything. What they show is the whole loop working.</p>
 <h3>Where AI fits, and where it stops</h3>
-<p>We gave an AI agent, Claude Code, the lab's tools and Relate's, and nothing else. Then we asked it in plain words to find the riskiest ring among accounts active since 20 October. It found R0006 in 13 turns and under four minutes. It can ask for the push, but it can't confirm it: a person does that, after reading the same dry run.</p>
+<p>We gave an AI agent, Claude Code, the lab's tools and Relate's, and nothing else. Then we asked it in plain words to find the riskiest ring among accounts active since 20 October. It found R0006 in 14 turns and under two minutes, then asked for the push. It can ask, but it can't confirm: a person does that, after reading the same dry run.</p>
 <p>Two recorded sessions of the same job are on GitHub. <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md">The person's session</a> is the walkthrough: ring R0006 followed through every screen, with the screenshots from one real run. <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/agent.md">The agent's session</a> is rendered from its own log, so nobody edited it by hand.</p>
-<p>It also got one thing wrong. The summary it wrote quoted three numbers that weren't in the evidence, so the lab refused it and kept its own. Every summary passes that check, whoever writes it.</p>
+<p>It also got one thing wrong. Its first summary quoted two numbers that weren't in the evidence, parts of dates, so the lab refused it and kept its own. The agent wrote it again without them, and the lab stored that one. Every summary passes that check, whoever writes it.</p>
 <p>An agent should be able to read everything in the slice and change nothing in Neo4j without a review. Here that rule is in the code, not in the instructions the agent was given.</p>
 <h2>Why it matters</h2>
 <ul>
@@ -235,7 +235,7 @@
 <td><code>architecture-docs/98-measured.md</code></td>
 </tr>
 <tr>
-<td>The agent: 13 turns, 2.8 minutes, three numbers refused</td>
+<td>The agent: 14 turns, 1.2 minutes, two numbers refused, the push asked for and not sent</td>
 <td><code>demo/agent.md</code>, <code>demo/agent/session.jsonl</code></td>
 </tr>
 <tr>

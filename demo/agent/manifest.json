@@ -1,32 +1,31 @@
 {
-  "run_id": "run-20261116T152139Z-1923a8",
+  "run_id": "run-20261202T060057Z-bed9ed",
   "recipe_hash": "48044ee5511e0a38",
-  "created_at": "2026-11-16T15:21:39.152298Z",
-  "finished_at": "2026-11-16T15:25:11.236006Z",
+  "created_at": "2026-12-02T06:00:57.925438Z",
+  "finished_at": null,
   "status": "done",
   "routes": {
-    "pull": "relate",
-    "push": "relate"
+    "pull": "relate"
   },
   "fallbacks": [],
   "steps": [
     {
       "name": "pull",
       "status": "done",
-      "started_at": "2026-11-16T15:21:39.201668Z",
-      "finished_at": "2026-11-16T15:22:07.336382Z",
+      "started_at": "2026-12-02T06:00:57.937534Z",
+      "finished_at": "2026-12-02T06:01:03.012213Z",
       "counts": {
         "nodes": 28677,
         "relationships": 30882,
-        "constraints": 7
+        "constraints": 4
       },
-      "note": "route relate, 25.8s"
+      "note": "route relate, 4.9s"
     },
     {
       "name": "indexes",
       "status": "done",
-      "started_at": "2026-11-16T15:22:07.340703Z",
-      "finished_at": "2026-11-16T15:22:07.802097Z",
+      "started_at": "2026-12-02T06:01:03.012937Z",
+      "finished_at": "2026-12-02T06:01:03.066646Z",
       "counts": {
         "indexes": 4,
         "created": 4
@@ -36,8 +35,8 @@
     {
       "name": "first_pass",
       "status": "done",
-      "started_at": "2026-11-16T15:22:28.091093Z",
-      "finished_at": "2026-11-16T15:24:12.539444Z",
+      "started_at": "2026-12-02T06:01:03.067812Z",
+      "finished_at": "2026-12-02T06:01:43.319076Z",
       "counts": {
         "accounts": 7254,
         "embeddings": 7254,
@@ -47,20 +46,20 @@
         "embedding_dim": 64,
         "write_batches": 1
       },
-      "note": "104.4s"
+      "note": "40.3s"
     },
     {
       "name": "slice",
       "status": "done",
-      "started_at": "2026-11-16T15:24:15.360214Z",
-      "finished_at": "2026-11-16T15:24:16.564328Z",
+      "started_at": "2026-12-02T06:01:45.109067Z",
+      "finished_at": "2026-12-02T06:01:45.609570Z",
       "counts": {
         "hits": 20,
         "hops": 1,
         "accounts": 103,
         "nodes": 372,
-        "relationships": 434,
-        "memory_bytes": 557603
+        "relationships": 431,
+        "memory_bytes": 555736
       },
       "note": null
     },
@@ -75,8 +74,8 @@
     {
       "name": "score",
       "status": "done",
-      "started_at": "2026-11-16T15:24:18.119604Z",
-      "finished_at": "2026-11-16T15:24:53.112829Z",
+      "started_at": "2026-12-02T06:01:46.702310Z",
+      "finished_at": "2026-12-02T06:01:48.556368Z",
       "counts": {
         "accounts": 103,
         "alerts": 21,
@@ -86,44 +85,44 @@
         "factors_failed": 0,
         "factors_not_chosen": 0,
         "factor_rows": 44,
-        "communities": 11,
-        "community_members": 45,
+        "communities": 9,
+        "community_members": 38,
         "largest": 7,
         "by_identifier": 5,
         "by_flow": 0,
-        "by_payment": 6,
-        "summaries": 32,
+        "by_payment": 4,
+        "summaries": 30,
         "from_api": 0,
-        "from_template": 32,
+        "from_template": 30,
         "failed_checks": 0,
         "cached": 0
       },
-      "note": "factor version 5ee2c02f7b2b; skipped tgn: no model output at artifacts/models/tgn.parquet; run examples/tgn first"
+      "note": "factor version 5ee2c02f7b2b; skipped tgn: the tgn model was not selected for this run, so it wrote no output"
     },
     {
       "name": "communities",
       "status": "done",
-      "started_at": "2026-11-16T15:24:42.535832Z",
-      "finished_at": "2026-11-16T15:24:42.795832Z",
+      "started_at": "2026-12-02T06:01:47.264508Z",
+      "finished_at": "2026-12-02T06:01:47.558268Z",
       "counts": {
-        "communities": 11,
-        "community_members": 45,
+        "communities": 9,
+        "community_members": 38,
         "largest": 7,
         "by_identifier": 5,
         "by_flow": 0,
-        "by_payment": 6
+        "by_payment": 4
       },
-      "note": "1 under min_size 3"
+      "note": "3 under min_size 3"
     },
     {
       "name": "summaries",
       "status": "done",
-      "started_at": "2026-11-16T15:24:52.237286Z",
-      "finished_at": "2026-11-16T15:24:52.616590Z",
+      "started_at": "2026-12-02T06:01:47.559056Z",
+      "finished_at": "2026-12-02T06:01:47.933715Z",
       "counts": {
-        "summaries": 32,
+        "summaries": 30,
         "from_api": 0,
-        "from_template": 32,
+        "from_template": 30,
         "failed_checks": 0,
         "cached": 0
       },
@@ -132,12 +131,12 @@
     {
       "name": "stage",
       "status": "done",
-      "started_at": "2026-11-16T15:24:53.013738Z",
-      "finished_at": "2026-11-16T15:25:02.369488Z",
+      "started_at": "2026-12-02T06:01:48.525991Z",
+      "finished_at": "2026-12-02T06:01:59.935881Z",
       "counts": {
         "accounts": 103,
-        "communities": 12,
-        "members": 50,
+        "communities": 11,
+        "members": 48,
         "alerts": 21
       },
       "note": null
@@ -145,13 +144,13 @@
     {
       "name": "review",
       "status": "done",
-      "started_at": "2026-11-16T15:25:05.355352Z",
-      "finished_at": "2026-11-16T15:25:06.341762Z",
+      "started_at": "2026-12-02T06:15:12.413058Z",
+      "finished_at": "2026-12-02T06:15:12.612238Z",
       "counts": {
         "entities": 5,
-        "rows": 201,
+        "rows": 192,
         "new_alerts": 21,
-        "new_communities": 11,
+        "new_communities": 9,
         "missing_remote_keys": 0,
         "sampled": 103
       },
@@ -159,89 +158,16 @@
     },
     {
       "name": "push",
-      "status": "done",
-      "started_at": "2026-11-16T15:25:09.968828Z",
-      "finished_at": "2026-11-16T15:25:11.234488Z",
-      "counts": {
-        "entities": 6,
-        "rows": 202,
-        "created": 99,
-        "updated": 103,
-        "resumed": 0,
-        "reviewed": 1
-      },
-      "note": "route relate; review on record"
+      "status": "pending",
+      "started_at": null,
+      "finished_at": null,
+      "counts": {},
+      "note": null
     }
   ],
-  "push": [
-    {
-      "entity": "Account",
-      "kind": "node",
-      "total": 103,
-      "created": 0,
-      "updated": 103,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "Alert",
-      "kind": "node",
-      "total": 21,
-      "created": 21,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "RiskCommunity",
-      "kind": "node",
-      "total": 11,
-      "created": 11,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "(Alert)-[:ALERT_ON]->(Account)",
-      "kind": "relationship",
-      "total": 21,
-      "created": 21,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "(Account)-[:IN_RISK_COMMUNITY]->(RiskCommunity)",
-      "kind": "relationship",
-      "total": 45,
-      "created": 45,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    },
-    {
-      "entity": "LabRun",
-      "kind": "node",
-      "total": 1,
-      "created": 1,
-      "updated": 0,
-      "skipped": 0,
-      "batches": 1,
-      "landed": true,
-      "error": null
-    }
-  ],
+  "push": [],
   "counts": {},
   "model_hash": null,
-  "factor_version": "5ee2c02f7b2b"
+  "factor_version": "5ee2c02f7b2b",
+  "push_requested_at": "2026-12-02T06:02:02.480413Z"
 }

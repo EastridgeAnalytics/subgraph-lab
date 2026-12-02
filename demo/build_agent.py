@@ -47,7 +47,8 @@ None of these rely on the prompt. Each is a flag or a check in the lab's code.
   for unattended runs.
 - **The agent's summary gets the same checks as the API's.** Every number has to be in the evidence, every member it
   names has to be a member, and no verdict words. A summary that fails is replaced by the template, and the tool
-  says why. This one failed on three numbers.
+  says why. Here the first text failed on two numbers from dates the evidence does not hold; the second passed and
+  was stored.
 
 ## Run it yourself
 
@@ -69,19 +70,13 @@ communities and the identifiers their members share with Cypher through Relate's
 from the evidence object the lab built from those links. Its report above is its own words, including anything
 it could not do.
 
-Its last note has a plain cause. The store Relate serves is the slice as it was pulled from Neo4j, and the run's own
-scores are staged beside it until the push. The five members had no score on Neo4j when this run pulled, because
-retracting the first recording (below) had cleared them.
+It stopped where its job stops. `apply_push` checked the confirm and the fresh review, recorded when the agent
+asked, and sent nothing (decision 54). The manifest and the pictures above are from before anyone confirmed: every
+step done except the push, which waits. Review and push shows a person the same dry run and delta the agent read,
+and says when the agent asked.
 
-The first recording of this session found a bug in the lab. `describe_alert` ran the checks and stored the result,
-then failed to answer, because it handed back the summary alone where its contract promises `stored` and the
-summary. The agent reported "Error executing tool" twice and carried on. The fix and a test for both outcomes are
-in the same commit as this page, and the session above is the second recording.
-
-After the session the agent's run was retracted from the demo Neo4j with `retract(run, confirm=True)`, which
-removes one run's own writes and nothing else. An account carries the scores of the last run that pushed it, so
-the retraction also cleared the scores on the accounts both runs touched; [the walkthrough's](README.md) run was
-pushed again to put them back. The demo graph holds only that run.
+The session ran against a fresh clone of this repo with its own bundled Neo4j, on Relate 1.1.0. The demo graph
+was not touched.
 
 The same agent with a different factor file is the next vertical: see
 [Fraud today, other verticals next](../README.md#fraud-today-other-verticals-next).
@@ -301,12 +296,14 @@ def render() -> str:
 
 
 IMAGES = [
-    ("agent-run.png", "The Run screen for the agent's run: ten of eleven steps done (this recipe skips the models step), "
-                      "pulled and pushed by Relate, the review on record."),
-    ("agent-summary.png", "Results: the community the agent found. The summary on it is the template, because the agent's "
-                          "own text failed the numbers check."),
+    ("agent-run.png", "The Run screen for the agent's run: nine of eleven steps done (this recipe skips the models step), "
+                      "pulled by Relate, the review on record, and the push not run."),
+    ("agent-summary.png", "Results: the community the agent found, with the agent's own summary. Its first text failed the "
+                          "numbers check; this one passed."),
+    ("agent-asked.png", "Review and push for the agent's run: what the push would do, and that the agent asked for it. "
+                        "Nothing is sent until a person confirms."),
 ]
-SHOTS = {"agent-run.png": "30-agent-run", "agent-summary.png": "31-agent-summary"}
+SHOTS = {"agent-run.png": "30-agent-run", "agent-summary.png": "31-agent-summary", "agent-asked.png": "32-agent-asked"}
 
 
 def crop_images(shots: Path) -> None:
