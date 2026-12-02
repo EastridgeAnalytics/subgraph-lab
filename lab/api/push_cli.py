@@ -7,7 +7,8 @@ review and sends nothing. With it, it prints the review first (that request is a
 then pushes.
 
 Exit codes: 0 pushed, or the review printed without `--confirm`; 1 the push stopped part way (the lab's manifest keeps
-what landed, and the same command resumes it); 2 the lab refused or answered with an error, or could not be reached.
+what landed, and the same command resumes it); 2 the lab refused or answered with an error, the answer was not the
+lab's, or the lab could not be reached. Each of those is one line on stderr.
 """
 from __future__ import annotations
 
@@ -131,6 +132,9 @@ def push_command(run_id: str, *, confirm: bool = False, url: str | None = None, 
     except httpx.TransportError as e:  # the connection broke after the request went: say so, claim nothing
         err.write(f"The connection to the lab at {where} broke ({type(e).__name__}). Open the review to see what "
                   "landed.\n")
+        return REFUSED
+    except ValueError as e:  # an answer that is not the lab's JSON: another server on that port, say
+        err.write(f"The answer from {where} is not the lab's ({type(e).__name__}). Check --url.\n")
         return REFUSED
     finally:
         if client is None:

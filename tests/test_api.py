@@ -13,6 +13,7 @@ import threading
 import time
 from pathlib import Path
 
+import httpx
 import polars as pl
 import pytest
 import yaml
@@ -676,6 +677,14 @@ def test_the_command_says_in_one_line_when_the_lab_is_not_there(capsys):
     assert code == 2 and captured.out == ""
     assert captured.err == f"The lab is not reachable at http://127.0.0.1:{port}: start it, or pass --url. " \
                            "Nothing was sent.\n"
+
+
+def test_the_command_says_so_when_something_else_answers():
+    other = httpx.Client(base_url="http://127.0.0.1:1", transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, text="<html>another server</html>")))
+    code, out, err = push_cli(other, ABSENT, confirm=True)
+    assert (code, out) == (2, "") and err == "The answer from http://127.0.0.1:1 is not the lab's (JSONDecodeError). " \
+                                             "Check --url.\n"
 
 
 def test_the_command_finds_the_lab_where_it_listens(data_dir, monkeypatch):
