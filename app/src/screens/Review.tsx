@@ -9,6 +9,7 @@ import type { ConnectResult, Delta, PushEntity, PushResult, Review as ReviewData
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { errorMessage, formatInt, formatMB } from "../components/format";
 import { NoRunNotice, useRunRef } from "../components/RunRef";
+import { formatWhen } from "../components/score";
 import { Button, Card, Notice, Page, Stat, Table, type Column } from "../components/ui";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${formatInt(n)} ${n === 1 ? one : many}`;
@@ -172,6 +173,14 @@ export default function Review() {
         <p className="text-sm text-slate-600">Run <code className="text-slate-900">{review.run_id}</code></p>
         {target && <p className="text-sm text-slate-600">{target}</p>}
       </section>
+
+      {/* Decision 54: an agent's apply_push only asks. The person reads this screen and confirms below. */}
+      {review.push_requested_at && !pushed && (
+        <Notice kind="info" title="An agent asked for this push">
+          It asked at {formatWhen(review.push_requested_at)}. Nothing has been sent. The push waits for you to read
+          the review and confirm it below.
+        </Notice>
+      )}
 
       {delta.missing_remote_keys > 0 && (
         <Notice kind="warning" title="Some accounts are not on the master graph">

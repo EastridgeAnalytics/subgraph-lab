@@ -282,6 +282,40 @@ test("a plan with skipped rows says what skipped means; an empty plan says there
   expect(screen.getByText("The dry run lists nothing to send.")).toBeInTheDocument();
 });
 
+// Decision 54: an agent's apply_push asks for the push and sends nothing; the review says when it asked.
+const ASKED = "2026-12-01T09:30:12.345678Z";
+const askedFor = async (): Promise<Review> => ({ ...(await api.review(DONE)), push_requested_at: ASKED });
+const askNotice = () => (screen.queryByText("An agent asked for this push")?.closest('[role="status"]') ?? null) as HTMLElement | null;
+
+test("when an agent asked for the push, a notice near the top says when, and that nothing has been sent", async () => {
+  vi.spyOn(api, "review").mockResolvedValue(await askedFor());
+  mount();
+  await loaded();
+  const notice = askNotice()!;
+  expect(notice).toHaveTextContent("It asked at 2026-12-01 09:30 UTC. Nothing has been sent.");
+  expect(notice).toHaveTextContent("The push waits for you to read the review and confirm it below.");
+  const summary = screen.getByRole("region", { name: "What this push will do" });
+  expect(summary.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(notice.compareDocumentPosition(screen.getByRole("region", { name: "What changes" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(pushButton()).toBeEnabled(); // the person's confirm below is still the way to push
+});
+
+test("with no request from an agent there is no such notice", async () => {
+  mount();
+  await loaded();
+  expect(askNotice()).toBeNull();
+});
+
+test("once the person's push lands, the notice is gone", async () => {
+  vi.spyOn(api, "review").mockResolvedValue(await askedFor());
+  mount();
+  await loaded();
+  expect(askNotice()).not.toBeNull();
+  confirmPush(openDialog());
+  await screen.findByText("Pushed to the master graph");
+  expect(askNotice()).toBeNull();
+});
+
 test("the mock refuses a push without confirm, as apply_push does", async () => {
   await expect(api.push(DONE, false)).rejects.toThrow(/confirm is not set/);
 });
