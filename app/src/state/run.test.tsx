@@ -6,7 +6,7 @@ beforeEach(() => window.localStorage.clear());
 function Probe() {
   const [recipe, setRecipe] = useRecipe();
   const [runId, setRunId] = useRunId();
-  const { recipeChangedSinceRun, reset } = useRunContext();
+  const { recipeChangedSinceRun, followRun, reset } = useRunContext();
   return (
     <div>
       <p data-testid="name">{recipe.name}</p>
@@ -15,6 +15,8 @@ function Probe() {
       <p data-testid="changed">{String(recipeChangedSinceRun)}</p>
       <button onClick={() => setRecipe((r) => ({ ...r, name: "mine", models: ["tgn"] }))}>edit</button>
       <button onClick={() => setRunId("run-7")}>store run</button>
+      <button onClick={() => followRun("run-8")}>follow run 8</button>
+      <button onClick={() => followRun("run-7")}>follow run 7</button>
       <button onClick={reset}>reset</button>
     </div>
   );
@@ -46,6 +48,23 @@ test("editing the recipe after a run started says the recipe has changed since",
   mount();
   fireEvent.click(screen.getByText("store run"));
   expect(screen.getByTestId("changed")).toHaveTextContent("false");
+  fireEvent.click(screen.getByText("edit"));
+  expect(screen.getByTestId("changed")).toHaveTextContent("true");
+});
+
+test("following a run from a link makes it current with no recipe snapshot, so no edit claims it changed since", () => {
+  mount();
+  fireEvent.click(screen.getByText("store run"));
+  fireEvent.click(screen.getByText("follow run 8"));
+  expect(screen.getByTestId("run")).toHaveTextContent("run-8");
+  fireEvent.click(screen.getByText("edit"));
+  expect(screen.getByTestId("changed")).toHaveTextContent("false");
+});
+
+test("following the run already stored keeps its recipe snapshot", () => {
+  mount();
+  fireEvent.click(screen.getByText("store run"));
+  fireEvent.click(screen.getByText("follow run 7"));
   fireEvent.click(screen.getByText("edit"));
   expect(screen.getByTestId("changed")).toHaveTextContent("true");
 });

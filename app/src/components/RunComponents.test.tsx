@@ -1,7 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { MemoryRouter } from "react-router-dom";
-import { RunProvider } from "../state/run";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import App from "../App";
+import { api, setMock } from "../api/client";
+import { mockRunIds, resetMockRuns } from "../api/mock";
+import type { Recipe } from "../api/types";
+import { defaultRecipe, RunProvider, stableJson, STORAGE_KEY, useRunContext } from "../state/run";
+import { NEWEST, NEWEST_DONE, RECENT } from "../test/runs";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ProgressBar } from "./Progress";
 import { NoRunNotice, useRunRef } from "./RunRef";
@@ -89,9 +94,19 @@ describe("ConfirmDialog", () => {
 describe("useRunRef and NoRunNotice", () => {
   function Show() {
     const { runId, invalid, withRun } = useRunRef();
-    return <p data-testid="out">{`${runId}|${invalid}|${withRun("/results")}`}</p>;
+    const { runId: current, recipeChangedSinceRun } = useRunContext();
+    const { pathname, search } = useLocation();
+    return (
+      <>
+        <p data-testid="out">{`${runId}|${invalid}|${withRun("/results")}`}</p>
+        <p data-testid="context">{`${current}|${recipeChangedSinceRun}`}</p>
+        <p data-testid="where">{pathname + search}</p>
+      </>
+    );
   }
   const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><RunProvider><Show /></RunProvider></MemoryRouter>);
+  const remember = (runId: string, recipe: Recipe = defaultRecipe()) => window.localStorage.setItem(STORAGE_KEY,
+    JSON.stringify({ recipe, runId, runRecipe: stableJson(defaultRecipe()) }));
 
   beforeEach(() => window.localStorage.clear());
 
@@ -100,9 +115,29 @@ describe("useRunRef and NoRunNotice", () => {
     expect(screen.getByTestId("out")).toHaveTextContent("run-20261112T090000Z-ab12|false|/results?run=run-20261112T090000Z-ab12");
   });
 
+  test("a run in the address wins over the context's and becomes the current run, with no recipe snapshot", () => {
+    remember("run-old", { ...defaultRecipe(), summaries: false }); // edited since run-old started
+    expect(at("/results").getByTestId("context")).toHaveTextContent("run-old|true");
+    cleanup();
+
+    at("/results?run=run-new");
+    expect(screen.getByTestId("out")).toHaveTextContent("run-new|false|/results?run=run-new");
+    expect(screen.getByTestId("context")).toHaveTextContent("run-new|false"); // the edit was against run-old's recipe
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ runId: "run-new", runRecipe: null });
+  });
+
+  test("a run from the context is written into the address, first, keeping the rest of it", () => {
+    remember("run-ctx");
+    at("/results?community=c1");
+    expect(screen.getByTestId("where")).toHaveTextContent("/results?run=run-ctx&community=c1");
+    expect(screen.getByTestId("out")).toHaveTextContent("run-ctx|false|/results?run=run-ctx");
+    expect(screen.getByTestId("context")).toHaveTextContent("run-ctx|false");
+  });
+
   test("no run and no address is no run, and not an invalid one", () => {
     at("/run");
     expect(screen.getByTestId("out")).toHaveTextContent("null|false|/results");
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/run$/);
   });
 
   test.each(["..", "../push", "a/b", "a b", ".hidden", "x?y=1"])("%s is refused", (bad) => {
@@ -111,11 +146,86 @@ describe("useRunRef and NoRunNotice", () => {
   });
 
   test("the notice differs for a missing run and a refused one, and both point to Slice", () => {
-    const { rerender } = render(<MemoryRouter><NoRunNotice invalid={false} /></MemoryRouter>);
+    const { rerender } = render(<MemoryRouter><NoRunNotice screen="/review" invalid={false} /></MemoryRouter>);
     expect(screen.getByText("No run yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
-    rerender(<MemoryRouter><NoRunNotice invalid /></MemoryRouter>);
+    rerender(<MemoryRouter><NoRunNotice screen="/results" invalid /></MemoryRouter>);
     expect(screen.getByText("That is not a run id")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+  });
+});
+
+// ---- which run a screen shows (decision 55) -------------------------------------------------------------------------
+describe("which run a screen shows", () => {
+  function Where() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="where">{pathname + search}</p>;
+  }
+  const mount = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /><Where /></MemoryRouter>);
+  const where = () => screen.getByTestId("where").textContent;
+  const stored = () => (JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as { runId?: string | null }).runId ?? null;
+  // Something only the screen with a run on it shows, once it has loaded.
+  const READY: Record<string, () => Promise<HTMLElement>> = {
+    "/run": () => screen.findByRole("list", { name: "Steps" }),
+    "/results": () => screen.findByRole("table", { name: "Accounts and their risk scores" }),
+    "/timeline": () => screen.findByRole("slider", { name: "As of" }),
+  };
+
+  beforeEach(() => { setMock(true); window.localStorage.clear(); resetMockRuns(); });
+  afterEach(() => { setMock(null); vi.restoreAllMocks(); });
+
+  test.each<[string, string, string]>([
+    ["/results", NEWEST_DONE, "the newest finished run"],
+    ["/timeline", NEWEST_DONE, "the newest finished run"],
+    ["/run", NEWEST, "the newest run, still going"],
+  ])("with no run chosen, %s opens %s: %s", async (path, id) => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    mount(path);
+    await READY[path]();
+    expect(where()).toBe(`${path}?run=${id}`);
+    await waitFor(() => expect(stored()).toBe(id)); // it becomes the current run
+  });
+
+  test("Review and push never takes a run from the list: a push is only on a run a person chose", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    const review = vi.spyOn(api, "review");
+    mount("/review");
+    expect(await screen.findByText("No run yet")).toBeInTheDocument();
+    expect(where()).toBe("/review");
+    expect(review).not.toHaveBeenCalled();
+    expect(stored()).toBeNull();
+  });
+
+  test("the run this browser last used comes before the lab's list", async () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ recipe: defaultRecipe(), runId: mockRunIds.done, runRecipe: null }));
+    const runs = vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    mount("/results");
+    await READY["/results"]();
+    await waitFor(() => expect(where()).toBe(`/results?run=${mockRunIds.done}`));
+    expect(runs).not.toHaveBeenCalled();
+  });
+
+  test("Show code shows the code of a run opened from a link, not the run this browser used before", async () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      recipe: { ...defaultRecipe(), summaries: false }, runId: "run-stale", runRecipe: stableJson(defaultRecipe()),
+    })); // run-stale, and a recipe edited since it started
+    const code = vi.spyOn(api, "code");
+    mount(`/results?run=${mockRunIds.done}`);
+    await READY["/results"]();
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(code).toHaveBeenCalledWith(mockRunIds.done));
+    expect(code).not.toHaveBeenCalledWith("run-stale");
+    expect(within(dialog).getByText(mockRunIds.done)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/The recipe has changed since/)).not.toBeInTheDocument();
+  });
+
+  test("an id that is not a run id is never replaced by one from the list", async () => {
+    const runs = vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    mount("/results?run=..%2Fetc");
+    expect(await screen.findByText("That is not a run id")).toBeInTheDocument();
+    await act(async () => {}); // let anything the screen asked for come back
+    expect(where()).toBe("/results?run=..%2Fetc");
+    expect(runs).not.toHaveBeenCalled();
   });
 });

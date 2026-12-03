@@ -289,7 +289,7 @@ export default function Results() {
   }, [communities.data]);
 
   const purpose = "Check what the models found: accounts and communities, their scores and the reasons behind them. Mark each one confirmed, false positive or needs more.";
-  if (!runId) return <Page title="Results" purpose={purpose}><NoRunNotice invalid={invalid} /></Page>;
+  if (!runId) return <Page title="Results" purpose={purpose}><NoRunNotice screen="/results" invalid={invalid} /></Page>;
 
   const hrefFor = (key: string) => { const p = new URLSearchParams(params); p.set("community", key); return `?${p.toString()}`; };
   const close = () => setParams((p) => { const next = new URLSearchParams(p); next.delete("community"); return next; });

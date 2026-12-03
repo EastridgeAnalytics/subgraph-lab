@@ -1,19 +1,23 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "../App";
 import { api, setMock } from "../api/client";
 import { mockData } from "../api/mock";
 import type { Recipe } from "../api/types";
-import { defaultRecipe, STORAGE_KEY } from "../state/run";
+import { defaultRecipe, stableJson, STORAGE_KEY } from "../state/run";
 
 beforeEach(() => { setMock(true); window.localStorage.clear(); });
 afterEach(() => { setMock(null); vi.restoreAllMocks(); });
 
-const mount = () => render(<MemoryRouter initialEntries={["/slice"]}><App /></MemoryRouter>);
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
+}
+const mount = () => render(<MemoryRouter initialEntries={["/slice"]}><App /><Where /></MemoryRouter>);
 const estimateButton = () => screen.getByRole("button", { name: "Estimate" });
 const runButton = () => screen.getByRole("button", { name: "Run this slice" });
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const saved = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY)!) as { recipe: Recipe; runId: string | null };
+const saved = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY)!) as { recipe: Recipe; runId: string | null; runRecipe: string | null };
 
 function searchFor(text: string) {
   tab("By search");
@@ -128,6 +132,7 @@ test("Run this slice starts the run with the recipe on screen, stores the run id
 
   expect(await screen.findByRole("list", { name: "Steps" })).toBeInTheDocument(); // navigated to /run, which is built now (2e)
   expect(screen.getByRole("link", { name: "Run" })).toHaveAttribute("aria-current", "page");
+  await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/run?run=run-20261112T090000Z-mock01")); // the Run screen names it
   expect(start).toHaveBeenCalledTimes(1);
   const recipe = start.mock.calls[0][0];
   expect(recipe.pull).toEqual({ mode: "schema", labels: ["Account", "Device"], types: ["TX"], since: "2026-05-01", until: null });
@@ -136,6 +141,7 @@ test("Run this slice starts the run with the recipe on screen, stores the run id
 
   const stored = saved();
   expect(stored.runId).toBe("run-20261112T090000Z-mock01");
+  expect(stored.runRecipe).toBe(stableJson(stored.recipe)); // the run keeps the recipe it was started from
   expect(stored.recipe.pull.labels).toEqual(["Account", "Device"]);
 });
 

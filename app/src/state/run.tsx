@@ -67,6 +67,9 @@ export interface RunContextValue {
   runId: string | null;
   /** Stores the run id with a snapshot of the recipe it was started from. `null` forgets the run. */
   setRunId: (id: string | null) => void;
+  /** Makes a run the current one with no recipe snapshot: the recipe that made a run opened from a link is not known
+   *  here, so nothing claims the recipe changed since it. The run already stored keeps its snapshot. */
+  followRun: (id: string) => void;
   /** True when a run is stored and the recipe has been edited since that run started. */
   recipeChangedSinceRun: boolean;
   /** Back to the default recipe and no run. */
@@ -91,12 +94,15 @@ export function RunProvider({ children }: { children: ReactNode }) {
   const setRunId = useCallback((id: string | null) => {
     setState((s) => ({ ...s, runId: id, runRecipe: id ? stableJson(s.recipe) : null }));
   }, []);
+  const followRun = useCallback((id: string) => {
+    setState((s) => (s.runId === id ? s : { ...s, runId: id, runRecipe: null }));
+  }, []);
   const reset = useCallback(() => setState(fresh()), []);
 
   const value = useMemo<RunContextValue>(() => ({
-    recipe: state.recipe, setRecipe, runId: state.runId, setRunId, reset,
+    recipe: state.recipe, setRecipe, runId: state.runId, setRunId, followRun, reset,
     recipeChangedSinceRun: state.runId !== null && state.runRecipe !== null && state.runRecipe !== stableJson(state.recipe),
-  }), [state, setRecipe, setRunId, reset]);
+  }), [state, setRecipe, setRunId, followRun, reset]);
 
   return <RunContext.Provider value={value}>{children}</RunContext.Provider>;
 }

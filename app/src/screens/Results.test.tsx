@@ -4,6 +4,7 @@ import App from "../App";
 import { api, setMock } from "../api/client";
 import { mockCommunityKeys, mockRunIds } from "../api/mock";
 import { defaultRecipe, STORAGE_KEY } from "../state/run";
+import { NONE } from "../test/runs";
 
 beforeEach(() => { setMock(true); window.localStorage.clear(); });
 afterEach(() => { setMock(null); vi.restoreAllMocks(); });
@@ -27,11 +28,12 @@ const openCommunity = async (key: string) => {
 };
 
 // ---- the run ---------------------------------------------------------------------------------------------------------------
-test("with no run it says so and points to Slice, and asks for nothing", () => {
+test("with no run, and none in the lab, it says so and points to Slice, and asks for nothing", async () => {
+  vi.spyOn(api, "runs").mockResolvedValue(NONE);
   const spies = [vi.spyOn(api, "accounts"), vi.spyOn(api, "communities"), vi.spyOn(api, "models")];
   mount("/results");
-  expect(screen.getByRole("status")).toHaveTextContent("No run yet");
-  expect(within(screen.getByRole("status")).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+  const notice = (await screen.findByText("No run yet")).closest('[role="status"]') as HTMLElement;
+  expect(within(notice).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
   for (const s of spies) expect(s).not.toHaveBeenCalled();
 });
 
@@ -57,7 +59,7 @@ test("it reads the run from the run context when the address has none", async ()
   mount("/results");
   await accountsTable();
   expect(accounts).toHaveBeenCalledWith(DONE, { limit: 100, offset: 0 });
-  expect(within(card("Who is reviewing")).getByRole("link", { name: "Review and push" })).toHaveAttribute("href", "/review");
+  expect(within(card("Who is reviewing")).getByRole("link", { name: "Review and push" })).toHaveAttribute("href", `/review?run=${DONE}`);
 });
 
 // ---- accounts --------------------------------------------------------------------------------------------------------------

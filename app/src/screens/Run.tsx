@@ -1,6 +1,7 @@
-// Run (page 06): one bar per step with live counts. The screen follows one run (the run context's, or `?run=` in the
-// address), asks the lab for its manifest about once a second while the run is going, and stops when it is done or
-// failed. A failed step says what failed and offers Resume. A fallback is always shown, with its step, route and reason.
+// Run (page 06): one bar per step with live counts. The screen follows one run (`?run=`, the run context's, or the
+// lab's newest; RunRef.tsx), asks the lab for its manifest about once a second while the run is going, and stops when
+// it is done or failed. A failed step says what failed and offers Resume. A fallback is always shown, with its step,
+// route and reason.
 // This screen never writes to the master graph: a push that stopped is resumed on Review and push, not here.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -172,7 +173,7 @@ export default function Run() {
   };
 
   const purpose = "One bar per step, with live counts. A step that fails says what failed and offers to resume.";
-  if (!runId) return <Page title="Run" purpose={purpose}><NoRunNotice invalid={invalid} /></Page>;
+  if (!runId) return <Page title="Run" purpose={purpose}><NoRunNotice screen="/run" invalid={invalid} /></Page>;
 
   const manifest = seen && seen.id === runId ? seen.manifest : null;
   const error = problem && problem.id === runId ? problem.text : null;

@@ -136,7 +136,7 @@ export default function Review() {
   };
 
   const purpose = "See exactly what will be written to the master graph, then confirm once. Nothing is ever deleted.";
-  if (!runId) return <Page title="Review and push" purpose={purpose}><NoRunNotice invalid={invalid} /></Page>;
+  if (!runId) return <Page title="Review and push" purpose={purpose}><NoRunNotice screen="/review" invalid={invalid} /></Page>;
 
   const review = loaded && loaded.id === runId ? loaded.review : null;
   const error = problem && problem.id === runId ? problem.text : null;

@@ -1,5 +1,6 @@
 // Timeline (page 06): a slider that re-queries the run's store "as of t" on the server, and a chart of the slice's
-// activity day by day up to that point. The screen follows one run (the run context's, or `?run=` in the address).
+// activity day by day up to that point. The screen follows one run (`?run=`, the run context's, or the lab's newest
+// finished run; RunRef.tsx).
 // It asks once for the whole range, to learn the first and last day, then asks again as of the day the slider is on:
 // on release, or after a short pause, never on every pixel. An answer that has been overtaken by a newer question
 // is dropped when it arrives. The browser does no querying of its own (the in-browser version is 1.1), and nothing
@@ -70,7 +71,7 @@ const PURPOSE = "Slide to a day and the lab asks the run's store what it held as
 // ---- the screen ----------------------------------------------------------------------------------------------------
 export default function Timeline() {
   const { runId, invalid } = useRunRef();
-  if (!runId) return <Page title="Timeline" purpose={PURPOSE}><NoRunNotice invalid={invalid} /></Page>;
+  if (!runId) return <Page title="Timeline" purpose={PURPOSE}><NoRunNotice screen="/timeline" invalid={invalid} /></Page>;
   return <TimelineFor key={runId} runId={runId} />;
 }
 

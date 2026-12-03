@@ -5,6 +5,7 @@ import { api, setMock } from "../api/client";
 import { mockData, mockRunIds, resetMockRuns } from "../api/mock";
 import type { RunManifest, Step, StepStatus } from "../api/types";
 import { defaultRecipe, STORAGE_KEY } from "../state/run";
+import { NONE } from "../test/runs";
 import { formatDuration, STEP_ORDER } from "./Run";
 
 beforeEach(() => { setMock(true); window.localStorage.clear(); resetMockRuns(); });
@@ -28,12 +29,12 @@ const TITLES = [
   "Stage the results in the push store", "Prepare the review: dry run and delta", "Push to the master graph",
 ];
 
-test("with no run it says so and points to Slice", () => {
+test("with no run, and none in the lab, it says so and points to Slice", async () => {
+  vi.spyOn(api, "runs").mockResolvedValue(NONE);
   const run = vi.spyOn(api, "run");
   mount("/run");
   expect(screen.getByRole("heading", { level: 1, name: "Run" })).toBeInTheDocument();
-  const notice = screen.getByRole("status");
-  expect(notice).toHaveTextContent("No run yet");
+  const notice = (await screen.findByText("No run yet")).closest('[role="status"]') as HTMLElement;
   expect(within(notice).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
   expect(run).not.toHaveBeenCalled();
 });
@@ -246,11 +247,11 @@ test("a finished run offers Results first and Review second, and keeps following
   expect(where()).toBe(`/results?run=${mockRunIds.partialPush}`);
 });
 
-test("from the run context, the buttons go to plain /results and /review", async () => {
+test("from the run context, the run goes into the address and the buttons carry it", async () => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ recipe: defaultRecipe(), runId: mockRunIds.fallback, runRecipe: null }));
   mount("/run");
   fireEvent.click(await screen.findByRole("button", { name: "Review and push" }));
-  expect(where()).toBe("/review");
+  expect(where()).toBe(`/review?run=${mockRunIds.fallback}`);
   await screen.findByText("The review did not load"); // the mock has no review for this run; let Review settle
 });
 

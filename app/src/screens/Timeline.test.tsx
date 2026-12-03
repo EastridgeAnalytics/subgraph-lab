@@ -5,6 +5,7 @@ import { api, setMock } from "../api/client";
 import { MOCK_TIMELINE_DAYS, mockTimeline } from "../api/mock";
 import type { Timeline as TimelineData } from "../api/types";
 import { defaultRecipe, STORAGE_KEY } from "../state/run";
+import { NONE } from "../test/runs";
 import { PAUSE_MS } from "./Timeline";
 
 beforeEach(() => { setMock(true); window.localStorage.clear(); });
@@ -39,12 +40,12 @@ function expected(asOf?: string) {
   };
 }
 
-test("with no run it says so and points to Slice, and asks the lab nothing", () => {
+test("with no run, and none in the lab, it says so and points to Slice, and asks for no timeline", async () => {
+  vi.spyOn(api, "runs").mockResolvedValue(NONE);
   const timeline = vi.spyOn(api, "timeline");
   mount("/timeline");
   expect(screen.getByRole("heading", { level: 1, name: "Timeline" })).toBeInTheDocument();
-  const notice = screen.getByRole("status");
-  expect(notice).toHaveTextContent("No run yet");
+  const notice = (await screen.findByText("No run yet")).closest('[role="status"]') as HTMLElement;
   expect(within(notice).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
   expect(timeline).not.toHaveBeenCalled();
 });
