@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
+import { ApiError } from "../api/client";
 import type { GraphEdge, GraphNode, Summary } from "../api/types";
 import { CodeDrawer } from "./CodeDrawer";
 import { CommunityGraph, GRAPH_CAP } from "./CommunityGraph";
@@ -538,6 +539,19 @@ describe("useLoad", () => {
     rerender(<Probe id={null} load={load} />);
     expect(screen.getByTestId("out")).toHaveTextContent("idle");
     expect(load).not.toHaveBeenCalled();
+  });
+
+  test("a failed load carries the lab's HTTP status, and null for a failure that is not the lab's answer", async () => {
+    function Status({ id }: { id: string }) {
+      const { error, status } = useLoad(async () => {
+        throw id === "gone" ? new ApiError(404, "no run gone") : new Error("network down");
+      }, `s|${id}`);
+      return <p data-testid="status">{`${error}|${status}`}</p>;
+    }
+    const { rerender } = render(<Status id="gone" />);
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("no run gone|404"));
+    rerender(<Status id="other" />);
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("network down|null"));
   });
 
   test("an answer that arrives after the screen moved on is dropped", async () => {

@@ -1,4 +1,6 @@
 // Small formatters shared by the screens. en-US on purpose, so the same number reads the same on every machine.
+import { ApiError } from "../api/client";
+
 const INT = new Intl.NumberFormat("en-US");
 
 export function formatInt(n: number): string {
@@ -19,4 +21,9 @@ export function formatMB(bytes: number): string {
 export function errorMessage(e: unknown): string {
   if (e instanceof Error && e.message) return e.message;
   return typeof e === "string" && e ? e : "Something went wrong and the lab gave no reason.";
+}
+
+/** The HTTP status the lab answered with, for anything caught from an API call; null when it was not the lab's answer. */
+export function errorStatus(e: unknown): number | null {
+  return e instanceof ApiError ? e.status : null;
 }

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { Fallback, Route, RunManifest, Step, StepStatus } from "../api/types";
-import { errorMessage, formatInt } from "../components/format";
+import { errorMessage, errorStatus, formatInt } from "../components/format";
 import { ProgressBar, type ProgressTone } from "../components/Progress";
 import { NoRunNotice, PickedNotice, useRunRef } from "../components/RunRef";
 import { Button, Card, cx, Notice, Page } from "../components/ui";
@@ -134,7 +134,7 @@ export default function Run() {
 
   // What the lab last said, and the last error, each with the run it is about: switch runs and the old ones go away.
   const [seen, setSeen] = useState<{ id: string; manifest: RunManifest } | null>(null);
-  const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+  const [problem, setProblem] = useState<{ id: string; text: string; status: number | null } | null>(null);
   const [round, setRound] = useState(0); // bumped to start polling again (after Resume, after an error)
   const [resuming, setResuming] = useState(false);
   const resumeBusy = useRef(false);
@@ -152,7 +152,7 @@ export default function Run() {
         setProblem(null);
         if (IN_PROGRESS.includes(manifest.status)) timer = setTimeout(poll, POLL_MS);
       } catch (e) {
-        if (live) setProblem({ id: runId, text: errorMessage(e) }); // polling stops; "Try again" starts it
+        if (live) setProblem({ id: runId, text: errorMessage(e), status: errorStatus(e) }); // polling stops; "Try again" starts it
       }
     };
     void poll();
@@ -174,6 +174,10 @@ export default function Run() {
 
   const purpose = "One bar per step, with live counts. A step that fails says what failed and offers to resume.";
   if (!runId) return <Page title="Run" purpose={purpose}><NoRunNotice screen="/run" invalid={invalid} /></Page>;
+  // A 404 for this run: the lab does not hold it. That replaces the load error and anything shown before it.
+  if (problem?.id === runId && problem.status === 404) {
+    return <Page title="Run" purpose={purpose}><NoRunNotice screen="/run" gone={runId} /></Page>;
+  }
 
   const manifest = seen && seen.id === runId ? seen.manifest : null;
   const error = problem && problem.id === runId ? problem.text : null;

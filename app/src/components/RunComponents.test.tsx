@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "../App";
-import { api, setMock } from "../api/client";
+import { ApiError, api, setMock } from "../api/client";
 import { mockRunIds, resetMockRuns } from "../api/mock";
 import type { Recipe, RunsList } from "../api/types";
 import { defaultRecipe, RunProvider, stableJson, STORAGE_KEY, useRunContext } from "../state/run";
@@ -407,5 +407,51 @@ describe("which run a screen shows", () => {
     await act(async () => {});
     expect(where()).toBe("/results?run=..%2Fetc");
     expect(stored()).toBeNull();
+  });
+
+  // ---- a run the lab does not have -----------------------------------------------------------------------------------
+  const GONE = "run-20261101T080000Z-gone01";
+  const notFound = () => Promise.reject(new ApiError(404, `no run ${GONE}`));
+  const GONE_TEXT = "This lab does not hold that run. Its runs may have been cleared, or the link came from another lab. " +
+    "Choose a recent run, or start a new one.";
+
+  test.each<[string, () => void]>([
+    ["/run", () => { vi.spyOn(api, "run").mockImplementation(notFound); }],
+    ["/results", () => { vi.spyOn(api, "accounts").mockImplementation(notFound); vi.spyOn(api, "communities").mockImplementation(notFound); }],
+    ["/review", () => { vi.spyOn(api, "review").mockImplementation(notFound); }],
+    ["/timeline", () => { vi.spyOn(api, "timeline").mockImplementation(notFound); }],
+  ])("%s, on a run the lab does not have, says so once with the list, and forgets the run", async (path, answer404) => {
+    answer404();
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ recipe: defaultRecipe(), runId: GONE, runRecipe: null }));
+    mount(path);
+    const title = await screen.findByText(`The lab has no run ${GONE}`);
+    expect(title.closest('[role="alert"]')).toHaveTextContent(GONE_TEXT);
+    expect(await screen.findByRole("list", { name: "Recent runs" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start a new run" })).toBeInTheDocument();
+    await act(async () => {}); // let every load come back: Results asks for two lists
+    expect(screen.getAllByText(`The lab has no run ${GONE}`)).toHaveLength(1);
+    expect(screen.queryByText(/did not load|did not answer/)).not.toBeInTheDocument(); // in place of the load error
+
+    await waitFor(() => expect(stored()).toBeNull()); // forgotten, so the menu no longer carries it
+    expect(within(screen.getByRole("navigation", { name: "Screens" })).getByRole("link", { name: "Results" })).toHaveAttribute("href", "/results");
+    expect(where()).toBe(`${path}?run=${GONE}`); // the address is left as it was
+  });
+
+  test("a run the lab does not have, opened from a link, is not brought back by its address once forgotten", async () => {
+    const run = vi.spyOn(api, "run").mockImplementation(notFound);
+    mount(`/run?run=${GONE}`);
+    await screen.findByText(`The lab has no run ${GONE}`);
+    await waitFor(() => expect(stored()).toBeNull());
+    await act(async () => {});
+    expect(stored()).toBeNull();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  test("a failure that is not a 404 is still the screen's own load error", async () => {
+    vi.spyOn(api, "review").mockRejectedValue(new ApiError(500, "the review could not be built"));
+    mount(`/review?run=${mockRunIds.done}`);
+    expect(await screen.findByText("The review did not load")).toBeInTheDocument();
+    expect(screen.queryByText(/^The lab has no run/)).not.toBeInTheDocument();
+    expect(stored()).toBe(mockRunIds.done);
   });
 });

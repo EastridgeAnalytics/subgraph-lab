@@ -156,25 +156,44 @@ const CHOOSE: Record<RunScreen, string> = {
   "/timeline": "Choose a recent run to see its timeline, or start a new run.",
 };
 
-/** What a run screen shows when it has no run to follow. Where the screen takes a run from the lab's list, it opens the
- *  newest that fits, replacing the address. Otherwise it lists the recent runs to choose from, beside Start a new run. */
-export function NoRunNotice({ screen, invalid }: { screen: RunScreen; invalid: boolean }) {
+/** What a run screen shows when it has no run to follow: none chosen, an id that is refused (`invalid`), or a run the
+ *  lab answered 404 for (`gone`). With none chosen, where the screen takes a run from the lab's list, it opens the newest
+ *  that fits, replacing the address. Otherwise it lists the recent runs to choose from, beside Start a new run. */
+export function NoRunNotice({ screen, invalid = false, gone = null }: {
+  screen: RunScreen; invalid?: boolean; gone?: string | null;
+}) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { runId: current, setRunId } = useRunContext();
   const runs = useLoad(() => api.runs(), "runs");
-  const pick = invalid ? null : PICK[screen];
+  const pick = invalid || gone ? null : PICK[screen];
   const found = (pick && runs.data?.runs.find(pick)?.run_id) || null;
   useEffect(() => {
     if (found) navigate({ search: `?run=${encodeURIComponent(found)}` }, { replace: true, state: pickedState });
   }, [found, navigate]);
+  // A run the lab does not hold is not the current run any more, so the menu stops carrying it. The address keeps it,
+  // and is waited for: a run from the context may not be in it yet, and forgetting it first would leave no run.
+  const addressRun = params.get("run");
+  useEffect(() => {
+    if (gone && current === gone && addressRun === gone) setRunId(null);
+  }, [gone, current, addressRun, setRunId]);
 
   const start = <div><Button onClick={() => navigate("/slice")}>Start a new run</Button></div>;
-  // A refused id is said at once, whatever the list says, and nothing is picked in its place.
-  if (invalid) {
+  // A refused id or a run the lab does not hold is said at once, whatever the list says, and nothing is picked instead.
+  const problem = gone ? (
+    <Notice kind="warning" title={`The lab has no run ${gone}`}>
+      This lab does not hold that run. Its runs may have been cleared, or the link came from another lab. Choose a recent
+      run, or start a new one.
+    </Notice>
+  ) : invalid ? (
+    <Notice kind="warning" title="That is not a run id">
+      The run id in the address is not one the lab makes. Choose a recent run, or start a new one.
+    </Notice>
+  ) : null;
+  if (problem) {
     return (
       <div className="space-y-4">
-        <Notice kind="warning" title="That is not a run id">
-          The run id in the address is not one the lab makes. Choose a recent run, or start a new one.
-        </Notice>
+        {problem}
         <RunList runs={runs} screen={screen} />
         {start}
       </div>

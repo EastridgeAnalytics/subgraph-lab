@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { ConnectResult, Delta, PushEntity, PushResult, Review as ReviewData } from "../api/types";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { errorMessage, formatInt, formatMB } from "../components/format";
+import { errorMessage, errorStatus, formatInt, formatMB } from "../components/format";
 import { NoRunNotice, useRunRef } from "../components/RunRef";
 import { formatWhen } from "../components/score";
 import { Button, Card, Notice, Page, Stat, Table, type Column } from "../components/ui";
@@ -92,7 +92,7 @@ export default function Review() {
 
   // The review, the push outcome and every error each carry the run they belong to, so a new run clears them.
   const [loaded, setLoaded] = useState<{ id: string; review: ReviewData } | null>(null);
-  const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+  const [problem, setProblem] = useState<{ id: string; text: string; status: number | null } | null>(null);
   const [round, setRound] = useState(0);
   const [connection, setConnection] = useState<{ result: ConnectResult } | { problem: string } | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
@@ -107,7 +107,7 @@ export default function Review() {
     setProblem(null);
     api.review(runId)
       .then((review) => { if (live) setLoaded({ id: runId, review }); })
-      .catch((e) => { if (live) setProblem({ id: runId, text: errorMessage(e) }); });
+      .catch((e) => { if (live) setProblem({ id: runId, text: errorMessage(e), status: errorStatus(e) }); });
     return () => { live = false; };
   }, [runId, round]);
 
@@ -137,6 +137,10 @@ export default function Review() {
 
   const purpose = "See exactly what will be written to the master graph, then confirm once. Nothing is ever deleted.";
   if (!runId) return <Page title="Review and push" purpose={purpose}><NoRunNotice screen="/review" invalid={invalid} /></Page>;
+  // A 404 for this run: the lab does not hold it. That replaces the load error.
+  if (problem?.id === runId && problem.status === 404) {
+    return <Page title="Review and push" purpose={purpose}><NoRunNotice screen="/review" gone={runId} /></Page>;
+  }
 
   const review = loaded && loaded.id === runId ? loaded.review : null;
   const error = problem && problem.id === runId ? problem.text : null;

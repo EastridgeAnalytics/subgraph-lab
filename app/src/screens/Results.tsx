@@ -290,6 +290,10 @@ export default function Results() {
 
   const purpose = "Check what the models found: accounts and communities, their scores and the reasons behind them. Mark each one confirmed, false positive or needs more.";
   if (!runId) return <Page title="Results" purpose={purpose}><NoRunNotice screen="/results" invalid={invalid} /></Page>;
+  // A 404 for either list: the lab does not hold this run. One notice in place of both load errors.
+  if (accounts.status === 404 || communities.status === 404) {
+    return <Page title="Results" purpose={purpose}><NoRunNotice screen="/results" gone={runId} /></Page>;
+  }
 
   const hrefFor = (key: string) => { const p = new URLSearchParams(params); p.set("community", key); return `?${p.toString()}`; };
   const close = () => setParams((p) => { const next = new URLSearchParams(p); next.delete("community"); return next; });

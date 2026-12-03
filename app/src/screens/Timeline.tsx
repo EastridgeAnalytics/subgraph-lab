@@ -9,7 +9,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type Poi
 import { api } from "../api/client";
 import type { Timeline as TimelineData, TimelinePoint } from "../api/types";
 import { BarChart, type Bar } from "../components/BarChart";
-import { errorMessage, formatInt } from "../components/format";
+import { errorMessage, errorStatus, formatInt } from "../components/format";
 import { NoRunNotice, PickedNotice, useRunRef } from "../components/RunRef";
 import { Button, Card, cx, Notice, Page, Stat, Table, Tabs, type Column } from "../components/ui";
 
@@ -50,7 +50,8 @@ function answerOf(day: string, data: TimelineData): Answer {
 }
 
 interface Full { data: TimelineData; days: string[]; byDay: Map<string, TimelinePoint> }
-type Load = { kind: "loading" } | { kind: "error"; text: string } | { kind: "empty" } | { kind: "ready"; full: Full };
+// "gone": the lab answered 404, so it does not hold the run.
+type Load = { kind: "loading" } | { kind: "error"; text: string } | { kind: "gone" } | { kind: "empty" } | { kind: "ready"; full: Full };
 
 function readRange(data: TimelineData): Load {
   if (data.points.length === 0) return { kind: "empty" };
@@ -85,11 +86,12 @@ function TimelineFor({ runId, picked }: { runId: string; picked: boolean }) {
     setLoad({ kind: "loading" });
     api.timeline(runId).then(
       (data) => { if (live) setLoad(readRange(data)); },
-      (e) => { if (live) setLoad({ kind: "error", text: errorMessage(e) }); },
+      (e) => { if (live) setLoad(errorStatus(e) === 404 ? { kind: "gone" } : { kind: "error", text: errorMessage(e) }); },
     );
     return () => { live = false; };
   }, [runId, round]);
 
+  if (load.kind === "gone") return <Page title="Timeline" purpose={PURPOSE}><NoRunNotice screen="/timeline" gone={runId} /></Page>;
   return (
     <Page title="Timeline" purpose={PURPOSE}>
       {picked && <PickedNotice screen="/timeline" runId={runId} />}
