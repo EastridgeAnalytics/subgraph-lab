@@ -158,6 +158,15 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
     is unchanged. An agent that confirms its own write removes the one checkpoint before the system of record; the
     person reads the same dry run and delta the agent read. `LAB_PERSON_CONFIRMS=0` gives the tool its old
     behaviour, for CI and unattended runs.
+55. **A run screen opens a run, and only a person picks the run to push.** Run, Results, Review and push and
+    Timeline take the run from `?run=` in the address, then the run this browser last used, then the lab's list
+    (`GET /api/runs`, newest first): Results and Timeline the newest finished run, Run the newest of any state, each
+    with one notice that says the app picked it. Review and push never picks. It lists the newest ten runs and waits,
+    because a push is on a run a person chose: the confirm (decision 54) is a person reading that run's review, and a
+    run the app picked is one nobody chose. The run on screen becomes this browser's run and the address always names
+    it, so the menu, a reload and a copied link keep it. A run the lab answers 404 for is named in a warning, with the
+    same list, and this browser forgets it. Before, a fresh browser said "No run yet" while the lab held finished runs.
+    The API is unchanged.
 
 ## Open
 

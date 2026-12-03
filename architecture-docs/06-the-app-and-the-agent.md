@@ -41,6 +41,12 @@ flowchart LR
 | Timeline | A slider that re-queries Relate "as of t" on the server | MVP. The in-browser version is 1.1 |
 | History | Every run with its recipe and counts. Pick two to compare | Later |
 
+Run, Results, Review and push and Timeline each show one run. It is the run named by `?run=` in the address, else
+the run this browser last used, else one from the lab's list: the newest finished run for Results and Timeline, the
+newest of any state for Run, and a notice says the app picked it. Review and push never picks. It lists the recent
+runs and waits, so a push is only ever on a run a person chose (decision 55). The run on screen becomes this
+browser's run, and the address always names it.
+
 The test the app is held to: someone who has never seen it gets from `docker compose up` to a reviewed push on
 the seed data in 15 minutes. A script walks it in a browser, and [98](98-measured.md) has its time. A person's time
 is not measured yet.
