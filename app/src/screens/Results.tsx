@@ -17,7 +17,7 @@ import { DataTable, type DataColumn } from "../components/DataTable";
 import { DispositionButtons, decisionLabel } from "../components/DispositionButtons";
 import { EvidenceView } from "../components/EvidenceView";
 import { errorMessage, formatInt } from "../components/format";
-import { NoRunNotice, useRunRef } from "../components/RunRef";
+import { NoRunNotice, PickedNotice, useRunRef } from "../components/RunRef";
 import { formatScore, keyStart, shortKey, startOf } from "../components/score";
 import { ScoreParts, type Combine } from "../components/ScoreParts";
 import { SourceBadge, SummaryBlock } from "../components/SummaryBlock";
@@ -254,7 +254,7 @@ function CommunityView({ runId, communityKey, control, hrefFor, onBack, weights,
 
 // ---- the screen --------------------------------------------------------------------------------------------------------
 export default function Results() {
-  const { runId, invalid, withRun } = useRunRef();
+  const { runId, invalid, picked, withRun } = useRunRef();
   const [params, setParams] = useSearchParams();
   const [reviewer, setReviewer] = useStoredText(REVIEWER_KEY);
   const openKey = params.get("community");
@@ -345,6 +345,7 @@ export default function Results() {
 
   return (
     <Page title="Results" purpose={purpose}>
+      {picked && <PickedNotice screen="/results" runId={runId} />}
       <Card title="Who is reviewing">
         <Field label="Your name" value={reviewer} onChange={(e) => setReviewer(e.target.value)} autoComplete="name"
           hint={reviewer.trim()

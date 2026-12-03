@@ -10,7 +10,7 @@ import { api } from "../api/client";
 import type { Timeline as TimelineData, TimelinePoint } from "../api/types";
 import { BarChart, type Bar } from "../components/BarChart";
 import { errorMessage, formatInt } from "../components/format";
-import { NoRunNotice, useRunRef } from "../components/RunRef";
+import { NoRunNotice, PickedNotice, useRunRef } from "../components/RunRef";
 import { Button, Card, cx, Notice, Page, Stat, Table, Tabs, type Column } from "../components/ui";
 
 /** How long the slider rests before the lab is asked. Letting go of it asks at once. */
@@ -70,13 +70,13 @@ const PURPOSE = "Slide to a day and the lab asks the run's store what it held as
 
 // ---- the screen ----------------------------------------------------------------------------------------------------
 export default function Timeline() {
-  const { runId, invalid } = useRunRef();
+  const { runId, invalid, picked } = useRunRef();
   if (!runId) return <Page title="Timeline" purpose={PURPOSE}><NoRunNotice screen="/timeline" invalid={invalid} /></Page>;
-  return <TimelineFor key={runId} runId={runId} />;
+  return <TimelineFor key={runId} runId={runId} picked={picked} />;
 }
 
 /** One run: asks for the whole range, then hands the screen to `Slider`. */
-function TimelineFor({ runId }: { runId: string }) {
+function TimelineFor({ runId, picked }: { runId: string; picked: boolean }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [round, setRound] = useState(0); // bumped by "Try again"
 
@@ -92,6 +92,7 @@ function TimelineFor({ runId }: { runId: string }) {
 
   return (
     <Page title="Timeline" purpose={PURPOSE}>
+      {picked && <PickedNotice screen="/timeline" runId={runId} />}
       {load.kind === "loading" && <p role="status" className="text-sm text-slate-600">Loading the timeline for run {runId}…</p>}
       {load.kind === "error" && (
         <Notice kind="error" title="The lab did not answer for this run">

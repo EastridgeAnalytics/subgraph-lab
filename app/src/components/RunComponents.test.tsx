@@ -205,6 +205,65 @@ describe("which run a screen shows", () => {
     expect(runs).not.toHaveBeenCalled();
   });
 
+  // ---- when the app picked the run -------------------------------------------------------------------------------
+  const pickedNotice = () => (screen.queryByText(/^Showing the newest/)?.closest('[role="status"]') ?? null) as HTMLElement | null;
+
+  test.each<[string, string, string]>([
+    ["/results", "Showing the newest finished run", `so this is run ${NEWEST_DONE}, finished 2026-11-12 09:21 UTC.`],
+    ["/timeline", "Showing the newest finished run", `so this is run ${NEWEST_DONE}, finished 2026-11-12 09:21 UTC.`],
+    ["/run", "Showing the newest run", `so this is run ${NEWEST}, started 2026-11-12 09:40 UTC.`],
+  ])("when the app picked the run, %s says so at the top: %s", async (path, title, body) => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    mount(path);
+    await READY[path]();
+    const notice = (await screen.findByText(title)).closest('[role="status"]') as HTMLElement;
+    expect(notice).toHaveTextContent(`No run was selected in this browser, ${body}`);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(/^Showing the newest/)).toHaveLength(1);
+  });
+
+  test("Choose another run opens the recent runs in place, and opening one shows it as an ordinary choice", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    mount("/results");
+    await READY["/results"]();
+    const choose = await screen.findByRole("button", { name: "Choose another run" });
+    expect(choose).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "Recent runs" })).not.toBeInTheDocument();
+    fireEvent.click(choose);
+    expect(choose).toHaveAttribute("aria-expanded", "true");
+    const list = screen.getByRole("list", { name: "Recent runs" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(RECENT.runs.length);
+
+    fireEvent.click(within(list).getByRole("link", { name: `Open run ${mockRunIds.done}` }));
+    await waitFor(() => expect(where()).toBe(`/results?run=${mockRunIds.done}`));
+    await READY["/results"]();
+    expect(pickedNotice()).toBeNull();
+    await waitFor(() => expect(stored()).toBe(mockRunIds.done));
+  });
+
+  test("the same run opened from a link, from this browser's last run, or after a reload shows no notice", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    const at = (entry: string | { pathname: string; search: string; state: unknown }) =>
+      render(<MemoryRouter initialEntries={[entry]}><App /></MemoryRouter>);
+
+    at(`/results?run=${NEWEST_DONE}`); // a copied link: no router state
+    await READY["/results"]();
+    expect(pickedNotice()).toBeNull();
+    await waitFor(() => expect(stored()).toBe(NEWEST_DONE));
+    cleanup();
+
+    at("/results"); // this browser's last run, which the link above made current
+    await READY["/results"]();
+    expect(pickedNotice()).toBeNull();
+    cleanup();
+
+    // A reload: history keeps the router state of the entry, from an earlier page load.
+    at({ pathname: "/results", search: `?run=${NEWEST_DONE}`, state: { picked: "an-earlier-page-load" } });
+    await READY["/results"]();
+    expect(pickedNotice()).toBeNull();
+  });
+
   test("Show code shows the code of a run opened from a link, not the run this browser used before", async () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
       recipe: { ...defaultRecipe(), summaries: false }, runId: "run-stale", runRecipe: stableJson(defaultRecipe()),

@@ -3,13 +3,15 @@
 // lab's list, where Results and Timeline take the newest finished run and Run the newest run of any state. Review and
 // push never takes one from the list: a push is only ever on a run a person chose. Whichever run is on screen becomes
 // the current run, and the address always names it. The id goes into API paths, so one that is not a plain id is refused.
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
-import type { RunManifest } from "../api/types";
+import type { RunManifest, RunsList, StepStatus } from "../api/types";
 import { useRunContext } from "../state/run";
-import { Notice } from "./ui";
-import { useLoad } from "./useLoad";
+import { formatInt } from "./format";
+import { formatWhen } from "./score";
+import { Button, Notice } from "./ui";
+import { useLoad, type Loaded } from "./useLoad";
 
 // Starts with a letter or digit and holds only letters, digits, dots, dashes and underscores: never a path.
 const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -26,11 +28,20 @@ const PICK: Record<RunScreen, ((run: RunManifest) => boolean) | null> = {
   "/review": null, // a push is only ever on a run a person chose
 };
 
+// When the app picked the run itself, the address says which run and router state says it was picked, so a copied
+// link opens the run as an ordinary choice. History keeps router state across a reload, so the flag is this page
+// load's token: after a reload the run opens as an ordinary choice too.
+const THIS_LOAD = Math.random().toString(36).slice(2);
+const pickedState = { picked: THIS_LOAD };
+const isPicked = (state: unknown) => (state as { picked?: unknown } | null)?.picked === THIS_LOAD;
+
 export interface RunRef {
   /** The run to show, or null when there is none or the id is not valid. */
   runId: string | null;
   /** True when something was given as a run id and it is not valid. */
   invalid: boolean;
+  /** True when no run was chosen in this browser and the app picked this one from the lab's list. */
+  picked: boolean;
   /** A path on this app that keeps following this run: `?run=` is added whenever there is one. */
   withRun: (path: string) => string;
 }
@@ -63,8 +74,77 @@ export function useRunRef(): RunRef {
   return {
     runId,
     invalid: Boolean(given) && runId === null,
+    picked: runId !== null && runId === fromAddress && isPicked(state),
     withRun: (path) => (runId ? `${path}?run=${encodeURIComponent(runId)}` : path),
   };
+}
+
+const STATE: Record<StepStatus, string> = {
+  done: "Finished", running: "Running", failed: "Failed", pending: "Waiting", skipped: "Skipped",
+};
+const SHOWN = 10; // runs in the list; the lab may hold many more
+const linkClass = "font-medium text-indigo-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
+
+/** "finished 2026-11-12 09:21 UTC", or when it started for a run that has not finished. */
+const whenOf = (run: RunManifest) =>
+  run.finished_at ? `finished ${formatWhen(run.finished_at)}` : `started ${formatWhen(run.created_at)}`;
+
+/** The lab's newest runs, newest first as the lab lists them, each with a link that opens it on `screen`. */
+function RecentRuns({ runs, screen }: { runs: RunManifest[]; screen: RunScreen }) {
+  if (runs.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <ul aria-label="Recent runs" className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4">
+        {runs.slice(0, SHOWN).map((run) => (
+          <li key={run.run_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <code className="text-slate-900">{run.run_id}</code>
+              <span className="font-medium text-slate-800">{STATE[run.status]}</span>
+              <span className="text-slate-600">{whenOf(run)}</span>
+            </div>
+            <Link to={`${screen}?run=${encodeURIComponent(run.run_id)}`} aria-label={`Open run ${run.run_id}`} className={linkClass}>
+              Open
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {runs.length > SHOWN && <p className="text-sm text-slate-600">Showing the newest {SHOWN} of {formatInt(runs.length)}.</p>}
+    </div>
+  );
+}
+
+/** The recent runs once the lab's list is in: a line while it loads, and why it did not load with a way to ask again. */
+function RunList({ runs, screen }: { runs: Loaded<RunsList>; screen: RunScreen }) {
+  if (runs.error) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+        <p>The list of runs did not load: {runs.error}.</p>
+        <Button onClick={runs.reload}>Try again</Button>
+      </div>
+    );
+  }
+  if (!runs.data) return <p role="status" className="text-sm text-slate-600">Loading the recent runs…</p>;
+  return <RecentRuns runs={runs.data.runs} screen={screen} />;
+}
+
+/** The one notice a screen shows when the app picked its run: which run it is, and a way to choose another. */
+export function PickedNotice({ screen, runId }: { screen: RunScreen; runId: string }) {
+  const runs = useLoad(() => api.runs(), "runs"); // for when the run finished, and for Choose another run
+  const [choosing, setChoosing] = useState(false);
+  const listId = useId();
+  if (runs.loading) return null;
+  const run = runs.data?.runs.find((r) => r.run_id === runId);
+  return (
+    <div className="space-y-3">
+      <Notice kind="info" title={screen === "/run" ? "Showing the newest run" : "Showing the newest finished run"}>
+        <p>No run was selected in this browser, so this is run <code>{runId}</code>{run ? `, ${whenOf(run)}` : ""}.</p>
+        <div className="mt-3">
+          <Button aria-expanded={choosing} aria-controls={listId} onClick={() => setChoosing((o) => !o)}>Choose another run</Button>
+        </div>
+      </Notice>
+      {choosing && <div id={listId}><RunList runs={runs} screen={screen} /></div>}
+    </div>
+  );
 }
 
 /** What a run screen shows when it has no run to follow. Where the screen takes a run from the lab's list, it asks for
@@ -75,7 +155,7 @@ export function NoRunNotice({ screen, invalid }: { screen: RunScreen; invalid: b
   const runs = useLoad(pick ? () => api.runs() : null, "runs");
   const found = (pick && runs.data?.runs.find(pick)?.run_id) || null;
   useEffect(() => {
-    if (found) navigate({ search: `?run=${encodeURIComponent(found)}` }, { replace: true });
+    if (found) navigate({ search: `?run=${encodeURIComponent(found)}` }, { replace: true, state: pickedState });
   }, [found, navigate]);
 
   if (runs.loading || found) return <p role="status" className="text-sm text-slate-600">Loading the recent runs…</p>;

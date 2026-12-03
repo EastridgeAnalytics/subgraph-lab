@@ -9,7 +9,7 @@ import { api } from "../api/client";
 import type { Fallback, Route, RunManifest, Step, StepStatus } from "../api/types";
 import { errorMessage, formatInt } from "../components/format";
 import { ProgressBar, type ProgressTone } from "../components/Progress";
-import { NoRunNotice, useRunRef } from "../components/RunRef";
+import { NoRunNotice, PickedNotice, useRunRef } from "../components/RunRef";
 import { Button, Card, cx, Notice, Page } from "../components/ui";
 
 // The order the lab runs its steps in (STEP_ORDER in lab/contracts/manifest.py). The manifest lists them in this
@@ -130,7 +130,7 @@ function StepRow({ step, run, fallback, now, resume }: {
 
 export default function Run() {
   const navigate = useNavigate();
-  const { runId, invalid, withRun } = useRunRef();
+  const { runId, invalid, picked, withRun } = useRunRef();
 
   // What the lab last said, and the last error, each with the run it is about: switch runs and the old ones go away.
   const [seen, setSeen] = useState<{ id: string; manifest: RunManifest } | null>(null);
@@ -189,6 +189,7 @@ export default function Run() {
 
   return (
     <Page title="Run" purpose={purpose}>
+      {picked && <PickedNotice screen="/run" runId={runId} />}
       {error && (
         <Notice kind="error" title="The lab did not answer for this run">
           <p>{error}</p>
