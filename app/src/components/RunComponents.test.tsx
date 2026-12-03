@@ -4,12 +4,12 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "../App";
 import { api, setMock } from "../api/client";
 import { mockRunIds, resetMockRuns } from "../api/mock";
-import type { Recipe } from "../api/types";
+import type { Recipe, RunsList } from "../api/types";
 import { defaultRecipe, RunProvider, stableJson, STORAGE_KEY, useRunContext } from "../state/run";
-import { NEWEST, NEWEST_DONE, RECENT } from "../test/runs";
+import { listed, NEWEST, NEWEST_DONE, NONE, RECENT } from "../test/runs";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ProgressBar } from "./Progress";
-import { NoRunNotice, useRunRef } from "./RunRef";
+import { NoRunNotice, useRunRef, type RunScreen } from "./RunRef";
 
 describe("ProgressBar", () => {
   test("a fraction becomes a percentage on the bar, clamped to 0 to 100", () => {
@@ -91,7 +91,7 @@ describe("ConfirmDialog", () => {
   });
 });
 
-describe("useRunRef and NoRunNotice", () => {
+describe("useRunRef", () => {
   function Show() {
     const { runId, invalid, withRun } = useRunRef();
     const { runId: current, recipeChangedSinceRun } = useRunContext();
@@ -145,13 +145,127 @@ describe("useRunRef and NoRunNotice", () => {
     expect(screen.getByTestId("out")).toHaveTextContent("null|true|/results");
   });
 
-  test("the notice differs for a missing run and a refused one, and both point to Slice", () => {
-    const { rerender } = render(<MemoryRouter><NoRunNotice screen="/review" invalid={false} /></MemoryRouter>);
-    expect(screen.getByText("No run yet")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
-    rerender(<MemoryRouter><NoRunNotice screen="/results" invalid /></MemoryRouter>);
-    expect(screen.getByText("That is not a run id")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+});
+
+// ---- NoRunNotice: the chooser ------------------------------------------------------------------------------------------
+describe("NoRunNotice, the chooser", () => {
+  function Where() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="where">{pathname + search}</p>;
+  }
+  const show = (path: RunScreen, invalid = false) => render(
+    <MemoryRouter initialEntries={[path]}><RunProvider><NoRunNotice screen={path} invalid={invalid} /><Where /></RunProvider></MemoryRouter>);
+  const where = () => screen.getByTestId("where").textContent;
+  const noticeTitled = async (title: string) => (await screen.findByText(title)).closest('[role="status"], [role="alert"]') as HTMLElement;
+  const rows = () => within(screen.getByRole("list", { name: "Recent runs" })).getAllByRole("listitem");
+  const startButton = () => screen.getByRole("button", { name: "Start a new run" });
+  // Nothing finished: Results and Timeline have nothing to take, so they wait for a person too.
+  const UNFINISHED: RunsList = { runs: RECENT.runs.filter((r) => r.status !== "done") };
+
+  beforeEach(() => { setMock(true); window.localStorage.clear(); });
+  afterEach(() => { setMock(null); vi.restoreAllMocks(); });
+
+  test.each<[RunScreen, string]>([
+    ["/results", "Choose a recent run to view its results, or start a new run."],
+    ["/review", "Choose a recent run to review its push, or start a new run."],
+    ["/timeline", "Choose a recent run to see its timeline, or start a new run."],
+  ])("with runs in the lab and none chosen, %s says: %s", async (path, sentence) => {
+    vi.spyOn(api, "runs").mockResolvedValue(UNFINISHED);
+    show(path);
+    const notice = await noticeTitled("No run selected");
+    expect(notice).toHaveAttribute("role", "status");
+    expect(notice).toHaveTextContent(sentence);
+    expect(rows()).toHaveLength(UNFINISHED.runs.length);
+    expect(startButton()).toBeInTheDocument();
+    expect(where()).toBe(path); // nothing was picked
+  });
+
+  test("each row shows the run's id, its state and when it finished or started, and opens it on the same screen", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue({ runs: [
+      listed("run-e", "pending", "2026-11-12T10:50:00Z"),
+      listed("run-d", "running", "2026-11-12T10:40:00Z"),
+      listed("run-c", "failed", "2026-11-12T10:30:00Z", "2026-11-12T10:31:10Z"),
+      listed("run-b", "skipped", "2026-11-12T10:20:00Z", "2026-11-12T10:20:05Z"),
+      listed("run-a", "done", "2026-11-12T10:00:00Z", "2026-11-12T10:00:45Z"),
+    ] });
+    show("/review");
+    await noticeTitled("No run selected");
+    const expected = [
+      ["run-e", "Waiting", "started 2026-11-12 10:50 UTC"],
+      ["run-d", "Running", "started 2026-11-12 10:40 UTC"],
+      ["run-c", "Failed", "finished 2026-11-12 10:31 UTC"],
+      ["run-b", "Skipped", "finished 2026-11-12 10:20 UTC"],
+      ["run-a", "Finished", "finished 2026-11-12 10:00 UTC"],
+    ];
+    rows().forEach((row, i) => {
+      const [id, state, when] = expected[i];
+      expect(within(row).getByText(id, { selector: "code" })).toBeInTheDocument();
+      expect(row).toHaveTextContent(state);
+      expect(row).toHaveTextContent(when);
+      expect(within(row).getByRole("link", { name: `Open run ${id}` })).toHaveAttribute("href", `/review?run=${id}`);
+    });
+  });
+
+  test("it lists the newest 10, newest first, and says how many there are when there are more", async () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => listed(`run-${String(12 - i).padStart(2, "0")}`, "failed", "2026-11-12T10:00:00Z"));
+    const runs = vi.spyOn(api, "runs").mockResolvedValue({ runs: twelve });
+    const first = show("/results");
+    await noticeTitled("No run selected");
+    expect(rows()).toHaveLength(10);
+    expect(rows()[0]).toHaveTextContent("run-12");
+    expect(rows()[9]).toHaveTextContent("run-03");
+    expect(screen.getByText("Showing the newest 10 of 12.")).toBeInTheDocument();
+    expect(within(rows()[0]).getByRole("link", { name: "Open run run-12" })).toHaveAttribute("href", "/results?run=run-12");
+    first.unmount();
+
+    runs.mockResolvedValue({ runs: twelve.slice(0, 10) });
+    show("/results");
+    await noticeTitled("No run selected");
+    expect(rows()).toHaveLength(10);
+    expect(screen.queryByText(/^Showing the newest/)).not.toBeInTheDocument();
+  });
+
+  test("with no runs in the lab it says so, with no list", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue(NONE);
+    show("/results");
+    const notice = await noticeTitled("No runs yet");
+    expect(notice).toHaveTextContent("The lab has no runs yet. Pick a slice and start one.");
+    expect(screen.queryByRole("list", { name: "Recent runs" })).not.toBeInTheDocument();
+    expect(startButton()).toBeInTheDocument();
+  });
+
+  test("when the list does not load it says why, and Try again asks again", async () => {
+    const runs = vi.spyOn(api, "runs").mockRejectedValueOnce(new Error("connection refused")).mockResolvedValue(UNFINISHED);
+    show("/review");
+    const notice = await noticeTitled("No run selected");
+    expect(notice).toHaveTextContent("The list of runs did not load: connection refused.");
+    expect(startButton()).toBeInTheDocument();
+    fireEvent.click(within(notice).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(rows()).toHaveLength(UNFINISHED.runs.length));
+    expect(runs).toHaveBeenCalledTimes(2);
+  });
+
+  test("a run id the lab never makes is refused at once, and the list is offered with nothing picked", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    show("/results", true);
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent("That is not a run id");
+    expect(notice).toHaveTextContent("The run id in the address is not one the lab makes. Choose a recent run, or start a new one.");
+    await waitFor(() => expect(rows()).toHaveLength(RECENT.runs.length));
+    expect(startButton()).toBeInTheDocument();
+    expect(where()).toBe("/results");
+  });
+
+  test.each<[string, RunScreen, () => Promise<RunsList>, boolean]>([
+    ["runs to choose from", "/review", async () => RECENT, false],
+    ["no runs", "/results", async () => NONE, false],
+    ["a list that did not load", "/results", async () => { throw new Error("connection refused"); }, false],
+    ["a refused id", "/results", async () => RECENT, true],
+  ])("Start a new run goes to Slice, with %s", async (_, path, answer, invalid) => {
+    vi.spyOn(api, "runs").mockImplementation(answer);
+    show(path, invalid);
+    fireEvent.click(await screen.findByRole("button", { name: "Start a new run" }));
+    expect(where()).toBe("/slice");
   });
 });
 
@@ -186,14 +300,20 @@ describe("which run a screen shows", () => {
     await waitFor(() => expect(stored()).toBe(id)); // it becomes the current run
   });
 
-  test("Review and push never takes a run from the list: a push is only on a run a person chose", async () => {
+  test("Review and push never takes a run from the list: it shows the list, since a push is only on a run a person chose", async () => {
     vi.spyOn(api, "runs").mockResolvedValue(RECENT);
     const review = vi.spyOn(api, "review");
     mount("/review");
-    expect(await screen.findByText("No run yet")).toBeInTheDocument();
+    expect(await screen.findByText("No run selected")).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Recent runs" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(RECENT.runs.length);
     expect(where()).toBe("/review");
     expect(review).not.toHaveBeenCalled();
     expect(stored()).toBeNull();
+
+    fireEvent.click(within(list).getByRole("link", { name: `Open run ${mockRunIds.done}` }));
+    expect(await screen.findByText(/^This push adds 12 alerts/)).toBeInTheDocument(); // the person's pick
+    expect(review).toHaveBeenCalledWith(mockRunIds.done);
   });
 
   test("the run this browser last used comes before the lab's list", async () => {
@@ -280,11 +400,12 @@ describe("which run a screen shows", () => {
   });
 
   test("an id that is not a run id is never replaced by one from the list", async () => {
-    const runs = vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
     mount("/results?run=..%2Fetc");
     expect(await screen.findByText("That is not a run id")).toBeInTheDocument();
-    await act(async () => {}); // let anything the screen asked for come back
+    expect(await screen.findByRole("list", { name: "Recent runs" })).toBeInTheDocument(); // the list is in
+    await act(async () => {});
     expect(where()).toBe("/results?run=..%2Fetc");
-    expect(runs).not.toHaveBeenCalled();
+    expect(stored()).toBeNull();
   });
 });

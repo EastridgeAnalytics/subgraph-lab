@@ -28,12 +28,13 @@ const openCommunity = async (key: string) => {
 };
 
 // ---- the run ---------------------------------------------------------------------------------------------------------------
-test("with no run, and none in the lab, it says so and points to Slice, and asks for nothing", async () => {
+test("with no run, and none in the lab, it says so, offers to start one, and asks for nothing", async () => {
   vi.spyOn(api, "runs").mockResolvedValue(NONE);
   const spies = [vi.spyOn(api, "accounts"), vi.spyOn(api, "communities"), vi.spyOn(api, "models")];
   mount("/results");
-  const notice = (await screen.findByText("No run yet")).closest('[role="status"]') as HTMLElement;
-  expect(within(notice).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+  const notice = (await screen.findByText("No runs yet")).closest('[role="status"]') as HTMLElement;
+  expect(notice).toHaveTextContent("The lab has no runs yet. Pick a slice and start one.");
+  expect(screen.getByRole("button", { name: "Start a new run" })).toBeInTheDocument();
   for (const s of spies) expect(s).not.toHaveBeenCalled();
 });
 

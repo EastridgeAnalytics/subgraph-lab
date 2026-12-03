@@ -21,11 +21,13 @@ const confirmPush = (dialog: HTMLElement) => fireEvent.click(within(dialog).getB
 const stat = (label: string) => screen.getByText(label).closest("dl")!;
 const alertWith = (text: string) => screen.getByText(text).closest('[role="alert"]') as HTMLElement;
 
-test("with no run it says so and points to Slice, and asks for nothing", () => {
+test("with no run it asks a person to choose one from the list, or start one, and asks for no review", async () => {
   const review = vi.spyOn(api, "review");
   render(<MemoryRouter initialEntries={["/review"]}><App /></MemoryRouter>);
-  expect(screen.getByRole("status")).toHaveTextContent("No run yet");
-  expect(within(screen.getByRole("status")).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+  const notice = (await screen.findByText("No run selected")).closest('[role="status"]') as HTMLElement;
+  expect(notice).toHaveTextContent("Choose a recent run to review its push, or start a new run.");
+  expect(screen.getByRole("link", { name: `Open run ${DONE}` })).toHaveAttribute("href", `/review?run=${DONE}`);
+  expect(screen.getByRole("button", { name: "Start a new run" })).toBeInTheDocument();
   expect(review).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "Push to the master graph" })).not.toBeInTheDocument();
 });

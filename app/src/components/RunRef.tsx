@@ -147,24 +147,53 @@ export function PickedNotice({ screen, runId }: { screen: RunScreen; runId: stri
   );
 }
 
-/** What a run screen shows when it has no run to follow. Where the screen takes a run from the lab's list, it asks for
- *  the list and opens the newest that fits, replacing the address; otherwise it shows a way to get one. */
+// What each screen asks of a person when the lab has runs and none is chosen. Run always has one to take while the lab
+// has any, so its sentence shows only if that rule changes.
+const CHOOSE: Record<RunScreen, string> = {
+  "/run": "Choose a recent run to follow, or start a new run.",
+  "/results": "Choose a recent run to view its results, or start a new run.",
+  "/review": "Choose a recent run to review its push, or start a new run.",
+  "/timeline": "Choose a recent run to see its timeline, or start a new run.",
+};
+
+/** What a run screen shows when it has no run to follow. Where the screen takes a run from the lab's list, it opens the
+ *  newest that fits, replacing the address. Otherwise it lists the recent runs to choose from, beside Start a new run. */
 export function NoRunNotice({ screen, invalid }: { screen: RunScreen; invalid: boolean }) {
   const navigate = useNavigate();
+  const runs = useLoad(() => api.runs(), "runs");
   const pick = invalid ? null : PICK[screen];
-  const runs = useLoad(pick ? () => api.runs() : null, "runs");
   const found = (pick && runs.data?.runs.find(pick)?.run_id) || null;
   useEffect(() => {
     if (found) navigate({ search: `?run=${encodeURIComponent(found)}` }, { replace: true, state: pickedState });
   }, [found, navigate]);
 
+  const start = <div><Button onClick={() => navigate("/slice")}>Start a new run</Button></div>;
+  // A refused id is said at once, whatever the list says, and nothing is picked in its place.
+  if (invalid) {
+    return (
+      <div className="space-y-4">
+        <Notice kind="warning" title="That is not a run id">
+          The run id in the address is not one the lab makes. Choose a recent run, or start a new one.
+        </Notice>
+        <RunList runs={runs} screen={screen} />
+        {start}
+      </div>
+    );
+  }
   if (runs.loading || found) return <p role="status" className="text-sm text-slate-600">Loading the recent runs…</p>;
-  const link = (
-    <Link to="/slice" className="font-medium text-indigo-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-      Slice
-    </Link>
+  const list = runs.data?.runs ?? [];
+  return (
+    <div className="space-y-4">
+      {runs.error ? (
+        <Notice kind="warning" title="No run selected">
+          <p>The list of runs did not load: {runs.error}.</p>
+          <div className="mt-3"><Button onClick={runs.reload}>Try again</Button></div>
+        </Notice>
+      ) : list.length === 0
+        ? <Notice kind="info" title="No runs yet">The lab has no runs yet. Pick a slice and start one.</Notice>
+        : <Notice kind="info" title="No run selected">{CHOOSE[screen]}</Notice>}
+      <RecentRuns runs={list} screen={screen} />
+      {start}
+    </div>
   );
-  return invalid
-    ? <Notice kind="warning" title="That is not a run id">The run id in the address is not one the lab makes. Start a run from {link}.</Notice>
-    : <Notice kind="info" title="No run yet">There is nothing to show until a run starts. Pick a slice and start one from {link}.</Notice>;
 }

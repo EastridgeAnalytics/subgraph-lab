@@ -40,13 +40,14 @@ function expected(asOf?: string) {
   };
 }
 
-test("with no run, and none in the lab, it says so and points to Slice, and asks for no timeline", async () => {
+test("with no run, and none in the lab, it says so, offers to start one, and asks for no timeline", async () => {
   vi.spyOn(api, "runs").mockResolvedValue(NONE);
   const timeline = vi.spyOn(api, "timeline");
   mount("/timeline");
   expect(screen.getByRole("heading", { level: 1, name: "Timeline" })).toBeInTheDocument();
-  const notice = (await screen.findByText("No run yet")).closest('[role="status"]') as HTMLElement;
-  expect(within(notice).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+  const notice = (await screen.findByText("No runs yet")).closest('[role="status"]') as HTMLElement;
+  expect(notice).toHaveTextContent("The lab has no runs yet. Pick a slice and start one.");
+  expect(screen.getByRole("button", { name: "Start a new run" })).toBeInTheDocument();
   expect(timeline).not.toHaveBeenCalled();
 });
 

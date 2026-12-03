@@ -29,13 +29,15 @@ const TITLES = [
   "Stage the results in the push store", "Prepare the review: dry run and delta", "Push to the master graph",
 ];
 
-test("with no run, and none in the lab, it says so and points to Slice", async () => {
+test("with no run, and none in the lab, it says so and offers to start one", async () => {
   vi.spyOn(api, "runs").mockResolvedValue(NONE);
   const run = vi.spyOn(api, "run");
   mount("/run");
   expect(screen.getByRole("heading", { level: 1, name: "Run" })).toBeInTheDocument();
-  const notice = (await screen.findByText("No run yet")).closest('[role="status"]') as HTMLElement;
-  expect(within(notice).getByRole("link", { name: "Slice" })).toHaveAttribute("href", "/slice");
+  const notice = (await screen.findByText("No runs yet")).closest('[role="status"]') as HTMLElement;
+  expect(notice).toHaveTextContent("The lab has no runs yet. Pick a slice and start one.");
+  fireEvent.click(screen.getByRole("button", { name: "Start a new run" }));
+  expect(where()).toBe("/slice");
   expect(run).not.toHaveBeenCalled();
 });
 
