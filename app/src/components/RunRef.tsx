@@ -35,6 +35,10 @@ const THIS_LOAD = Math.random().toString(36).slice(2);
 const pickedState = { picked: THIS_LOAD };
 const isPicked = (state: unknown) => (state as { picked?: unknown } | null)?.picked === THIS_LOAD;
 
+/** The address's search with `run` first, then every other parameter as it was (`mock`, `community`), minus any old `run`. */
+const searchWithRun = (params: URLSearchParams, runId: string) =>
+  `?${new URLSearchParams([["run", runId], ...[...params].filter(([k]) => k !== "run")]).toString()}`;
+
 export interface RunRef {
   /** The run to show, or null when there is none or the id is not valid. */
   runId: string | null;
@@ -67,8 +71,7 @@ export function useRunRef(): RunRef {
   // A run from the context goes into the address, first, beside what is there: a reload or a copied link keeps it.
   useEffect(() => {
     if (fromAddress || !runId) return;
-    const next = new URLSearchParams([["run", runId], ...[...params].filter(([k]) => k !== "run")]);
-    navigate({ search: `?${next.toString()}`, hash }, { replace: true, state });
+    navigate({ search: searchWithRun(params, runId), hash }, { replace: true, state });
   }, [fromAddress, runId, params, hash, state, navigate]);
 
   return {
@@ -169,8 +172,8 @@ export function NoRunNotice({ screen, invalid = false, gone = null }: {
   const pick = invalid || gone ? null : PICK[screen];
   const found = (pick && runs.data?.runs.find(pick)?.run_id) || null;
   useEffect(() => {
-    if (found) navigate({ search: `?run=${encodeURIComponent(found)}` }, { replace: true, state: pickedState });
-  }, [found, navigate]);
+    if (found) navigate({ search: searchWithRun(params, found) }, { replace: true, state: pickedState });
+  }, [found, params, navigate]);
   // A run the lab does not hold is not the current run any more, so the menu stops carrying it. The address keeps it,
   // and is waited for: a run from the context may not be in it yet, and forgetting it first would leave no run.
   const addressRun = params.get("run");

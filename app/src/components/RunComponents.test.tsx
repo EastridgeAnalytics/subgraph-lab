@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "../App";
 import { ApiError, api, setMock } from "../api/client";
-import { mockRunIds, resetMockRuns } from "../api/mock";
+import { mockCommunityKeys, mockRunIds, resetMockRuns } from "../api/mock";
 import type { Recipe, RunsList } from "../api/types";
 import { defaultRecipe, RunProvider, stableJson, STORAGE_KEY, useRunContext } from "../state/run";
 import { listed, NEWEST, NEWEST_DONE, NONE, RECENT } from "../test/runs";
@@ -298,6 +298,15 @@ describe("which run a screen shows", () => {
     await READY[path]();
     expect(where()).toBe(`${path}?run=${id}`);
     await waitFor(() => expect(stored()).toBe(id)); // it becomes the current run
+  });
+
+  test("a picked run goes into the address beside what was there, so ?mock=1 and an open community are kept", async () => {
+    vi.spyOn(api, "runs").mockResolvedValue(RECENT);
+    const ring = mockCommunityKeys.ring;
+    mount(`/results?mock=1&community=${ring}`);
+    expect(await screen.findByRole("heading", { level: 2, name: `Community ${ring}` })).toBeInTheDocument();
+    expect(where()).toBe(`/results?run=${NEWEST_DONE}&mock=1&community=${ring}`);
+    expect(await screen.findByText("Showing the newest finished run")).toBeInTheDocument(); // still the app's pick
   });
 
   test("Review and push never takes a run from the list: it shows the list, since a push is only on a run a person chose", async () => {
