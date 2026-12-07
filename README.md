@@ -9,7 +9,8 @@ results back. Built with Relate by Neo4j.
 ring from the graph to a reviewed push, with screenshots from one real run · **[The agent](demo/agent.md)**, Claude Code doing the same job through two MCP servers, from
 its own log · **[Inspect the store](demo/README.md#inspect-it-yourself)**, five minutes with the `relate` CLI ·
 **[In plain English](https://eastridgeanalytics.github.io/subgraph-lab/about.html)**, what Relate is, why we built
-on it, and the fraud use case on top · **[How to get started](#how-to-get-started)**, for people and for agents.
+on it, and the fraud use case on top · **[How to get started](#how-to-get-started)**, for people and for agents ·
+**[The website](https://subgraph-lab.eastridge-analytics.com)**, early access to hosted agents and the contributor pilot.
 
 ## What you will see
 
