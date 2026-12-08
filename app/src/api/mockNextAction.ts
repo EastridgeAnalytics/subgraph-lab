@@ -97,7 +97,7 @@ function buildTree(): T.NaTreeNode[] {
   for (const h of heads) {
     const label = GROUPS.find((g) => g.headline === h)!.label;
     nodes.push(node(h, "root", 1, mockNaPoints.filter((p) => p.cluster_key === h), { headline: true, label, name: `Cluster ${label}` }));
-    // Finer clusters as the server names them: "Cluster N.k", k from 1, the largest first, then by key.
+    // Finer clusters as the server names them: "Cluster N.k", k from 1, the largest first.
     const finer = GROUPS.filter((x) => x.headline === h && x.fine)
       .map((g) => node(g.fine!, h, 2, mockNaPoints.filter((p) => p.fine_cluster_key === g.fine), { label }))
       .sort((a, b) => b.size - a.size || (a.cluster_key < b.cluster_key ? -1 : 1));

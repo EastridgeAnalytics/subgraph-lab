@@ -21,7 +21,8 @@ values are never kept: they can be infinite.
 
 `node_names` gives every kept node a short name: the root `All`; a headline cluster `Cluster N`, N its label; a level-2
 node under headline N `Cluster N.k`; a level-2 node directly under the root (its rows are all headline noise)
-`Noise cluster k`. k counts from 1 among siblings, the largest first, then by key.
+`Noise cluster k`. k counts from 1 among siblings, the largest first, then by lowest row. A key is no part of the
+order: it carries the run id, and the same map must give the same names in every run.
 
 `_condense_tree` and `_single_linkage_tree_` are scikit-learn internals (decision 74 pins scikit-learn 1.9 for them), and a
 test fails loudly if either goes or changes its row fields. When either is missing at run time, or a headline label is
@@ -101,7 +102,8 @@ class MapTree:
 def node_names(nodes: Sequence[TreeNode]) -> dict[str, str]:
     """node key -> a short name: `All` for the root, `Cluster N` for headline label N, `Cluster N.k` for the k-th
     level-2 node under it, `Noise cluster k` for the k-th level-2 node directly under the root. Siblings count from 1,
-    the largest first, then by key, so the same tree gives the same names."""
+    the largest first, then by lowest row (`members`), so the same map gives the same names in every run. The key
+    comes last and only orders nodes with the same rows: it carries the run id."""
     by_key = {n.key: n for n in nodes}
     names: dict[str, str] = {}
     finer: dict[str | None, list[TreeNode]] = {}
@@ -115,7 +117,7 @@ def node_names(nodes: Sequence[TreeNode]) -> dict[str, str]:
     for parent, siblings in finer.items():
         up = by_key.get(parent) if parent is not None else None
         stem = f"{HEADLINE_NAME} {up.label}." if up is not None and up.level == HEADLINE else f"{NOISE_NAME} "
-        for k, n in enumerate(sorted(siblings, key=lambda s: (-s.size, s.key)), start=1):
+        for k, n in enumerate(sorted(siblings, key=lambda s: (-s.size, s.members, s.key)), start=1):
             names[n.key] = f"{stem}{k}"
     return names
 

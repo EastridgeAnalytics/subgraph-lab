@@ -184,19 +184,39 @@ def test_every_node_has_a_short_name_by_its_place_in_the_tree():
     assert tree.names() == names and tree_of(points, keys)[0].names() == names, "the same tree, the same names"
 
 
-def test_siblings_count_from_one_the_largest_first_then_by_key():
-    def node(key, parent, level, label, size):
-        return TreeNode(key=key, parent_key=parent, level=level, label=label, members=tuple(range(size)), own=())
+def test_siblings_count_from_one_the_largest_first_then_by_lowest_row():
+    def node(key, parent, level, label, rows):
+        return TreeNode(key=key, parent_key=parent, level=level, label=label, members=tuple(rows), own=())
 
-    nodes = [node("r", None, ROOT, None, 20), node("h7", "r", HEADLINE, 7, 12), node("h2", "r", HEADLINE, 2, 4),
-             node("fb", "h7", FINER, None, 3), node("fa", "h7", FINER, None, 3), node("fz", "h7", FINER, None, 5),
-             node("n2", "r", FINER, None, 2), node("n1", "r", FINER, None, 2), node("n9", "r", FINER, None, 3)]
+    nodes = [node("r", None, ROOT, None, range(23)), node("h7", "r", HEADLINE, 7, range(12)),
+             node("h2", "r", HEADLINE, 2, range(12, 16)),
+             node("fa", "h7", FINER, None, (3, 4, 5)), node("fb", "h7", FINER, None, (0, 1, 2)),
+             node("fz", "h7", FINER, None, range(6, 11)),
+             node("n1", "r", FINER, None, (18, 19)), node("n2", "r", FINER, None, (16, 17)),
+             node("n9", "r", FINER, None, (20, 21, 22))]
     assert node_names(nodes) == {
         "r": "All", "h7": "Cluster 7", "h2": "Cluster 2",
-        "fz": "Cluster 7.1", "fa": "Cluster 7.2", "fb": "Cluster 7.3",  # 5 first; then the two of 3 by key
-        "n9": "Noise cluster 1", "n1": "Noise cluster 2", "n2": "Noise cluster 3",  # under the root: headline noise
+        "fz": "Cluster 7.1", "fb": "Cluster 7.2", "fa": "Cluster 7.3",  # 5 first; then the two of 3 by lowest row
+        "n9": "Noise cluster 1", "n2": "Noise cluster 2", "n1": "Noise cluster 3",  # under the root: headline noise
     }
     assert node_names([]) == {} and node_names(nodes[:1]) == {"r": "All"}
+
+
+def test_the_run_never_decides_a_name():
+    """A node's key carries the run id. Siblings of the same size must keep their names from one run to the next, so
+    the key is no part of the order."""
+    points, keys = nested()
+    named = []
+    for run_id in ("run-a", "run-b", "run-c", "run-d", "run-e", "run-f", "run-g", "run-h"):
+        tree, _ = tree_of(points, keys, run_id)
+        names = tree.names()
+        named.append({node.members: names[node.key] for node in tree.nodes})
+    assert all(n == named[0] for n in named[1:])
+    tree, _ = tree_of(points, keys)
+    by_parent: dict[str | None, list[int]] = {}
+    for node in tree.nodes:
+        by_parent.setdefault(node.parent_key, []).append(node.size)
+    assert any(len(sizes) != len(set(sizes)) for sizes in by_parent.values()), "the data has siblings of one size"
 
 
 # ---- edge cases -------------------------------------------------------------------------------------------------------

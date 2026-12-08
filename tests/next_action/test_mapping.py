@@ -122,20 +122,34 @@ def test_the_width_is_what_the_blocks_say(graph):
         assert v.shape[1] == sum(widths.values()) and np.isfinite(v).all()
 
 
+# The cluster sizes for the 120 conversations of `small`. The defaults (30 and 10, decision 71) were chosen on the default
+# 700. At 120 a headline cluster of 30 is a quarter of the rows, and the map can find none: it found one or more on
+# Windows and none on Linux, where the same seed gives slightly different vectors (page 98).
+SMALL_MAP = {"LAB_NEXT_ACTION_HDBSCAN_MIN_CLUSTER": "10", "LAB_NEXT_ACTION_HDBSCAN_FINE_MIN_CLUSTER": "5"}
+
+
 @pytest.fixture(scope="module")
 def mapped(frames, tmp_path_factory):
-    """Two runs of the map on the same frames, each with its own run store."""
+    """Two runs of the map on the same frames, each with its own run store, with cluster sizes that suit 120 rows."""
+    from lab.settings import reload_settings
+
     runs = []
-    for i in range(2):
-        data = tmp_path_factory.mktemp(f"next-action-run-{i}")
-        run = NextActionRun.create(NextActionRunSpec(source="frames", frames_dir=str(frames), vectors=True), data_dir=data)
-        build_store(frames, run.paths.store)
-        counts = pipeline.map_run(run)
-        run.reload()
-        runs.append((run, counts))
-    yield runs
-    for run, _ in runs:
-        run.close()
+    with pytest.MonkeyPatch.context() as mp:
+        for name, value in SMALL_MAP.items():
+            mp.setenv(name, value)
+        reload_settings()
+        for i in range(2):
+            data = tmp_path_factory.mktemp(f"next-action-run-{i}")
+            run = NextActionRun.create(NextActionRunSpec(source="frames", frames_dir=str(frames), vectors=True),
+                                       data_dir=data)
+            build_store(frames, run.paths.store)
+            counts = pipeline.map_run(run)
+            run.reload()
+            runs.append((run, counts))
+        yield runs
+        for run, _ in runs:
+            run.close()
+    reload_settings()
 
 
 def staged(run, kind: str) -> pl.DataFrame:

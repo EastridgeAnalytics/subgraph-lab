@@ -60,7 +60,8 @@ attaches to a level-2 leaf when one holds it. So every row has exactly one node 
 Every kept node has a short name (`tree.node_names`), so a screen or Bloom can caption it: the root is `All`; a headline
 cluster is `Cluster N`, N its label; a level-2 node under headline N is `Cluster N.k`; a level-2 node directly under the
 root, whose rows are all headline noise, is `Noise cluster k`. k counts from 1 among siblings, the largest first, then
-by key, so the same tree gives the same names.
+by lowest row, so the same map gives the same names in every run. A key is no part of the order, because it carries
+the run id.
 
 A node's key is sha1(run id | lowest member key of its full membership | size). The run id and lowest member alone,
 `lab.common.ids.group_key`, give a parent and its child the same key whenever they share their lowest member. Lambda

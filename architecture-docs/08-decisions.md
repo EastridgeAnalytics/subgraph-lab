@@ -359,7 +359,8 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
 85. **Every kept tree node has a short name.** The core names each node of the cluster tree (`lab.mapping.tree.node_names`)
     and `map_tree.parquet` carries it as `name`: the root `All`; a headline cluster `Cluster N`, N its label; a finer
     cluster under headline N `Cluster N.k`; a finer cluster directly under the root, whose members are all headline
-    noise, `Noise cluster k`. k counts from 1 among siblings, the largest first, then by key. The next-action pack
+    noise, `Noise cluster k`. k counts from 1 among siblings, the largest first, then by lowest row (until 8 December
+    by key, which carries the run id, so two siblings of one size could swap names between runs). The next-action pack
     writes it back as `MapCluster.name`, so Bloom has something short to caption a node with, and the Next action
     screen shows it where it showed a 40-character key.
 86. **The core imports no model example; the Node2Vec loop lives in the core.** `lab.mapping.embed.embed` is the lab's

@@ -222,6 +222,10 @@ tag, the run started on the Next action screen and the push confirmed there:
 - **The same seeds give the same numbers on one machine, not across platforms.** The frames and the graph are the
   same; Node2Vec's vectors differ in the sixth decimal, UMAP makes that another layout, and the GNN's seeded initial
   weights differ in the eighth decimal. Page 10 has the steps.
+- **At the test size the default cluster sizes can find no headline cluster.** With the 120 conversations of `small`
+  and the default minimum of 30, the map found headline clusters on the Windows host and none on Linux (a container
+  and the CI runner, 8 December): every conversation was headline noise, under seven finer groups. The default 700
+  give headline clusters on both. The map tests set a minimum of 10, and 5 for the finer tier.
 
 ## The image
 
