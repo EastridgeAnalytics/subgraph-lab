@@ -91,7 +91,7 @@
 <ul>
 <li><strong>Relate is a graph database that runs inside a program, with the whole graph in one file.</strong> Neo4j released it as open source in November 2026. It copies a piece of a large Neo4j graph out, and puts results back.</li>
 <li><strong>subgraph-lab is built on that trip.</strong> Pull a slice out, learn from it with open-source models, review what would change, push it back. Nothing touches the live graph until a person confirms.</li>
-<li><strong>What you're looking at is one use case on top: fraud detection and prevention.</strong> Rings of accounts that share a device or an address and pass money round. It is the use case we know best. A second use case, next action, runs on the same core: a help desk's conversations, mapped, and a model that suggests the next step.</li>
+<li><strong>What you're looking at is one use case on top: fraud detection and prevention.</strong> Rings of accounts that share a device or an address and pass money round. It is the use case we know best. A second use case, next best action, runs on the same core: a help desk's conversations, mapped, and a model that suggests the next step.</li>
 <li><strong>An AI agent can do the legwork.</strong> It reads the file through Relate and can change nothing in Neo4j without the same review a person needs.</li>
 <li><strong>It is open source, and it is our entry in Neo4j's Relate hackathon.</strong> Anyone with a Neo4j graph can run it.</li>
 </ul>
@@ -145,7 +145,7 @@
 </tbody>
 </table>
 <h2>What you're looking at: fraud detection on top of Relate</h2>
-<p>Nothing above is about fraud. The loop works on any graph. We picked fraud for the first use case because it is the one we know best, and because a fraud ring is the clearest case of a problem you can only see in the links. The rest of this page is that use case. The second one, next action, is in the repo beside it.</p>
+<p>Nothing above is about fraud. The loop works on any graph. We picked fraud for the first use case because it is the one we know best, and because a fraud ring is the clearest case of a problem you can only see in the links. Most of this page is that use case. The second one, next best action, follows it.</p>
 <h3>Fraud hides in the connections</h3>
 <p>Most fraud checks look at one account at a time. Is it new? Did it move a lot of money? A ring is built to pass those checks. Each account in it stays small and ordinary.</p>
 <p>What gives a ring away is what its accounts share: a device, an address, an email, and money that goes round between them. A graph keeps those links with the accounts, so they can be seen.</p>
@@ -170,9 +170,21 @@
 <p>Two recorded sessions of the same job are on GitHub. <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md">The person's session</a> is the walkthrough: ring R0006 followed through every screen, with the screenshots from one real run. <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/agent.md">The agent's session</a> is rendered from its own log, so nobody edited it by hand.</p>
 <p>It also got one thing wrong. Its first summary quoted two numbers that weren't in the evidence, parts of dates, so the lab refused it and kept its own. The agent wrote it again without them, and the lab stored that one. Every summary passes that check, whoever writes it.</p>
 <p>An agent should be able to read everything in the slice and change nothing in Neo4j without a review. Here that rule is in the code, not in the instructions the agent was given.</p>
+<h2>The second use case: next best action</h2>
+<p>A help desk keeps every conversation: the customer, their device, each turn, and what the agent did. Reading them one at a time shows what happened in each. The pattern is in how they resemble each other: which kinds of conversation keep going badly, and what the agent could have done next.</p>
+<p>The lab does three things with them.</p>
+<ol>
+<li><strong>Maps them.</strong> Every conversation becomes one dot. Conversations that went the same way sit close together, and the lab groups them into clusters, with smaller groups inside. The ones that went badly stand out as groups.</li>
+<li><strong>Learns the next action.</strong> A graph neural network learns from past conversations which action the agent should take next at each turn.</li>
+<li><strong>Replays the ones it never saw.</strong> For a conversation the model was not trained on, the lab plays the model's choices forward from the same start. The path the model would take sits beside the path the agent took.</li>
+</ol>
+<p>"Went badly" means one thing here: the customer asked for a person, or the agent handed off when the help desk's own rules did not require it.</p>
+<p>Then the same review. A person reads the dry run and confirms, and the map, the replays and the recommended actions go back into Neo4j, where Neo4j Bloom can show them.</p>
+<p>The conversations are made up by a simulator, and on that data a simple lookup table suggests as well as the graph model does. So this example does not show how good the model is. It shows the same loop working on a second kind of graph.</p>
 <h2>Why it matters</h2>
 <ul>
 <li><strong>For a fraud team.</strong> Rings show up as groups, with the reason written down and the innocent explanation to rule out first.</li>
+<li><strong>For a support team.</strong> The conversations that go badly show up as groups, with the next action the model would take.</li>
 <li><strong>For whoever answers for the data.</strong> Nothing is written to Neo4j without a dry run and a confirm, every change carries its run, and a run can be taken back.</li>
 <li><strong>For a Neo4j team.</strong> The value lands on the graph they already have, a slice at a time.</li>
 </ul>
@@ -188,11 +200,12 @@
 <h2>Where it goes next</h2>
 <p>Nothing in the loop is specific to fraud except the factor file and the demo data, and both sit in the fraud example's own folder. The factor file is the list of warning signs and how much each one counts. The next step is a pack per use case: financial crime, churn, supply chain and identity. Same pull, same review, same push.</p>
 <div class="figwrap" id="wrap-next"><p class="figcap">Figure 4 · One loop, more industries</p><div class="controls" id="ctl-next"></div><div class="stage"><figure><svg id="fig-next" role="img"></svg></figure><aside id="card-next" aria-live="polite"></aside></div></div>
-<p>That is the plan, on the 2.0 row of <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/architecture-docs/99-build-status.md">the build plan</a>. Today the lab ships two use cases. One is the fraud pack. The other is next action: made-up help-desk conversations, drawn as a map where the ones that went badly cluster together, and a graph model that suggests the next step. On that made-up data a simple lookup table suggests as well as the graph model does, and we say so.</p>
+<p>That is the plan, on the 2.0 row of <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/architecture-docs/99-build-status.md">the build plan</a>. Today the lab ships two use cases, fraud and next best action.</p>
 <h2>See it for yourself</h2>
 <ul>
 <li><strong><a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md">The walkthrough</a>.</strong> Ring R0006 followed through every screen, with the screenshots from one real run.</li>
 <li><strong><a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/agent.md">The agent</a>.</strong> The recorded session, from its own log.</li>
+<li><strong><a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/next-action/README.md">Next best action</a>.</strong> What its screen shows, and how to check the results in Neo4j.</li>
 <li><strong><a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md#inspect-it-yourself">The store</a>.</strong> The demo run's Relate file, 9.8 MB. Five minutes with the <code>relate</code> command line and nothing else to install.</li>
 <li><strong><a href="https://github.com/EastridgeAnalytics/subgraph-lab">The code</a>.</strong> One command starts the lab, Neo4j and the demo data on your machine. MIT licensed.</li>
 </ul>
@@ -247,8 +260,8 @@
 <td><code>architecture-docs/99-build-status.md</code>, the 2.0 row</td>
 </tr>
 <tr>
-<td>The second use case, and the lookup table that does as well</td>
-<td><code>architecture-docs/09-next-best-action.md</code></td>
+<td>The second use case: the map, the model, the replay, what "went badly" means, and the lookup table that does as well</td>
+<td><code>demo/next-action/README.md</code>; <code>architecture-docs/09-next-best-action.md</code></td>
 </tr>
 <tr>
 <td>The figures</td>

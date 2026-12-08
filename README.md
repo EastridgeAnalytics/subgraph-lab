@@ -1,7 +1,10 @@
 # subgraph-lab
 
-Pull a subgraph out of Neo4j into Relate, run graph models on the copy, review what would change, and push the
+Pull a subgraph out of Neo4j into Relate, run machine learning on the copy, review what would change, and push the
 results back. Built with Relate by Neo4j.
+
+Read **[subgraph-lab in plain English](https://eastridgeanalytics.github.io/subgraph-lab/about.html)** first: what Relate is, why we built on it, and the two
+examples, fraud and next best action.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="architecture-docs/diagrams/round-trip-dark.svg">
@@ -25,8 +28,8 @@ reviewed push took about three. [Ports, settings and running against Aura](archi
 ## What it does
 
 1. **Pull.** `relate pull` copies the subgraph you choose into a fresh Relate store.
-2. **Compute.** Graph models run on the copy: maps (UMAP and HDBSCAN) and graph neural networks (GraphSAGE) from
-   the core, more from each example.
+2. **Compute.** Graph data science runs on the copy: community detection, graph neural networks (GraphSAGE), and
+   maps from UMAP and HDBSCAN.
 3. **Review.** A dry run lists every change before anything is written.
 4. **Push.** A person confirms, and the results go back to Neo4j.
 
@@ -36,8 +39,8 @@ the run's id, so a run can be taken back out.
 ## The examples
 
 **Fraud** is on by default. A synthetic bank of 10,000 accounts holds 60 planted fraud rings and 60 honest
-look-alike groups. The lab scores the communities the accounts form, and writes a checked summary of why each could
-be risky. The rings are planted to be found, so this shows the loop working, no more.
+look-alike groups. The lab scores the communities the accounts form, and writes an explanation an analyst can
+check. The rings are planted to be found, so this shows the loop working, no more.
 [Follow one ring from the graph to a reviewed push](demo/README.md).
 
 <img alt="Planted mule ring R0006 as the lab found it: five accounts on one device and one address, paying each other in loops" src="demo/img/graph.png" width="600">
@@ -83,7 +86,7 @@ Checked against [Relate 1.1.0](architecture-docs/reviews/relate-1.1.0.md), the v
 
 ## Agents, and who can push
 
-An agent can run the whole loop through MCP and ask for the push. A person reads the same dry run and confirms, in
+An agent connected through MCP can run the whole loop and ask for the push. A person reads the same dry run and confirms, in
 the app or with one command. One setting turns that off for unattended runs.
 [How to connect an agent](architecture-docs/06-the-app-and-the-agent.md#the-agent) ·
 [One session, from the agent's own log](demo/agent.md)
@@ -110,7 +113,7 @@ These are one laptop's numbers on synthetic data.
 
 ## How it was built
 
-One Claude session directed the build from [a written plan](architecture-docs/97-development-plan.md), and Claude
+One Claude session directed the build from a written plan, and Claude
 builders took one written brief each. Nothing merged without its test. One person owns the project and reviews it.
 
 ## Where it goes next
@@ -118,13 +121,13 @@ builders took one written brief each. Nothing merged without its test. One perso
 An example per use case: financial crime, churn, supply chain and identity. Each is one folder under `lab/packs/`,
 on the same core. [The build status](architecture-docs/99-build-status.md) has the list.
 
-We build graph fraud detection on Neo4j for a living, up to 1 billion nodes for federal pandemic-spending oversight
-(PRAC). [Who we are, in plain English](https://eastridgeanalytics.github.io/subgraph-lab/about.html).
+Eastridge Analytics builds machine learning and AI systems on knowledge graphs. We design the ontology, build the
+graph and its pipelines, and ship the models and agents that run on it.
 
 ## Read more
 
-[The walkthrough](demo/README.md) · [Inspect the store](demo/README.md#inspect-it-yourself) ·
-[The architecture pages](architecture-docs/README.md) · [The website](https://subgraph-lab.eastridge-analytics.com)
+[The walkthrough](demo/README.md) · [The architecture pages](architecture-docs/README.md) ·
+[The website](https://subgraph-lab.eastridge-analytics.com)
 
 Working on the code, or pointing an agent at it? Start with [`CLAUDE.md`](CLAUDE.md). A change that makes a page
 wrong changes the page in the same commit.
