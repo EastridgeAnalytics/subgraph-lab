@@ -1,7 +1,8 @@
 # 02 · The slice
 
-Short version: search picks the starting accounts, hops pick up what is connected, and that subgraph is what the
-models enrich.
+Short version: the slice is the subgraph a run enriches, and each example picks its own. This page is the fraud
+example's. Search picks the starting accounts, hops pick up what is connected, and that subgraph is what the models
+enrich. The next-action example pulls its whole conversation graph ([09](09-next-best-action.md)).
 
 ```mermaid
 flowchart TB

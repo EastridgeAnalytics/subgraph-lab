@@ -1,8 +1,8 @@
 # 00 · Overview
 
-subgraph-lab is a general lab for graphs in Neo4j. It pulls a subgraph into Relate, computes on it with the lab's
-core capabilities, shows a person the dry run, pushes the results back after they confirm, and can take a run back
-out by its id. The core names no use case. Two worked examples sit on it, each a folder under `lab/packs/`:
+subgraph-lab enriches a Neo4j graph from a subgraph. It pulls a piece of the graph into Relate, computes on the copy
+with the lab's core capabilities, shows a person the dry run, pushes the results back after they confirm, and can take
+a run back out by its id. The core names no use case. Two worked examples sit on it, each a folder under `lab/packs/`:
 
 - **Fraud** (`lab/packs/fraud/`, on by default, the main path for judges). A demo bank: it finds the part of the graph
   that matters with hybrid search, scores accounts and the communities they form, writes a checked summary of why a
@@ -46,6 +46,35 @@ flowchart LR
 | Maps: the Node2Vec loop, UMAP, one HDBSCAN fit, a three-tier cluster tree with names, a spread 2-D picture | `lab/mapping/` | [10](10-maps-and-gnns.md) | next action; the fraud example's first pass uses the Node2Vec loop |
 | GNNs: frames to `HeteroData`, a heterogeneous GraphSAGE encoder, weights saved under a content hash | `lab/gnn/` | [10](10-maps-and-gnns.md) | next action |
 | The API, the MCP server, the app shell, the run folder and step loop | `lab/api/`, `lab/runs.py`, `lab/pipeline.py`, `app/` | [06](06-the-app-and-the-agent.md) | both |
+
+## The loop: enrich a graph from a subgraph
+
+The same six steps, whatever the graph holds.
+
+1. **Pull.** `relate pull` copies a subgraph from the master graph into a fresh Relate store. The example says which
+   subgraph.
+2. **Compute.** Models and rules run on the copy. The core brings maps and GNNs ([10](10-maps-and-gnns.md)). An example
+   brings its own, or open-source libraries through an adapter.
+3. **Stage.** What was learned goes into a second store, the push store, as tables with a key column. It holds keys and
+   results only.
+4. **Review.** `relate push --dry-run` prints the plan, and the lab adds what would be new or changed on the master
+   graph. A person reads both.
+5. **Push.** After one confirm, `relate push` merges on keys. The run marker goes last, so a run that has one landed
+   whole.
+6. **Retract.** A run comes back out by its id. Nothing else is touched.
+
+A run adds three kinds of thing to the master graph, and a marker. The write-back engine takes them as a spec
+([01](01-the-round-trip.md), "The write-back engine"); the fraud example writes the same kinds through its own round
+trip.
+
+| What a run adds | On the master graph | In the fraud example | In next best action |
+|---|---|---|---|
+| Properties on nodes that were already there | Under one prefix, with the run id and the time | `risk_*` on accounts | `map_x`, `map_y` and `map_cluster` on conversations |
+| Nodes the example owns | A label of its own, with a key | `Alert`, `RiskCommunity` | `MapCluster`, `ReplayStep` |
+| Relationships | Between two keyed nodes | `ALERT_ON`, `IN_COMMUNITY` | `HAS_MEMBER`, `RECOMMENDED` |
+| A run marker | One node per run, pushed last | `LabRun` | `NextActionRun` |
+
+An example supplies three things: which subgraph to pull, what to compute on it, and what to write back.
 
 ## The fraud example's picture
 
@@ -127,7 +156,8 @@ Every row was run against Relate 1.0.1 in wave 0 ([review](reviews/wave-0-relate
 | Word | Means |
 |---|---|
 | master graph | The full graph in Aura or Neo4j, the system of record. The lab reads slices from it and writes results back to it |
-| slice | Part of the graph, picked by labels and a window, by Cypher, or by search: the hits and the accounts `h` steps from them, one by default |
+| slice | The subgraph one run works on. In the fraud example it is picked by labels and a window, by Cypher, or by search: the hits and the accounts `h` steps from them, one by default |
+| enrich | Add to the master graph what a run learned: properties on nodes already there, nodes and relationships of the example's own, and a run marker |
 | Relate | Neo4j's embedded graph database. It runs inside the lab, speaks Cypher, holds the slice, and pulls from and pushes to Neo4j |
 | hybrid search | A vector search and a full-text search run together, their results merged into one ranked list |
 | rank fusion | The merge: each hit scores 1 / (60 + its rank) in each list, and the scores add up |

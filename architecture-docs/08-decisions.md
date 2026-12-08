@@ -377,6 +377,11 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
     contest's four points on Relate stay under "How it uses Relate", the AI-use disclosure under "How it was built",
     and the "read the docs first" rule in the last section. The test counts left the README because no record on 98
     holds them.
+88. **The docs lead with the loop.** The lab enriches a Neo4j graph from a subgraph, and since 8 December 2026 the
+    architecture pages say so first. The index groups the pages into the loop, which is the same for any graph (00, 01,
+    10, 06 and 07), and the two worked examples on it (fraud on 02 to 05, next best action on 09). Page 00 states the
+    loop in six steps and what a run adds to the master graph: properties on nodes already there, nodes and
+    relationships of the example's own, and a run marker. No page was renamed or renumbered, and no behaviour changed.
 
 ## Open
 

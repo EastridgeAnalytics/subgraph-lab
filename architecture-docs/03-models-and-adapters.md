@@ -1,7 +1,8 @@
 # 03 · Models and adapters
 
-This page is the fraud example's models. The lab turns the slice into the formats the open-source libraries expect,
-runs their own examples, and takes back one table. The lab's core also has model code of its own since decisions 81
+Models learn from the subgraph, and what they learn comes back as one table with a key column. This page is the fraud
+example's models. The lab turns the slice into the formats the open-source libraries expect, runs their own examples,
+and takes back one table. The lab's core also has model code of its own since decisions 81
 and 86: the Node2Vec loop the first pass runs, the map and a GNN encoder, on [10](10-maps-and-gnns.md).
 
 ```mermaid

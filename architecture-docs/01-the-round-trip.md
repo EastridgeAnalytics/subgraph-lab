@@ -1,7 +1,8 @@
 # 01 · The round trip
 
-A slice goes from Aura into Relate, gets enriched, and comes back as a keyed merge after a dry run. This page follows
-the fraud example; the next-action example takes the same trip through the write-back engine (below). Every Relate
+A subgraph goes from Aura into Relate, gets enriched, and comes back as a keyed merge after a dry run. The trip is the
+same for any graph. The labels and counts on this page are the fraud example's; the next-action example takes the same
+trip through the write-back engine (below). Every Relate
 behaviour on this page was run against Relate 1.0.1 in wave 0 ([review](reviews/wave-0-relate-1.0.1.md)) and
 again on 1.1.0 ([review](reviews/relate-1.1.0.md)) unless it says "to measure".
 

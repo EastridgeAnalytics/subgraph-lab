@@ -1,7 +1,7 @@
 # 05 · Summaries
 
-For the top communities, 20 by default, and the top alerts, 50 by default, a language model writes why they
-could be risky. It reads one checked evidence object and nothing else.
+The fraud example also writes back a reason in words. For the top communities, 20 by default, and the top alerts, 50
+by default, a language model writes why they could be risky. It reads one checked evidence object and nothing else.
 
 ```mermaid
 flowchart LR

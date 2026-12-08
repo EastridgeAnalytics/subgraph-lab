@@ -1,7 +1,7 @@
 # 04 · Risk scores
 
-Every account gets a score. Every community gets a score. Both are built from risk factors that anyone can add
-to a file.
+This page is what the fraud example adds to the graph. Every account gets a score. Every community gets a score. Both
+are built from risk factors that anyone can add to a file.
 
 ```mermaid
 flowchart TB

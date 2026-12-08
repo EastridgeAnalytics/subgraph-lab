@@ -1,28 +1,37 @@
 # Architecture docs
 
+subgraph-lab enriches a Neo4j graph from a subgraph. It pulls a piece of the graph into Relate, computes on the copy,
+shows a person what would change, and pushes back what was learned: new properties, new nodes and new relationships,
+each marked with the run that made them.
+
 Read these first, people and agents, before changing code. Each page says what is designed and what runs today.
 A code change that makes a page wrong changes the page in the same commit. A judge? Start at the
 [root README](../README.md) and [`demo/`](../demo/README.md), then come here for how it works.
 
-Read them in order. 00 is the picture: the lab's core and the two worked examples on it. 01 to 07 follow the data
-through one run of the fraud example, on by default. 08 is what was decided and what is open. 09 is the next-action
-example, on with `LAB_PACKS=fraud,next_action`. 10 is the core's maps and GNNs. 88 is the product requirements. 97 is
-the plan the build ran by. 98 is every number. 99 is the state of the build.
+Start with the loop, which is the same for any graph: 00, 01, 10, 06 and 07. Then the two worked examples that run on
+it: fraud on 02 to 05, on by default, and next best action on 09, on with `LAB_PACKS=fraud,next_action`. 08 is what
+was decided and what is open. 88 is the product requirements. 97 is the plan the build ran by. 98 is every number. 99
+is the state of the build.
 
-## How it works
+## The loop, for any graph
 
 | Page | What it answers |
 |---|---|
-| [00 Overview](00-overview.md) | What subgraph-lab is: the core, the two worked examples, what holds everywhere, the words we use |
-| [01 The round trip](01-the-round-trip.md) | How a subgraph gets from Aura into Relate, and how results get back |
-| [02 The slice](02-the-slice.md) | How search picks the part of the graph the models work on |
-| [03 Models and adapters](03-models-and-adapters.md) | How the slice reaches open-source models, and what comes back |
-| [04 Risk scores](04-risk-scores.md) | Factors, account scores, communities and community scores |
-| [05 Summaries](05-summaries.md) | How a community gets a written reason, and the checks on it |
+| [00 Overview](00-overview.md) | What subgraph-lab is: the loop that enriches a graph from a subgraph, the core, the two worked examples, what holds everywhere, the words we use |
+| [01 The round trip](01-the-round-trip.md) | How a subgraph gets from Aura into Relate, and how results get back: pull, stage, review, push, retract, and the write-back engine an example drives with a spec |
+| [10 Maps and GNNs](10-maps-and-gnns.md) | The lab's map (UMAP, HDBSCAN, the cluster tree, a spread 2-D picture) and GNN (graph tensors, the encoder, saved weights): what goes in, what comes out, how an example uses them |
 | [06 The app and the agent](06-the-app-and-the-agent.md) | The seven screens, and what an agent can read and do |
 | [07 What runs where](07-what-runs-where.md) | The containers, ports, settings and limits |
+
+## The worked examples
+
+| Page | What it answers |
+|---|---|
+| [02 The slice](02-the-slice.md) | Fraud: how search picks the part of the graph the models work on |
+| [03 Models and adapters](03-models-and-adapters.md) | Fraud: how the slice reaches open-source models, and what comes back |
+| [04 Risk scores](04-risk-scores.md) | Fraud: factors, account scores, communities and community scores |
+| [05 Summaries](05-summaries.md) | Fraud: how a community gets a written reason, and the checks on it |
 | [09 Next best action](09-next-best-action.md) | The second worked example, on with `LAB_PACKS=fraud,next_action`: a help agent's conversations mapped, learned from, replayed and written back |
-| [10 Maps and GNNs](10-maps-and-gnns.md) | The lab's map (UMAP, HDBSCAN, the cluster tree, a spread 2-D picture) and GNN (graph tensors, the encoder, saved weights): what goes in, what comes out, how an example uses them |
 
 The root README's three pictures are the SVG files in [`diagrams/`](diagrams/), each with a dark twin;
 `diagrams/draw.py` writes all six.
