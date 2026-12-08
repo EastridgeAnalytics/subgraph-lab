@@ -266,6 +266,18 @@ def err(line: str) -> RelateError:
     "Error: HTTP request to http://nope.invalid:7474/db/neo4j/query/v2 failed: io: No such host is known. (os error 11001)",
     "Error: HTTP request to https://x.databases.neo4j.io/db/neo4j/query/v2 failed: io: timed out",
     "Error: HTTP request to https://localhost:27474/db/neo4j/query/v2 failed: io: received corrupt message of type InvalidContentType",
+    # Relate 1.6.0, verbatim: nothing answered, a DNS failure, a TLS failure, and the same from a push's pre-read
+    "Error: NEO4J_URI reached no Query API origin (tried http://localhost:1/db/neo4j/query/v2 (io: No connection could "
+    "be made because the target machine actively refused it. (os error 10061)))",
+    "Error: Query API request to http://nope.invalid:7474/db/neo4j/query/v2 failed (io: No such host is known. (os error "
+    "11001)); not retried on another origin: the failure does not prove the request was undelivered, and a repeat POST "
+    "could duplicate a non-idempotent write",
+    "Error: Query API request to https://localhost:46484/db/neo4j/query/v2 failed (io: received corrupt message of type "
+    "InvalidContentType); not retried on another origin: the failure does not prove the request was undelivered, and a "
+    "repeat POST could duplicate a non-idempotent write",
+    "Error: push failed: pre-read of Alert failed: NEO4J_URI reached no Query API origin (tried "
+    "http://localhost:1/db/neo4j/query/v2 (io: No connection could be made because the target machine actively refused "
+    "it. (os error 10061)))",
     "Error: HTTP 503: Service Unavailable",
     "Error: HTTP 502: Bad Gateway",
     "Error: HTTP 404: Not Found",

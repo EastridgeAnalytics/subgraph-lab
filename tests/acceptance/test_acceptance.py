@@ -163,7 +163,8 @@ def test_a6_a_failed_batch_resumes_and_finishes(live_neo4j, data_dir):
     run = Run.create(Recipe(), data_dir=data_dir)
     run.stage(account_frame(["A0011", "A0012"]), kind="account")
     run.stage(alert_frame([("al-1", "A0011"), ("al-2", "A0012")]), kind="alert")
-    run.push_store().execute("MATCH (a:Alert {alert_key: 'al-2'}) SET a.broken = datetime()")  # Relate's known 400
+    # a UUID, which the test Neo4j cannot store: the batch fails (a zoned datetime did this up to Relate 1.4.0)
+    run.push_store().execute("MATCH (a:Alert {alert_key: 'al-2'}) SET a.broken = uuid('6f1c2a8e-1d2b-4c3d-9e8f-0a1b2c3d4e5f')")
     run.close()
     first = apply(run, confirm=True)
     assert first.pushed is False and any(not e.landed for e in first.entities)

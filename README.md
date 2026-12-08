@@ -82,7 +82,7 @@ Then open `http://localhost:8000/next-action` and press **Start a run**.
 | The skill and the MCP server | The agent reads the evidence | `lab/api/mcp_tools.py` |
 | `relate clone` | The demo store, as one file | `demo/store.rl` |
 
-Checked against [Relate 1.1.0](architecture-docs/reviews/relate-1.1.0.md), the version the lab pins.
+Checked against [Relate 1.6.0](architecture-docs/reviews/relate-1.6.0.md), the version the lab pins.
 
 ## Agents, and who can push
 

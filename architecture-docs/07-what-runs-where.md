@@ -91,7 +91,7 @@ the host can (some Docker Desktop networks and proxies), download the same file 
 The Dockerfile checks its SHA-256 either way, and `vendor/` is ignored by git:
 
 ```
-curl -L -o vendor/relate-linux-amd64 https://github.com/relatedb/relate/releases/download/v1.1.0/relate-linux-amd64
+curl -L -o vendor/relate-linux-amd64 https://github.com/relatedb/relate/releases/download/v1.6.0/relate-linux-amd64
 RELATE_SRC=vendor/relate-linux-amd64 docker compose --profile local up --build      # PowerShell: $env:RELATE_SRC=...
 ```
 
@@ -170,11 +170,13 @@ Every number here is the owner's to set; each is unmeasured until a run says ([0
 ## Limits we build around
 
 - Relate's `LOAD CSV` reads files of 8 MiB or less. The lab loads through the library instead.
-- One commit cannot exceed 64 MiB. A bigger one is refused whole with a `DataError`. Checked in wave 0.
+- One commit cannot exceed Relate's cap: 64 MiB on 1.0.1 and 1.1.0, 256 MB by default on 1.6.0. A bigger one is
+  refused whole with a `DataError`. Checked in wave 0 and on 1.6.0.
 - Relate uses about 502 bytes per node and 404 bytes per relationship on disk, and a served store runs at 1.2 to
   1.5 times that in memory. From the docs.
 - Relate's WebAssembly build has no Arrow or Parquet, so the in-browser timeline waits for 1.1.
 - `relate push` fails on zoned datetime properties (1.0.1 and 1.1.0), so the push store carries timestamps as strings.
+  1.6.0 pushes them; the push store keeps its strings (decision 89).
 - Aura Free's limits differ between Neo4j's own pages: 200,000 nodes and 400,000 relationships in the docs,
   50,000 and 175,000 on the product page. The small seed fits the smaller one, and so do both examples together
   (measured on [98](98-measured.md)).

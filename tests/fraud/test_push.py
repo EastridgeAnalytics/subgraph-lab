@@ -662,13 +662,15 @@ def test_live_a3_pushing_the_same_run_twice_changes_nothing(lab):
 def test_live_a6_a_failing_batch_resumes_and_finishes(lab):
     keys = master_keys()
     stage_all(lab, keys[:3])
-    # the known failure: a zoned datetime in the push store makes relate push fail with HTTP 400 (1.0.1 and 1.1.0)
+    # a batch the master graph refuses: Relate stores a UUID, and the test Neo4j cannot (its aligned store format). Up to
+    # 1.4.0 a zoned datetime did this with HTTP 400; 1.5.0 pushes datetimes (the next test)
     lab.push_store().execute(
-        "MATCH (a:Alert {alert_key: $k}) SET a.created_at = datetime('2026-11-12T00:00:00Z')", {"k": f"alert-{keys[0]}"})
+        "MATCH (a:Alert {alert_key: $k}) SET a.created_at = uuid('6f1c2a8e-1d2b-4c3d-9e8f-0a1b2c3d4e5f')",
+        {"k": f"alert-{keys[0]}"})
     result = apply(lab, confirm=True)
     assert not result.pushed and not result.resumed
     assert landed(result)["Account"] and not landed(result)["Alert"] and not landed(result)["LabRun"]
-    assert "HTTP 400" in result.message
+    assert "DataUnsupportedByStoreFormat" in result.message
     m = reloaded(lab)
     assert m.step("push").status is StepStatus.FAILED and m.fallbacks == []
     snap = lab_snapshot()
@@ -682,6 +684,22 @@ def test_live_a6_a_failing_batch_resumes_and_finishes(lab):
     assert len(snap["Alert"]) == 2 and len(snap["RiskCommunity"]) == 1 and len(snap["LabRun"]) == 1
     assert snap["ALERT_ON"] == 2 and snap["IN_RISK_COMMUNITY"] == 3
     assert reloaded(lab).step("push").status is StepStatus.DONE
+
+
+@pytest.mark.live
+def test_live_relate_now_pushes_a_zoned_datetime(lab):
+    """Relate 1.5.0 and later push a zoned datetime; 1.0.1 and 1.1.0 failed with HTTP 400. The lab still stages UTC
+    strings (decision 23): this holds Relate to what it now does, which A6 can no longer use as its failure."""
+    from lab.common.neo4j import master_rows
+
+    keys = master_keys()
+    stage_all(lab, keys[:3])
+    lab.push_store().execute(
+        "MATCH (a:Alert {alert_key: $k}) SET a.created_at = datetime('2026-11-12T00:00:00Z')", {"k": f"alert-{keys[0]}"})
+    result = apply(lab, confirm=True)
+    assert result.pushed and all(landed(result).values())
+    assert master_rows("MATCH (a:Alert {alert_key: $k}) RETURN valueType(a.created_at) AS t, toString(a.created_at) AS v",
+                       {"k": f"alert-{keys[0]}"}) == [{"t": "ZONED DATETIME NOT NULL", "v": "2026-11-12T00:00:00Z"}]
 
 
 @pytest.mark.live

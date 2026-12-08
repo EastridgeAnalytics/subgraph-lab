@@ -119,7 +119,7 @@ relate serve --database store.rl --mcp stdio --read-only
 
 ```
 serve: opened the store read-only — no writer lease and never creates the store; every write fails
-hint: agents can report Relate friction to its developers — draft it, ask the person, then run 'relate agent-feedback'
+hint: agent feedback is not enabled — ask the person to run 'relate feedback enable' before drafting a report
 serve: MCP (stdio) serving on stdin/stdout (auth: none)
 ```
 

@@ -8,7 +8,9 @@ failure on the manifest and raises; the worker logs it and carries on with the n
 
 A run has one writer. Anything else that writes to a run's stores or its manifest while the worker holds it (a push,
 a disposition, a search estimate, an MCP tool) goes through `exclusive(run_id)`, which refuses with `RunBusy` instead
-of letting two writers meet. Reads open their own read-only snapshot and need no claim.
+of letting two writers meet. Reads open their own read-only snapshot and need no claim. A claim that arrives while the
+worker is closing a run whose steps are over waits for the close (up to `CLOSE_WAIT`), because the manifest already
+says the step is done.
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ from lab.contracts.manifest import StepStatus
 log = get_logger("api.worker")
 
 STOP_WAIT = 20.0  # seconds `stop` waits for a step that is still running; the thread is a daemon either way
+CLOSE_WAIT = 30.0  # seconds a request waits for the worker to close a run whose steps are over
 
 
 class RunBusy(RunNotReady):
@@ -42,6 +45,7 @@ class Worker:
         self._queue: deque[str] = deque()
         self._until: dict[str, str | None] = {}  # decision 38: the step a queued run stops after, or None for all
         self._current: str | None = None
+        self._closing = False
         self._held: set[str] = set()
         self._stopping = False
         self._thread: threading.Thread | None = None
@@ -87,6 +91,8 @@ class Worker:
             finally:
                 with self._cv:
                     self._current = None
+                    self._closing = False
+                    self._cv.notify_all()
                 if self._on_idle is not None:
                     try:
                         self._on_idle()
@@ -109,6 +115,8 @@ class Worker:
         except Exception as e:  # noqa: BLE001 (the pipeline has put the failure on the manifest; the worker goes on)
             log.warning("run %s stopped: %s: %s", run_id, type(e).__name__, str(e)[:300])
         finally:
+            with self._cv:
+                self._closing = True
             run.close()  # the lab's writers off the stores; Relate's live server reads on
 
     # ---- queueing -------------------------------------------------------------------------------------------
@@ -127,8 +135,12 @@ class Worker:
 
     @contextmanager
     def exclusive(self, run_id: str) -> Iterator[None]:
-        """Claim a run for work done inline in a request. `RunBusy` when it is queued, running, or already claimed."""
+        """Claim a run for work done inline in a request. `RunBusy` when it is queued, running, or already claimed. A
+        claim that arrives while the worker is closing a run whose steps are over waits for the close (up to
+        `CLOSE_WAIT`), because the manifest already says the step is done."""
         with self._cv:
+            if run_id == self._current and self._closing:
+                self._cv.wait_for(lambda: self._current != run_id, CLOSE_WAIT)
             if run_id == self._current:
                 raise RunBusy(f"run {run_id} is running; wait for it to reach its review, or resume it later")
             if run_id in self._queue:

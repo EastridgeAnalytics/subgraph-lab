@@ -56,7 +56,7 @@ class FakeRelate:
     It reads the real push store (the lab has closed its writer by then, as it must for the real binary) and prints a
     report with one entity per node label and relationship type, `batches` as the planned count, and a `(dangling)` entity
     for relationships a `--labels` push leaves out. `fail_at` names the entity whose first batch fails with HTTP 400, as
-    a zoned datetime does: entities before it land, it and the rest do not. `unreachable` makes every real push fail
+    a zoned datetime did before Relate 1.5.0: entities before it land, it and the rest do not. `unreachable` makes every real push fail
     before it sends anything, as a refused connection does.
     """
 

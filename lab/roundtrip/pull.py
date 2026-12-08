@@ -99,7 +99,9 @@ def unreachable_reason(err: RelateError) -> str | None:
     """
     line = err.result.error_line().removeprefix("Error:").strip()
     line = re.sub(r"(://)[^/@\s]*@", r"\1", line)  # a URL with credentials in it must not reach the manifest
-    if re.search(r"HTTP request to \S+ failed", line):
+    # 1.0.1 and 1.1.0: "HTTP request to URL failed: io: ...". 1.6.0: "NEO4J_URI reached no Query API origin (tried URL
+    # (io: ...))" when nothing answered, "Query API request to URL failed (io: ...)" for a DNS or TLS failure
+    if re.search(r"(?:HTTP|Query API) request to \S+ failed|reached no Query API origin", line):
         return f"Query API unreachable: {line[:300]}"
     m = re.match(r"HTTP (\d{3})\b", line)
     if m:

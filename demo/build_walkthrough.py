@@ -180,7 +180,8 @@ INSPECT_INTRO = (
     "once, to turn that off."
 )
 
-# (what it shows, the command, the output as captured against store.rl on 16 November 2026, again on Relate 1.1.0 on 18 November)
+# (what it shows, the command, the output as captured against store.rl on 16 November 2026, again on Relate 1.1.0 on 18 November
+# and on Relate 1.6.0 on 8 December, where only the serve's hint line changed)
 INSPECT: list[tuple[str, str, str]] = [
     ("The store, without opening it.",
      "relate info -d store.rl",
@@ -224,7 +225,7 @@ INSPECT: list[tuple[str, str, str]] = [
     ("Let an agent read it. Relate's own MCP server on the file, read-only, for Claude Desktop or Claude Code.",
      "relate serve --database store.rl --mcp stdio --read-only",
      "serve: opened the store read-only — no writer lease and never creates the store; every write fails\n"
-     "hint: agents can report Relate friction to its developers — draft it, ask the person, then run 'relate agent-feedback'\n"
+     "hint: agent feedback is not enabled — ask the person to run 'relate feedback enable' before drafting a report\n"
      "serve: MCP (stdio) serving on stdin/stdout (auth: none)"),
 ]
 

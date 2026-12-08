@@ -4,7 +4,8 @@ A subgraph goes from Aura into Relate, gets enriched, and comes back as a keyed 
 same for any graph. The labels and counts on this page are the fraud example's; the next-action example takes the same
 trip through the write-back engine (below). Every Relate
 behaviour on this page was run against Relate 1.0.1 in wave 0 ([review](reviews/wave-0-relate-1.0.1.md)) and
-again on 1.1.0 ([review](reviews/relate-1.1.0.md)) unless it says "to measure".
+again on 1.1.0 ([review](reviews/relate-1.1.0.md)) and on 1.6.0 ([review](reviews/relate-1.6.0.md)) unless it says
+"to measure".
 
 ```mermaid
 sequenceDiagram
@@ -56,9 +57,11 @@ Results come back from a model or a rule as one table with a key column. The lab
 - **The pulled store is never pushed.** It would re-send every pulled property, and payments between the same two
   accounts would merge into one.
 - **Timestamps in the push store are UTC ISO-8601 strings.** `relate push` fails on zoned datetimes, on 1.0.1 and on 1.1.0.
-- One commit cannot exceed 64 MiB. The loader starts at 20,000 rows, raises until refused, and backs off by half.
+  1.6.0 pushes them (Relate fixed it in 1.5.0), and the rule stands (decision 89).
+- One commit cannot exceed Relate's cap: 64 MiB on 1.0.1 and 1.1.0, 256 MB by default on 1.6.0. The loader starts
+  at 20,000 rows, raises until refused, and backs off by half.
 - Alert keys are `sha1(run_id | account_id | window)`. Community keys are `sha1(run_id | lowest member key)`.
-- The library is `relate-db` on PyPI, pinned at 1.1.0 with the CLI (decision 49).
+- The library is `relate-db` on PyPI, pinned at 1.6.0 with the CLI (decisions 49 and 89).
 
 ## Review
 
@@ -114,7 +117,9 @@ holds the working copy so that stays true.
 ## Known gaps
 
 Pull and push were run against a local Neo4j 2026.08.1 in wave 0, and against one Aura Free instance on 7 December
-2026: the fraud walk's pull, push and retract, and A7 ([98](98-measured.md)). Not yet at 1M relationships from Aura.
+2026: the fraud walk's pull, push and retract, and A7 ([98](98-measured.md)). The fraud walk ran there again on
+Relate 1.6.0 on 8 December, with the same push and a clean retract ([review](reviews/relate-1.6.0.md)). Not yet
+at 1M relationships from Aura.
 
 ## Where it lives
 

@@ -6,12 +6,13 @@ RUN npm ci --no-audit --no-fund
 COPY app/ ./
 RUN npm run build
 
-# Debian 13: the relate-linux-amd64 binary (1.0.1 and 1.1.0) needs glibc 2.39 or newer, and bookworm has 2.36.
+# Debian 13. The relate-linux-amd64 binary of 1.0.1 and 1.1.0 needed glibc 2.39, and bookworm has 2.36. The 1.6.0
+# binary asks for glibc 2.35 at most and runs on bookworm (checked on 8 December 2026); the base stays Debian 13.
 FROM python:3.12-slim-trixie AS lab
 ENV DO_NOT_TRACK=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 COPY --from=ghcr.io/astral-sh/uv:0.11.2 /uv /usr/local/bin/uv
-ARG RELATE_VERSION=1.1.0
-ARG RELATE_SHA256=7c90a2ecbd3c67e6009006332b1dc839a2c70ab00185b604a6b02db45f6600c9
+ARG RELATE_VERSION=1.6.0
+ARG RELATE_SHA256=b4c5e0884d93d4ecc4af15e4e618dc3750814c7861f021aa60dcf13b7ff90c93
 # The release asset by default. Where the build cannot reach GitHub, download the same file on the host into vendor/
 # and build with RELATE_SRC=vendor/relate-linux-amd64 (page 07). The checksum below is checked either way.
 ARG RELATE_SRC=https://github.com/relatedb/relate/releases/download/v${RELATE_VERSION}/relate-linux-amd64

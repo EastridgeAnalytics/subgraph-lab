@@ -132,8 +132,8 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
     `.nojekyll` at the root makes Pages serve every file as written.
 49. **The Relate pin follows Relate's release at submission.** The CLI, `relate-db` and the image's binary moved
     together to 1.1.0 on 18 November 2026, after the wave-0 rows and the tests ran on it
-    ([review](reviews/relate-1.1.0.md)). `tools/install_relate.py` holds the version, and a test keeps the three in
-    step. 98 names the version each number was measured on.
+    ([review](reviews/relate-1.1.0.md)), and to 1.6.0 on 8 December 2026 (decision 89). `tools/install_relate.py`
+    holds the version, and a test keeps the three in step. 98 names the version each number was measured on.
 50. **The confirm is the JSON boolean `true` at every door.** The REST body, the `apply_push` tool and `run.push`
     refuse a string, a number or null. Before, `"yes"` and `1` were read as true. The MCP SDK checks a call against a
     model it builds from the tool's signature, so the signature carries each field's constraints: `StrictBool` on
@@ -382,6 +382,21 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
     10, 06 and 07), and the two worked examples on it (fraud on 02 to 05, next best action on 09). Page 00 states the
     loop in six steps and what a run adds to the master graph: properties on nodes already there, nodes and
     relationships of the example's own, and a run marker. No page was renamed or renumbered, and no behaviour changed.
+89. **The Relate pin moved to 1.6.0 on 8 December 2026**, under decision 49: Relate 1.6.0 came out that day. The CLI,
+    `relate-db` and the image's binary moved together ([review](reviews/relate-1.6.0.md)). Three things had to change.
+    The loader knows Relate's refusal of a big commit by its wording, because the cap is 256 MB by default from 1.3.0
+    and the text no longer says 64. The Bolt fallback knows 1.6.0's words for a Query API it cannot reach ("reached
+    no Query API origin", "Query API request to ... failed"). And `relate push` carries zoned datetimes from 1.5.0,
+    so the live tests make a batch fail with a UUID, which the test Neo4j cannot store. Decision 23 stands: the push
+    store carries UTC strings. The demo's quoted `relate serve` hint line is 1.6.0's. Opening `demo/store.rl` for
+    writing on 1.6.0 migrates it, so the page's commands stay read-only. The library now releases Python's GIL while
+    a store closes, which opened a race in the worker; decision 90 closes it.
+90. **A claim waits while the worker closes a finished run.** A request that arrives while the worker is closing a
+    run whose steps are over waits for the close, up to 30 seconds (`CLOSE_WAIT` in `lab/api/worker.py`), instead
+    of being refused with `RunBusy`. From Relate 1.5.0 the Python package lets other threads run during `close()`,
+    so an agent that called `preview_push` as soon as `run_status` said the score was done was refused. On 1.1.0
+    the package held the GIL, so the request waited for the close without the lab knowing. A run that is mid-step
+    is still refused at once.
 
 ## Open
 

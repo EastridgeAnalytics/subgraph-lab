@@ -311,6 +311,61 @@ def test_the_worker_stops_cleanly_and_leaves_queued_runs_pending(data_dir, monke
     assert RunManifest.load(Run(b, data_dir).paths.manifest).status is StepStatus.PENDING
 
 
+def test_a_claim_waits_while_the_worker_closes_a_run_whose_steps_are_over(data_dir, monkeypatch):
+    """Decision 90. From Relate 1.5.0 other threads run while a store closes, so a request can come after the manifest
+    says the step is done and before the worker has closed the run. It waits for the close; mid-step it is refused."""
+    started, step_done, closing, close_release = (threading.Event() for _ in range(4))
+
+    def resume(run):
+        started.set()
+        step_done.wait(10)
+        return run
+
+    real_close = Run.close
+
+    def close(self):
+        if threading.current_thread().name == "lab-worker":  # only the worker's close is held
+            closing.set()
+            close_release.wait(10)
+        return real_close(self)
+
+    monkeypatch.setattr("lab.packs.fraud.pipeline.resume", resume)
+    monkeypatch.setattr(Run, "close", close)
+    worker = Worker()
+    worker.start()
+    run_id = Run.create(Recipe(), data_dir=data_dir).id
+    claimed, failed = threading.Event(), []
+
+    def claim():
+        try:
+            with worker.exclusive(run_id):
+                claimed.set()
+        except Exception as e:  # noqa: BLE001
+            failed.append(e)
+
+    try:
+        worker.submit(run_id)
+        assert started.wait(10)
+        with pytest.raises(RunBusy, match="is running"):  # mid-step: refused at once
+            with worker.exclusive(run_id):
+                pass
+        step_done.set()
+        assert closing.wait(10)  # the steps are over; the worker is inside close
+        claimer = threading.Thread(target=claim)
+        claimer.start()
+        claimer.join(0.5)
+        assert not failed, failed  # not refused
+        assert claimer.is_alive() and not claimed.is_set()  # waiting for the close
+        close_release.set()
+        claimer.join(10)
+        assert not failed, failed
+        assert claimed.is_set()
+    finally:
+        step_done.set()
+        close_release.set()
+        worker.stop()
+
+
 def test_a_run_in_use_refuses_a_second_claim(data_dir):
     worker = Worker()
     with worker.exclusive("run-a"):
