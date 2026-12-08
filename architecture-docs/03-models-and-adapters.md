@@ -72,6 +72,15 @@ Licences read on PyPI on 12 November 2026 unless marked.
 
 NetworkX does the community work. igraph and leidenalg are GPL and stay out of the image.
 
+The README's counts are of PyTorch Geometric 2.8.1 as the lab installs it, counted on 8 December 2026 from the
+package's own lists.
+
+| Count | How it is counted |
+|---|---|
+| 33 models | The 44 classes in `torch_geometric.nn.models`, less 11 that are building blocks or carry no network of their own: `MLP`, `JumpingKnowledge`, `HeteroJumpingKnowledge`, `MetaLayer`, `DeepGCNLayer`, `InnerProductDecoder`, `GroupAddRev`, `MaskLabel`, `GPSENodeEncoder`, `LabelPropagation`, `CorrectAndSmooth` |
+| 65 layers | The 67 names in `torch_geometric.nn.conv`, less the `MessagePassing` base class and the `HeteroConv` wrapper. Convolution layers only: pooling, normalisation and aggregation are not counted |
+| 3 the lab runs | TGN and Node2Vec in the fraud example, and a heterogeneous GraphSAGE in the core encoder ([10](10-maps-and-gnns.md)), which the next-best-action example trains |
+
 ## What NOT to expect
 
 - No training loop of our own in these examples. Node2Vec's is PyG's example's loop, kept in the core

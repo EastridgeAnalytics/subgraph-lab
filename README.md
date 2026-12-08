@@ -33,6 +33,9 @@ reviewed push took about three. [Ports, settings and running against Aura](archi
 3. **Review.** A dry run lists every change before anything is written.
 4. **Push.** A person confirms, and the results go back to Neo4j.
 
+Today the lab runs three PyTorch Geometric models on your Neo4j subgraph, to include a temporal graph network. PyG's
+current release has [33 models and 65 layers](architecture-docs/03-models-and-adapters.md#the-libraries).
+
 The models work on connected context: each node comes with its relationships, as one subgraph. Every write carries
 the run's id, so a run can be taken back out.
 
