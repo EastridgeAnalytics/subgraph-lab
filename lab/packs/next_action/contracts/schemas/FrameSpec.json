@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "Column": {
+      "properties": {
+        "dtype": {
+          "enum": [
+            "str",
+            "i64",
+            "f64",
+            "bool",
+            "list[str]"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "default": false,
+          "title": "Nullable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "dtype"
+      ],
+      "title": "Column",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "columns": {
+      "items": {
+        "$ref": "#/$defs/Column"
+      },
+      "title": "Columns",
+      "type": "array"
+    },
+    "graph_safe": {
+      "default": true,
+      "title": "Graph Safe",
+      "type": "boolean"
+    },
+    "key": {
+      "title": "Key",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "key",
+    "columns"
+  ],
+  "title": "FrameSpec",
+  "type": "object"
+}

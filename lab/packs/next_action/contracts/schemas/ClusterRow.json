@@ -1,0 +1,58 @@
+{
+  "properties": {
+    "cluster_key": {
+      "title": "Cluster Key",
+      "type": "string"
+    },
+    "defeat_rate": {
+      "title": "Defeat Rate",
+      "type": "number"
+    },
+    "label": {
+      "title": "Label",
+      "type": "integer"
+    },
+    "mean_quality": {
+      "title": "Mean Quality",
+      "type": "number"
+    },
+    "size": {
+      "title": "Size",
+      "type": "integer"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "top_detected": {
+      "title": "Top Detected",
+      "type": "string"
+    },
+    "top_issue": {
+      "title": "Top Issue",
+      "type": "string"
+    },
+    "x": {
+      "title": "X",
+      "type": "number"
+    },
+    "y": {
+      "title": "Y",
+      "type": "number"
+    }
+  },
+  "required": [
+    "cluster_key",
+    "label",
+    "size",
+    "defeat_rate",
+    "mean_quality",
+    "top_issue",
+    "top_detected",
+    "x",
+    "y",
+    "summary"
+  ],
+  "title": "ClusterRow",
+  "type": "object"
+}

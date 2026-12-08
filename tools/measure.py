@@ -7,7 +7,7 @@ names.
 
     uv run python tools/measure.py run RUN_ID [--truth DIR] [--label L]
         Step times and counts of a finished run, and its alerts, rings and look-alikes against the generator's ground
-        truth (by default `python -m generator --size small --seed 42`, the bundled seed).
+        truth (by default `python -m lab.packs.fraud.generator --size small --seed 42`, the bundled seed).
     uv run python tools/measure.py pull --label L [--since ISO] [--route relate|bolt]
         One schema pull from the master graph in the settings into a fresh run, timed, with its peak memory and the
         store's size on disk. relate is `relate pull`; bolt is the lab's fallback, run on purpose.
@@ -149,7 +149,7 @@ def truth_dir(given: str | None) -> Path:
         return Path(given)
     path = REPO / ".tmp" / "truth-small-42"
     if not (path / "ground_truth.parquet").exists():
-        subprocess.run([sys.executable, "-m", "generator", "--size", "small", "--seed", "42", "--out", str(path)],
+        subprocess.run([sys.executable, "-m", "lab.packs.fraud.generator", "--size", "small", "--seed", "42", "--out", str(path)],
                        cwd=REPO, check=True)
     return path
 
@@ -157,9 +157,9 @@ def truth_dir(given: str | None) -> Path:
 def measure_run(run_id: str, truth: str | None, label: str | None) -> Path:
     from lab.common.store import run_paths
     from lab.contracts.manifest import RunManifest
-    from lab.runs import Run
-    from lab.scoring.communities import COMMUNITIES_FILE, ring_recall
-    from lab.scoring.policy import load_policy
+    from lab.packs.fraud.run import Run
+    from lab.packs.fraud.scoring.communities import COMMUNITIES_FILE, ring_recall
+    from lab.packs.fraud.scoring.policy import load_policy
 
     paths = run_paths(run_id)
     manifest = RunManifest.load(paths.manifest)
@@ -248,19 +248,21 @@ def measure_run(run_id: str, truth: str | None, label: str | None) -> Path:
 # ---- pull ----------------------------------------------------------------------------------------------------------
 def measure_pull(label: str, since: str | None, route: str) -> Path:
     from lab.common.store import estimate_memory
-    from lab.contracts.recipe import PullSpec, Recipe
-    from lab.roundtrip import pull as P
-    from lab.runs import Run
+    from lab.packs.fraud.contracts.recipe import PullSpec, Recipe
+    from lab.packs.fraud.roundtrip.pull import bolt_pull
+    from lab.packs.fraud.roundtrip.queries import pull_statements
+    from lab.packs.fraud.run import Run
+    from lab.roundtrip.pull import relate_pull
     from lab.settings import get_settings
 
     settings = get_settings()
     run = Run.create(Recipe(pull=PullSpec(since=since)))
-    stmts = P.pull_statements(run.recipe.graph, run.recipe.pull)
+    stmts = pull_statements(run.recipe.graph, run.recipe.pull)
     run.close()
     with PeakMemory() as mem:
         started = time.perf_counter()
         # The two routes on purpose: `pull()` takes Relate and falls back to Bolt only when the Query API is unreachable.
-        counts = P._relate_pull(run, stmts, settings) if route == "relate" else P._bolt_pull(run, stmts, settings)
+        counts = relate_pull(run, stmts, settings) if route == "relate" else bolt_pull(run, stmts, settings)
         elapsed = time.perf_counter() - started
     run.close()
     store = dir_bytes(run.paths.store)
@@ -279,8 +281,8 @@ def measure_pull(label: str, since: str | None, route: str) -> Path:
 def measure_first_pass(run_id: str, label: str | None) -> Path:
     """The first pass (Node2Vec from PyG's example, then the account summaries) on a pulled run, with the lab's peak
     memory: PyG training's memory, with the graph it trains on."""
-    from lab.runs import Run
-    from lab.slice.first_pass import first_pass
+    from lab.packs.fraud.run import Run
+    from lab.packs.fraud.slice.first_pass import first_pass
 
     run = Run(run_id)
     with PeakMemory() as mem:

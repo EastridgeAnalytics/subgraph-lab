@@ -1,0 +1,30 @@
+{
+  "properties": {
+    "dtype": {
+      "enum": [
+        "str",
+        "i64",
+        "f64",
+        "bool",
+        "list[str]"
+      ],
+      "title": "Dtype",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "nullable": {
+      "default": false,
+      "title": "Nullable",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "dtype"
+  ],
+  "title": "Column",
+  "type": "object"
+}

@@ -91,7 +91,7 @@
 <ul>
 <li><strong>Relate is a graph database that runs inside a program, with the whole graph in one file.</strong> Neo4j released it as open source in November 2026. It copies a piece of a large Neo4j graph out, and puts results back.</li>
 <li><strong>subgraph-lab is built on that trip.</strong> Pull a slice out, learn from it with open-source models, review what would change, push it back. Nothing touches the live graph until a person confirms.</li>
-<li><strong>What you're looking at is one use case on top: fraud detection and prevention.</strong> Rings of accounts that share a device or an address and pass money round. It is the use case we know best.</li>
+<li><strong>What you're looking at is one use case on top: fraud detection and prevention.</strong> Rings of accounts that share a device or an address and pass money round. It is the use case we know best. A second use case, next action, runs on the same core: a help desk's conversations, mapped, and a model that suggests the next step.</li>
 <li><strong>An AI agent can do the legwork.</strong> It reads the file through Relate and can change nothing in Neo4j without the same review a person needs.</li>
 <li><strong>It is open source, and it is our entry in Neo4j's Relate hackathon.</strong> Anyone with a Neo4j graph can run it.</li>
 </ul>
@@ -145,7 +145,7 @@
 </tbody>
 </table>
 <h2>What you're looking at: fraud detection on top of Relate</h2>
-<p>Nothing above is about fraud. The loop works on any graph. We picked fraud for the first use case because it is the one we know best, and because a fraud ring is the clearest case of a problem you can only see in the links. The rest of this page is that use case.</p>
+<p>Nothing above is about fraud. The loop works on any graph. We picked fraud for the first use case because it is the one we know best, and because a fraud ring is the clearest case of a problem you can only see in the links. The rest of this page is that use case. The second one, next action, is in the repo beside it.</p>
 <h3>Fraud hides in the connections</h3>
 <p>Most fraud checks look at one account at a time. Is it new? Did it move a lot of money? A ring is built to pass those checks. Each account in it stays small and ordinary.</p>
 <p>What gives a ring away is what its accounts share: a device, an address, an email, and money that goes round between them. A graph keeps those links with the accounts, so they can be seen.</p>
@@ -186,9 +186,9 @@
 <li><strong>The Relate hackathon.</strong> Neo4j's Relate hackathon runs from 11 November to 11 December 2026. This is our entry.</li>
 </ul>
 <h2>Where it goes next</h2>
-<p>Nothing in the loop is specific to fraud except the factor file and the demo data. The factor file is the list of warning signs and how much each one counts. The next step is a pack per use case: financial crime, churn, supply chain and identity. Same pull, same review, same push.</p>
+<p>Nothing in the loop is specific to fraud except the factor file and the demo data, and both sit in the fraud example's own folder. The factor file is the list of warning signs and how much each one counts. The next step is a pack per use case: financial crime, churn, supply chain and identity. Same pull, same review, same push.</p>
 <div class="figwrap" id="wrap-next"><p class="figcap">Figure 4 · One loop, more industries</p><div class="controls" id="ctl-next"></div><div class="stage"><figure><svg id="fig-next" role="img"></svg></figure><aside id="card-next" aria-live="polite"></aside></div></div>
-<p>That is the plan, on the 2.0 row of <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/architecture-docs/99-build-status.md">the build plan</a>. Today the lab ships the fraud pack.</p>
+<p>That is the plan, on the 2.0 row of <a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/architecture-docs/99-build-status.md">the build plan</a>. Today the lab ships two use cases. One is the fraud pack. The other is next action: made-up help-desk conversations, drawn as a map where the ones that went badly cluster together, and a graph model that suggests the next step. On that made-up data a simple lookup table suggests as well as the graph model does, and we say so.</p>
 <h2>See it for yourself</h2>
 <ul>
 <li><strong><a href="https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/demo/README.md">The walkthrough</a>.</strong> Ring R0006 followed through every screen, with the screenshots from one real run.</li>
@@ -224,7 +224,7 @@
 </tr>
 <tr>
 <td>The demo bank, the answer key, 210 of 211 alerts</td>
-<td><code>README.md</code>, "What you will see"</td>
+<td><code>README.md</code>, "The examples"; <code>demo/README.md</code>, "How the whole slice did"</td>
 </tr>
 <tr>
 <td>The loop, step by step</td>
@@ -240,11 +240,15 @@
 </tr>
 <tr>
 <td>Read only, nine tools, one confirm, the agent asks and a person confirms</td>
-<td><code>lab/api/mcp_tools.py</code>, <code>lab/api/ops.py</code>, <code>lab/roundtrip/push.py</code></td>
+<td><code>lab/packs/fraud/api/mcp_tools.py</code>, <code>lab/api/ops.py</code>, <code>lab/packs/fraud/roundtrip/push.py</code></td>
 </tr>
 <tr>
 <td>The four packs</td>
 <td><code>architecture-docs/99-build-status.md</code>, the 2.0 row</td>
+</tr>
+<tr>
+<td>The second use case, and the lookup table that does as well</td>
+<td><code>architecture-docs/09-next-best-action.md</code></td>
 </tr>
 <tr>
 <td>The figures</td>
@@ -606,16 +610,16 @@ Figure({ svg:'fig-ring', card:'card-ring', ctl:'ctl-ring', w:1200, h:540, s:16, 
     { id:'senders', draw:'people', out:true, dashed:true, sx:170, sy:300, lab:['PEOPLE OUTSIDE', 'SEND MONEY IN'], pos:'below',
       name:'People outside the ring', where:'other accounts in the demo bank',
       d:['Money comes into the ring from accounts outside it.', 'A payment in is the most ordinary thing an account does. Nothing here looks wrong yet.'],
-      files:'generator/' },
+      files:'lab/packs/fraud/generator/' },
     ...RING.map(ringAccount),
     { id:'device', draw:'terminal', sx:630, sy:150, lab:['ONE DEVICE', 'D0000896'], pos:'right',
       name:'One device', where:'D0000896, seen on all five accounts',
       d:['All five accounts were used from the same device.', 'Five or more accounts on one device is a warning sign. A shared family computer is the innocent explanation to rule out first.'],
-      files:'factors/shared_device.cypher' },
+      files:'lab/packs/fraud/factors/shared_device.cypher' },
     { id:'house', draw:'house', sx:630, sy:470, lab:['ONE ADDRESS', 'AD0000896'], pos:'right',
       name:'One address', where:'AD0000896, given by all five accounts',
       d:['All five accounts give the same address.', 'A household shares an address too. The lab’s summary names that explanation, so the reviewer checks it first.'],
-      files:'factors/new_accounts_shared_identifier.cypher' },
+      files:'lab/packs/fraud/factors/new_accounts_shared_identifier.cypher' },
   ],
   conns:[
     { a:'senders', b:'a0', f:'r', t:'l', label:'MONEY IN', tk:.85, route:['alone', 'money'] },
@@ -656,23 +660,23 @@ Figure({ svg:'fig-loop', card:'card-loop', ctl:'ctl-loop', w:1200, h:560, s:15, 
     { id:'find', draw:'filter', sx:430, sy:340, lab:['FIND', 'SEARCH, THEN THE LINKS'], pos:'below',
       name:'Find the part that matters', where:'search by meaning and by words, then follow the links',
       d:['Ask in plain words, like “new accounts sharing one device and address”. The lab finds the accounts that match, then the accounts linked to them.', 'The slice is sized before anything runs, so nobody pulls more than they meant to.'],
-      files:'lab/slice/search.py, lab/slice/estimate.py' },
+      files:'lab/packs/fraud/slice/search.py, lab/packs/fraud/slice/estimate.py' },
     { id:'learn', draw:'machine', sx:570, sy:340, lab:['LEARN', 'OPEN-SOURCE MODELS'], pos:'below',
       name:'Open-source models', where:'graph models the open-source world already maintains',
       d:['Models learn what normal looks like from the links and from the timing of payments.', 'They can be swapped. The lab hands each one the slice in the shape it expects.'],
-      files:'lab/adapters/, examples/' },
+      files:'lab/packs/fraud/adapters/, examples/' },
     { id:'explain', draw:'stack', hot:true, sx:720, sy:340, lab:['SCORE AND EXPLAIN', 'A NUMBER AND A REASON'], pos:'below',
       name:'A score and a reason', where:'for every account and every group of accounts',
       d:['Every account gets a risk score, and so does every group, with the arithmetic shown.', 'A short summary says why. It is written only from the evidence and names the innocent explanation to rule out first.'],
-      files:'lab/scoring/, lab/summaries/' },
+      files:'lab/packs/fraud/scoring/, lab/packs/fraud/summaries/' },
     { id:'review', draw:'desk', sx:880, sy:345, lab:['A PERSON REVIEWS', 'DRY RUN, THEN ONE CONFIRM'], pos:'below',
       name:'A person reviews', where:'the Review screen',
       d:['Before anything goes back, the reviewer sees what would change: Relate’s dry run, and the lab’s own count of what is new.', 'Then one confirm. Every write carries the run’s id, and a run can be taken back.'],
-      files:'lab/roundtrip/push.py, lab/roundtrip/delta.py, lab/roundtrip/retract.py' },
+      files:'lab/packs/fraud/roundtrip/push.py, lab/packs/fraud/roundtrip/delta.py, lab/packs/fraud/roundtrip/retract.py' },
     { id:'agent', draw:'cage', sx:575, sy:150, lab:['AN AI AGENT', 'TWO MCP SERVERS, NO OTHER TOOLS'], pos:'right',
       name:'An AI agent', where:'Claude Code, in the recorded session',
       d:['An agent can do the reviewer’s legwork through the lab’s tools. It reads the store through Relate, read only.', 'It can ask for the push, but not confirm it. A person reads the same dry run and confirms.'],
-      files:'demo/agent.md, lab/api/mcp_tools.py' },
+      files:'demo/agent.md, lab/packs/fraud/api/mcp_tools.py' },
   ],
   conns:[
     { a:'neo4j', b:'store', f:'r', t:'l', label:'PULL', route:['trip'] },
@@ -710,7 +714,7 @@ Figure({ svg:'fig-next', card:'card-next', ctl:'ctl-next', w:1200, h:500, s:17, 
     { id:'fraud', draw:'sheet', hot:true, sx:200, sy:160, lab:['FRAUD', 'SHIPS TODAY'], pos:'above',
       name:'Fraud', where:'the pack that ships today',
       d:['Rings of accounts that share devices, addresses and emails, and pass money between them.', 'The pack is the factor file (the warning signs and how much each counts), the demo data and a recipe.'],
-      files:'factors/factors.yaml, generator/, examples/' },
+      files:'lab/packs/fraud/factors/factors.yaml, lab/packs/fraud/generator/, examples/' },
     PACK('fincrime', 390, 'Financial crime', 'Crime that moves money through accounts, beyond the rings the fraud pack finds.'),
     PACK('churn', 580, 'Churn', 'Customers who are about to leave.'),
     PACK('supply', 770, 'Supply chain', 'Suppliers, parts and shipments, and how they depend on each other.'),

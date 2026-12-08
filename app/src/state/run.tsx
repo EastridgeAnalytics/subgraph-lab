@@ -8,7 +8,7 @@ import type { Recipe } from "../api/types";
 
 export const STORAGE_KEY = "subgraph-lab.run";
 
-// The default recipe (lab/contracts/recipe.py): no search, every model, summaries on, write-back left to the lab.
+// The default recipe (lab/packs/fraud/contracts/recipe.py): no search, every model, summaries on, write-back left to the lab.
 export function defaultRecipe(): Recipe {
   return {
     name: "default",

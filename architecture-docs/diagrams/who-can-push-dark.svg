@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 326" width="720" height="326" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Who can push</title>
+<desc>An agent runs the loop and asks for the push. The dry run lists every change first. A person reads it and confirms. Only after that is anything written to Neo4j: by default there is no push without a confirm.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 Z" fill="#9DA7B3"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="719" height="325" rx="12" fill="#0D1117" stroke="#30363D"/>
+<text x="108" y="52" font-size="24" font-weight="700" fill="#E6EDF3" text-anchor="middle">Agent</text>
+<text x="108" y="80" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">runs the loop,</text>
+<text x="108" y="104" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">asks to push</text>
+<text x="276" y="52" font-size="24" font-weight="700" fill="#E6EDF3" text-anchor="middle">Dry run</text>
+<text x="276" y="80" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">every change,</text>
+<text x="276" y="104" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">listed first</text>
+<text x="444" y="52" font-size="24" font-weight="700" fill="#E6EDF3" text-anchor="middle">A person</text>
+<text x="444" y="80" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">reads it,</text>
+<text x="444" y="104" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">confirms</text>
+<text x="612" y="52" font-size="24" font-weight="700" fill="#E6EDF3" text-anchor="middle">Neo4j</text>
+<text x="612" y="80" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">written only</text>
+<text x="612" y="104" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle">after that</text>
+<g transform="translate(48 126)">
+<rect x="14" y="14" width="92" height="72" rx="10" fill="#161B22" stroke="#9DA7B3" stroke-width="1.75"/>
+<path d="M32 38 L46 50 L32 62" fill="none" stroke="#E6EDF3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="56" y1="62" x2="84" y2="62" stroke="#E6EDF3" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g transform="translate(216 126)">
+<rect x="20" y="6" width="80" height="88" rx="8" fill="#161B22" stroke="#9DA7B3" stroke-width="1.75"/>
+<rect x="30" y="21" width="14" height="14" rx="3" fill="#E6EDF3"/>
+<path d="M33.5 28 H40.5 M37 24.5 V31.5" fill="none" stroke="#161B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="52" y1="28" x2="88" y2="28" stroke="#5B6675" stroke-width="3.5" stroke-linecap="round"/>
+<rect x="30" y="44" width="14" height="14" rx="3" fill="#E6EDF3"/>
+<path d="M33.5 51 H40.5 M37 47.5 V54.5" fill="none" stroke="#161B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="52" y1="51" x2="82" y2="51" stroke="#5B6675" stroke-width="3.5" stroke-linecap="round"/>
+<rect x="30" y="67" width="14" height="14" rx="3" fill="#E6EDF3"/>
+<path d="M33.5 74 H40.5 M37 70.5 V77.5" fill="none" stroke="#161B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="52" y1="74" x2="76" y2="74" stroke="#5B6675" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+<g transform="translate(384 126)">
+<g fill="#E8A317"><circle cx="60" cy="30" r="17"/><path d="M24 96 Q24 54 60 54 Q96 54 96 96 Z"/></g>
+<circle cx="92" cy="74" r="15" fill="#E6EDF3" stroke="#0D1117" stroke-width="3"/>
+<path d="M85 74 L90.5 79.5 L99.5 68.5" fill="none" stroke="#0D1117" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(552 126)">
+<g stroke="#4A5563" stroke-width="1.75"><line x1="16" y1="22" x2="44" y2="10"/><line x1="44" y1="10" x2="84" y2="12"/><line x1="84" y1="12" x2="108" y2="36"/><line x1="108" y1="36" x2="104" y2="74"/><line x1="104" y1="74" x2="70" y2="90"/><line x1="70" y1="90" x2="30" y2="84"/><line x1="30" y1="84" x2="8" y2="54"/><line x1="8" y1="54" x2="16" y2="22"/><line x1="16" y1="22" x2="46" y2="40"/><line x1="44" y1="10" x2="46" y2="40"/><line x1="84" y1="12" x2="76" y2="44"/><line x1="108" y1="36" x2="76" y2="44"/><line x1="104" y1="74" x2="76" y2="44"/><line x1="70" y1="90" x2="60" y2="66"/><line x1="30" y1="84" x2="60" y2="66"/><line x1="8" y1="54" x2="46" y2="40"/></g>
+<circle cx="61" cy="50" r="28" fill="none" stroke="#E6EDF3" stroke-width="1.5" stroke-dasharray="4 4"/>
+<g stroke="#E6EDF3" stroke-width="2.25"><line x1="46" y1="40" x2="76" y2="44"/><line x1="76" y1="44" x2="60" y2="66"/><line x1="60" y1="66" x2="46" y2="40"/></g>
+<g fill="#5B6675"><circle cx="16" cy="22" r="5.5"/><circle cx="44" cy="10" r="5.5"/><circle cx="84" cy="12" r="5.5"/><circle cx="108" cy="36" r="5.5"/><circle cx="104" cy="74" r="5.5"/><circle cx="70" cy="90" r="5.5"/><circle cx="30" cy="84" r="5.5"/><circle cx="8" cy="54" r="5.5"/></g>
+<g fill="#E6EDF3"><circle cx="46" cy="40" r="6.5"/><circle cx="76" cy="44" r="6.5"/><circle cx="60" cy="66" r="6.5"/></g>
+</g>
+<path d="M170 176 H232" fill="none" stroke="#9DA7B3" stroke-width="2.25" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M320 176 H400" fill="none" stroke="#9DA7B3" stroke-width="2.25" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M500 176 H552" fill="none" stroke="#9DA7B3" stroke-width="2.25" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="201" y="162" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">asks</text>
+<text x="526" y="162" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">push</text>
+<path d="M108 222 V274 Q108 288 122 288 H286" fill="none" stroke="#9DA7B3" stroke-width="2.25" stroke-linecap="round" stroke-dasharray="7 7"/>
+<line x1="296" y1="274" x2="296" y2="302" stroke="#E6EDF3" stroke-width="3.5" stroke-linecap="round"/>
+<text x="314" y="295" font-size="20" font-weight="400" fill="#9DA7B3" text-anchor="start">no push without a confirm</text>
+</svg>

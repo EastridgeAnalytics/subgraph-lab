@@ -1,0 +1,28 @@
+{
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "action_name": {
+      "title": "Action Name",
+      "type": "string"
+    },
+    "index": {
+      "title": "Index",
+      "type": "integer"
+    },
+    "reaction": {
+      "title": "Reaction",
+      "type": "string"
+    }
+  },
+  "required": [
+    "index",
+    "action_id",
+    "action_name",
+    "reaction"
+  ],
+  "title": "NaReplayStep",
+  "type": "object"
+}

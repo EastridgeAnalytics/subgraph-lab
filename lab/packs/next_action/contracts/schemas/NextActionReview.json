@@ -1,0 +1,118 @@
+{
+  "$defs": {
+    "PushEntity": {
+      "description": "One entity line of a `relate push --json` report, or of the Bolt fallback's equivalent.",
+      "properties": {
+        "batches": {
+          "default": 0,
+          "title": "Batches",
+          "type": "integer"
+        },
+        "created": {
+          "default": 0,
+          "title": "Created",
+          "type": "integer"
+        },
+        "entity": {
+          "title": "Entity",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "kind": {
+          "default": "node",
+          "title": "Kind",
+          "type": "string"
+        },
+        "landed": {
+          "default": false,
+          "title": "Landed",
+          "type": "boolean"
+        },
+        "skipped": {
+          "default": 0,
+          "title": "Skipped",
+          "type": "integer"
+        },
+        "total": {
+          "default": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity"
+      ],
+      "title": "PushEntity",
+      "type": "object"
+    }
+  },
+  "description": "The pack's dry run: relate's plan, the counts the pack read from the master graph, and the keys it lacks.",
+  "properties": {
+    "missing_on_master": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Missing On Master",
+      "type": "object"
+    },
+    "plan": {
+      "items": {
+        "$ref": "#/$defs/PushEntity"
+      },
+      "title": "Plan",
+      "type": "array"
+    },
+    "plan_text": {
+      "title": "Plan Text",
+      "type": "string"
+    },
+    "push_requested_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Push Requested At"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "staged": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Staged",
+      "type": "object"
+    }
+  },
+  "required": [
+    "run_id",
+    "plan",
+    "plan_text",
+    "staged",
+    "missing_on_master"
+  ],
+  "title": "NextActionReview",
+  "type": "object"
+}

@@ -1,15 +1,17 @@
-import type { ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { isMock } from "./api/client";
+import { api, isMock } from "./api/client";
 import { RUN_SCREENS } from "./components/RunRef";
 import { ShowCode } from "./components/ShowCode";
 import Connect from "./screens/Connect";
+import NextAction from "./screens/NextAction";
 import Models from "./screens/Models";
 import Results from "./screens/Results";
 import Review from "./screens/Review";
 import Run from "./screens/Run";
 import Slice from "./screens/Slice";
 import Timeline from "./screens/Timeline";
+import { useNaRunId } from "./state/naRun";
 import { RunProvider, useRunId } from "./state/run";
 
 // The seven MVP screens (page 06). Each screen lives in src/screens/<Name>.tsx and is filled in by its track.
@@ -23,6 +25,21 @@ export const SCREENS = [
   { path: "/review", label: "Review and push" },
   { path: "/timeline", label: "Timeline" },
 ] as const;
+
+// The eighth screen belongs to the next action example. It is not one of the seven: the app shows it only while the
+// server has the example switched on (GET /api/next-action/runs answers 200; the server answers 404 when it is off).
+export const NEXT_ACTION_SCREEN = { path: "/next-action", label: "Next action" } as const;
+
+/** Whether the next action example is on: null while the probe is out, then true or false. */
+function useNextActionOn(): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.naRuns().then(() => { if (live) setOn(true); }, () => { if (live) setOn(false); });
+    return () => { live = false; };
+  }, []);
+  return on;
+}
 
 // The screens that are built. A track adds its screen here; the rest show the placeholder.
 const BUILT: Record<string, ReactElement> = {
@@ -40,13 +57,18 @@ function Placeholder({ label }: { label: string }) {
 }
 
 // The links to the screens that follow one run carry the current run, so the menu stays on the run on screen.
-function ScreenNav() {
+function ScreenNav({ nextAction }: { nextAction: boolean }) {
   const [runId] = useRunId();
-  const to = (path: string) => (runId && RUN_SCREENS.includes(path) ? `${path}?run=${encodeURIComponent(runId)}` : path);
+  const naRunId = useNaRunId(); // the next action screen has its own runs, never the run context's
+  const to = (path: string) => {
+    if (path === NEXT_ACTION_SCREEN.path) return naRunId ? `${path}?run=${encodeURIComponent(naRunId)}` : path;
+    return runId && RUN_SCREENS.includes(path) ? `${path}?run=${encodeURIComponent(runId)}` : path;
+  };
+  const screens = nextAction ? [...SCREENS, NEXT_ACTION_SCREEN] : SCREENS;
   return (
     // When the header is too narrow the nav wraps between items, never inside a label: each link is nowrap.
     <nav aria-label="Screens" className="flex flex-wrap gap-1 text-sm">
-      {SCREENS.map((s) => (
+      {screens.map((s) => (
         <NavLink key={s.path} to={to(s.path)}
           className={({ isActive }) =>
             "whitespace-nowrap rounded-md px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 " +
@@ -59,6 +81,7 @@ function ScreenNav() {
 }
 
 export default function App() {
+  const nextAction = useNextActionOn();
   return (
     <RunProvider>
       <div className="min-h-screen bg-white text-slate-800">
@@ -67,7 +90,7 @@ export default function App() {
             <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-indigo-600" />
             subgraph-lab
           </span>
-          <ScreenNav />
+          <ScreenNav nextAction={nextAction === true} />
           <div className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
             {isMock() && (
               <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900">
@@ -83,6 +106,10 @@ export default function App() {
             {SCREENS.map((s) => (
               <Route key={s.path} path={s.path} element={BUILT[s.path] ?? <Placeholder label={s.label} />} />
             ))}
+            {nextAction !== false && (
+              <Route path={NEXT_ACTION_SCREEN.path}
+                element={nextAction ? <NextAction /> : <p role="status" className="text-sm text-slate-600">Loading…</p>} />
+            )}
           </Routes>
         </main>
       </div>

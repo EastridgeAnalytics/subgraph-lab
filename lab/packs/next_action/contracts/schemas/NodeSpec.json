@@ -1,0 +1,32 @@
+{
+  "description": "One label: its key property, the generator frame its rows come from, and the frame columns it carries.",
+  "properties": {
+    "frame": {
+      "title": "Frame",
+      "type": "string"
+    },
+    "key": {
+      "title": "Key",
+      "type": "string"
+    },
+    "label": {
+      "title": "Label",
+      "type": "string"
+    },
+    "props": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Props",
+      "type": "array"
+    }
+  },
+  "required": [
+    "label",
+    "key",
+    "frame",
+    "props"
+  ],
+  "title": "NodeSpec",
+  "type": "object"
+}

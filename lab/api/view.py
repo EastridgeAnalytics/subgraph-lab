@@ -5,7 +5,8 @@ Windows that replace fails with "Access is denied" when anything has the old fil
 that opened it with share-delete (tried in wave 2d). The Run screen polls the manifest every second, so now and then a
 plain poll would make the pipeline fail at `manifest.save()`. Two things keep that from happening here:
 
-- `RunView` is what a read-only route needs of a run: its id, its paths and its recipe. It never opens the manifest.
+- `RunView` is what a read-only route needs of a run: its id and its paths, and what its pack adds (the fraud
+  example's view adds the recipe: `lab.packs.fraud.run.RunView`). It never opens the manifest.
   Only the manifest routes, the run list and the supervisor read it, and each holds it for one `read_text`.
 - `RunManifest.save` tries the replace again when it is refused, and `read_text` tries again when an open is refused
   during one. A reader holds the file for well under a millisecond, so the second try lands.
@@ -16,11 +17,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import yaml
-
 from lab.common.store import RunPaths, run_paths
 from lab.contracts.manifest import RunManifest
-from lab.contracts.recipe import Recipe
 
 if TYPE_CHECKING:
     pass
@@ -47,11 +45,10 @@ def read_manifest(path: Path) -> RunManifest:
 
 
 class RunView:
-    """A run as the read-only routes see it: `id`, `paths` and `recipe`."""
+    """A run as the read-only routes see it: `id` and `paths`. A pack's view adds what its routes read."""
 
     def __init__(self, run_id: str, data_dir: Path | None = None):
         self.id = run_id
         self.paths: RunPaths = run_paths(run_id, data_dir)
         if not self.paths.manifest.exists():
             raise FileNotFoundError(f"no run {run_id}")
-        self.recipe = Recipe.model_validate(yaml.safe_load(read_text(self.paths.recipe)) or {})

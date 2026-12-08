@@ -1,0 +1,20 @@
+{
+  "properties": {
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "wait_seconds": {
+      "default": 0,
+      "maximum": 240,
+      "minimum": 0,
+      "title": "Wait Seconds",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "NextActionStatusIn",
+  "type": "object"
+}

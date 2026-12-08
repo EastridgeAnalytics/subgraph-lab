@@ -1,0 +1,48 @@
+{
+  "description": "`generator.json`: what made the frames. `fingerprint` is the SHA-256 of the frames' bytes in `FRAME_ORDER`, the\nseed's identity for the loader's guard (decision 59).",
+  "properties": {
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "fingerprint": {
+      "title": "Fingerprint",
+      "type": "string"
+    },
+    "pack": {
+      "const": "next_action",
+      "default": "next_action",
+      "title": "Pack",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "simulator": {
+      "title": "Simulator",
+      "type": "string"
+    },
+    "size": {
+      "title": "Size",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "simulator",
+    "seed",
+    "size",
+    "counts",
+    "fingerprint"
+  ],
+  "title": "GeneratorMeta",
+  "type": "object"
+}

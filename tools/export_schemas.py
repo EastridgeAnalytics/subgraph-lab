@@ -1,5 +1,6 @@
-"""Write every contract's JSON schema to lab/contracts/schemas/. `tests/test_contracts.py` fails when the files and
-the models disagree, so a contract change shows up in review. Run it after the director changes a contract.
+"""Write every core contract's JSON schema to lab/contracts/schemas/. `tests/core/test_contracts.py` fails when the files and
+the models disagree, so a contract change shows up in review. Run it after the director changes a contract. Each pack
+exports its own (the fraud example's: `python -m lab.packs.fraud.contracts.export`).
 """
 from __future__ import annotations
 
@@ -9,14 +10,14 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from lab.contracts import api, evidence, factors, graph, manifest, recipe, tools
+from lab.contracts import api, manifest, tools
 
 OUT = Path(__file__).resolve().parent.parent / "lab" / "contracts" / "schemas"
 
 
 def models() -> dict[str, type[BaseModel]]:
     found: dict[str, type[BaseModel]] = {}
-    for mod in (api, evidence, factors, graph, manifest, recipe, tools):
+    for mod in (api, manifest, tools):
         for name, obj in vars(mod).items():
             if isinstance(obj, type) and issubclass(obj, BaseModel) and obj.__module__ == mod.__name__:
                 found[name] = obj

@@ -23,7 +23,7 @@ import { useLoad } from "../components/useLoad";
 import { Button, Card, Notice, Page, Stat, Table, cx, type Column } from "../components/ui";
 import { useRecipe } from "../state/run";
 
-const FACTOR_FILE = "factors/factors.yaml";
+const FACTOR_FILE = "lab/packs/fraud/factors/factors.yaml";
 const INPUT = "block w-24 rounded-md border bg-white px-2 py-1 text-right text-sm tabular-nums text-slate-900 " +
   "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600";
 const CHECKBOX = "h-4 w-4 rounded border-slate-300 text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";

@@ -1,4 +1,5 @@
-"""`python -m lab <command>`. Each command delegates to the track that owns it (lab/runs.py has the table)."""
+"""`python -m lab <command>`. Each command delegates to the code that owns it: `run` and `push` to the default pack
+(`lab.packs`; the fraud example's pipeline and push command, `lab/packs/fraud/run.py` has the table)."""
 from __future__ import annotations
 
 import argparse
@@ -34,19 +35,15 @@ def main(argv: list[str] | None = None) -> int:
 
         return serve()
     if a.cmd == "run":
-        from pathlib import Path
+        from lab.packs import default_hook
 
-        from lab.contracts.recipe import Recipe
-        from lab.pipeline import run_recipe
-
-        recipe = Recipe.load(Path(a.recipe)) if a.recipe else Recipe()
-        run = run_recipe(recipe)
+        run = default_hook("pipeline", "run_file")(a.recipe)
         print(run.id)
         return 0
     if a.cmd == "push":
-        from lab.api.push_cli import push_command
+        from lab.packs import default_hook
 
-        return push_command(a.run_id, confirm=a.confirm, url=a.url)
+        return default_hook("api.push_cli", "push_command")(a.run_id, confirm=a.confirm, url=a.url)
     return 2
 
 

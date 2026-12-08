@@ -1,4 +1,5 @@
-"""The Node2Vec example (page 03). `from examples.node2vec import embed` is the one place the training loop lives.
+"""The Node2Vec example (page 03). `from examples.node2vec import embed` gives the lab's one training loop, which lives in
+the core (`lab/mapping/embed.py`).
 
 The names load on first use, so that `python -m examples.node2vec.example` does not import the example twice.
 """

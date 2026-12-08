@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "StepStatus": {
+      "enum": [
+        "pending",
+        "running",
+        "done",
+        "failed",
+        "skipped"
+      ],
+      "title": "StepStatus",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "finished_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Finished At"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/StepStatus"
+    },
+    "steps_done": {
+      "title": "Steps Done",
+      "type": "integer"
+    },
+    "steps_total": {
+      "title": "Steps Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id",
+    "status",
+    "created_at",
+    "finished_at",
+    "steps_done",
+    "steps_total"
+  ],
+  "title": "NextActionRunSummary",
+  "type": "object"
+}

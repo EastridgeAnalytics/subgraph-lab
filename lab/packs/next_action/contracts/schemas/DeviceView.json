@@ -1,0 +1,29 @@
+{
+  "description": "The device, as the agent sees it once it has looked it up.",
+  "properties": {
+    "family": {
+      "title": "Family",
+      "type": "string"
+    },
+    "firmware_version": {
+      "title": "Firmware Version",
+      "type": "string"
+    },
+    "model_code": {
+      "title": "Model Code",
+      "type": "string"
+    },
+    "product_id": {
+      "title": "Product Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "product_id",
+    "family",
+    "model_code",
+    "firmware_version"
+  ],
+  "title": "DeviceView",
+  "type": "object"
+}

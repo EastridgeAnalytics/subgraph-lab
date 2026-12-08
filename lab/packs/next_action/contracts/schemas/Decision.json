@@ -1,0 +1,26 @@
+{
+  "description": "A choice with what an off-policy estimate needs: the probability the policy gave it, and whether it explored.",
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "explored": {
+      "default": false,
+      "title": "Explored",
+      "type": "boolean"
+    },
+    "propensity": {
+      "default": 1.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Propensity",
+      "type": "number"
+    }
+  },
+  "required": [
+    "action_id"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

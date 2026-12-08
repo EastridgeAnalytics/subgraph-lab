@@ -84,8 +84,8 @@ def main() -> int:
         return 0
 
     from lab.common.neo4j import master_rows
-    from lab.contracts.recipe import PullSpec, Recipe, SearchSpec
-    from lab.runs import Run
+    from lab.packs.fraud.contracts.recipe import PullSpec, Recipe, SearchSpec
+    from lab.packs.fraud.run import Run
 
     recipe = Recipe(name="loop", pull=PullSpec(since=a.since), search=SearchSpec(text=a.search))
     run = Run.create(recipe)
@@ -96,10 +96,10 @@ def main() -> int:
         f"{time.time() - t:.1f}s")
     assert result.nodes > 0 and result.relationships > 0
 
-    if stop >= PHASES.index("first") and has("lab.slice.first_pass", "first_pass"):
+    if stop >= PHASES.index("first") and has("lab.packs.fraud.slice.first_pass", "first_pass"):
         t = time.time()
         say(f"first pass: {run.first_pass()} in {time.time() - t:.1f}s")
-    if stop >= PHASES.index("search") and has("lab.slice.search", "search_slice"):
+    if stop >= PHASES.index("search") and has("lab.packs.fraud.slice.search", "search_slice"):
         est = run.search()
         top = [h.key for h in est.hits[:5]]
         say(f"search: {len(est.hits)} hits, {est.nodes} nodes within {est.hops} hops, over cap {est.over_cap}; top {top}")
@@ -107,11 +107,11 @@ def main() -> int:
 
     if stop >= PHASES.index("score"):
         if "tgn" in run.recipe.models and has("examples.tgn", "run_model"):
-            from lab.pipeline import _models
+            from lab.packs.fraud.pipeline import _models
 
             t = time.time()
             say(f"models: {_models(run)} in {time.time() - t:.1f}s")
-        if has("lab.scoring.pipeline", "score"):
+        if has("lab.packs.fraud.scoring.pipeline", "score"):
             t = time.time()
             say(f"score: {run.score()} in {time.time() - t:.1f}s")
         else:
@@ -145,8 +145,8 @@ def main() -> int:
             say(f"master graph: {communities} RiskCommunity nodes; the top one scores {t0c['score']:.2f} with "
                 f"{t0c['members']} members linked, summary from {t0c['source']}: {(t0c['summary'] or '')[:160]}")
             assert t0c["members"] > 0 and t0c["summary"], "the top community landed without members or a summary"
-            from lab.api import results
-            from lab.api.view import RunView
+            from lab.packs.fraud.api import results
+            from lab.packs.fraud.run import RunView
 
             try:
                 detail = results.community_detail(RunView(run.id), t0c["key"])
@@ -154,7 +154,7 @@ def main() -> int:
             except Exception as e:  # noqa: BLE001 (reported, not fatal: the push already landed)
                 say(f"communities like this one: not available ({type(e).__name__}: {e})")
         if not a.keep:
-            from lab.roundtrip.retract import retract
+            from lab.packs.fraud.roundtrip.retract import retract
 
             retract(run, confirm=True)
             left = master_rows("MATCH (n {run_id: $id}) RETURN count(n) AS n", {"id": run.id})[0]["n"]

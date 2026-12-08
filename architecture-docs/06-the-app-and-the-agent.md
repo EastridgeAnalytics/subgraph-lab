@@ -40,6 +40,7 @@ flowchart LR
 | Review and push | The dry-run plan and the lab's delta, grouped by kind, with one confirm button. When an agent asked for the push, a notice says when | MVP |
 | Timeline | A slider that re-queries Relate "as of t" on the server | MVP. The in-browser version is 1.1 |
 | History | Every run with its recipe and counts. Pick two to compare | Later |
+| Next action | Only with `LAB_PACKS=fraud,next_action`. What the page shows and how to read it, in plain words; start a run, each step with a plain line and its raw counts under Details; the conversations' map; the cluster tree, each node by its name (`Cluster 3`, `Cluster 3.2`); a held-out conversation with the agent's turns, the model's top three at each, and its replay; the review; Push to the master graph and its confirm; then how to check the run in Neo4j, the guide's Bloom and Browser queries with this run's numbers ([09](09-next-best-action.md), [`demo/next-action/`](../demo/next-action/README.md)) | The `next-action` branch |
 
 Run, Results, Review and push and Timeline each show one run. It is the run named by `?run=` in the address, else
 the run this browser last used, else one from the lab's list: the newest finished run for Results and Timeline, the
@@ -53,10 +54,17 @@ is not measured yet.
 
 ## The agent
 
-Install Relate's skill with `relate skill install`. Connect the agent to two MCP servers: Relate's, serving the
-lab's store read-only and following the lab's writes, and the lab's. The two long tools queue their work and
+Point Claude Code, or any agent that reads a repo, at this folder: `CLAUDE.md` and [the index of these pages](README.md)
+say what to read first. Install Relate's skill with `relate skill install`. Connect the agent to two MCP servers:
+Relate's, serving the lab's store read-only and following the lab's writes, and the lab's. With the lab running they
+are at `http://localhost:7475/mcp` and `http://localhost:8000/mcp` by default. The two long tools queue their work and
 answer at once; the agent polls `run_status` (decision 38). Its last step asks for the push, and a person confirms
-it (decision 54, below). A recorded session is [`demo/agent.md`](../demo/agent.md).
+it (decision 54, below). A recorded session is [`demo/agent.md`](../demo/agent.md), and [`demo/agent/`](../demo/agent/)
+holds the config it ran with. To read the demo store alone, with no lab running:
+
+```
+relate serve --database demo/store.rl --mcp stdio --read-only
+```
 
 | The lab's tool | Does |
 |---|---|
@@ -74,6 +82,9 @@ it (decision 54, below). A recorded session is [`demo/agent.md`](../demo/agent.m
 - **By default no tool writes to the master graph. `apply_push` asks for the push and a person confirms it.** With
   `LAB_PERSON_CONFIRMS` off, for CI and unattended runs, `apply_push` pushes, the only tool that can.
 - **Whatever the agent writes through `describe_alert` passes the same checks as the API's summaries.**
+- With `LAB_PACKS=fraud,next_action` the next-best-action pack adds six tools of its own, named `next_action_*`, under the
+  same rules, and five read-only routes for its screen ([09](09-next-best-action.md), decision 57). With the fraud
+  example alone, the default, the nine above are all there is.
 
 ## A person confirms
 
@@ -92,4 +103,6 @@ when it only printed the review, 1 when the push stops part way, and 2 when the 
 
 ## Where it lives
 
-`app/` for the screens, `lab/api/` for the routes, the MCP tools and the push command (`push_cli.py`).
+`app/` for the screens. `lab/api/` for the core's routes, the MCP server, the worker and the push's person's door
+(`ops.py`); `lab/packs/fraud/api/` for the fraud example's routes, its nine MCP tools and the push command (`push_cli.py`);
+`lab/packs/next_action/api/` for the next-action example's routes and tools, and the five its screen reads.

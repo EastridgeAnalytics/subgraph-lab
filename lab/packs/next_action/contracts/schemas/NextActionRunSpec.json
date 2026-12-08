@@ -1,0 +1,43 @@
+{
+  "description": "What one pack run does. `source` \"neo4j\" pulls with `relate pull`; \"frames\" builds the run store straight from a\ngenerator folder (tests and offline work), and the manifest records that route as `frames`, never as `relate`.",
+  "properties": {
+    "frames_dir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frames Dir"
+    },
+    "learn": {
+      "default": true,
+      "title": "Learn",
+      "type": "boolean"
+    },
+    "map": {
+      "default": true,
+      "title": "Map",
+      "type": "boolean"
+    },
+    "source": {
+      "default": "neo4j",
+      "enum": [
+        "neo4j",
+        "frames"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "vectors": {
+      "default": false,
+      "title": "Vectors",
+      "type": "boolean"
+    }
+  },
+  "title": "NextActionRunSpec",
+  "type": "object"
+}

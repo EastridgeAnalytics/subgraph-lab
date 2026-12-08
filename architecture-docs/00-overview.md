@@ -1,10 +1,53 @@
 # 00 · Overview
 
-subgraph-lab runs beside Neo4j Aura. It pulls a subgraph into Relate, finds the part that matters with hybrid
-search, scores accounts and the communities they form, writes a checked summary of why a community could be
-risky, and pushes the results back after a dry run. Then it takes the next slice.
+subgraph-lab is a general lab for graphs in Neo4j. It pulls a subgraph into Relate, computes on it with the lab's
+core capabilities, shows a person the dry run, pushes the results back after they confirm, and can take a run back
+out by its id. The core names no use case. Two worked examples sit on it, each a folder under `lab/packs/`:
 
-## The picture
+- **Fraud** (`lab/packs/fraud/`, on by default, the main path for judges). A demo bank: it finds the part of the graph
+  that matters with hybrid search, scores accounts and the communities they form, writes a checked summary of why a
+  community could be risky, and pushes the results back. Pages 01 to 06.
+- **Next action** (`lab/packs/next_action/`, on with `LAB_PACKS=fraud,next_action`). Simulated help-desk
+  conversations: a map of them with a cluster tree, a GNN that recommends the next action, its replayed path on
+  held-out conversations, all written back after a person confirms. Page [09](09-next-best-action.md).
+
+## The core and the examples
+
+```mermaid
+flowchart LR
+  master[("Master graph<br/>Neo4j Aura, or the bundled Neo4j")]
+  store[("Relate store<br/>one fresh store per run")]
+  subgraph core["The core · lab/"]
+    rt["Round trip<br/>pull · stage · dry run · push · retract"]
+    wb["Write-back engine<br/>driven by a spec"]
+    maps["Maps<br/>UMAP · HDBSCAN · cluster tree"]
+    gnn["GNNs<br/>heterogeneous GraphSAGE"]
+  end
+  subgraph packs["Worked examples · lab/packs/"]
+    fraud["fraud<br/>accounts and payments"]
+    na["next_action<br/>support conversations"]
+  end
+  person["A person confirms"]
+  master -->|relate pull| store
+  store --> packs
+  packs --> maps
+  packs --> gnn
+  packs --> rt
+  packs --> wb
+  rt -->|"relate push --dry-run"| person
+  wb -->|"relate push --dry-run"| person
+  person -->|relate push| master
+```
+
+| Core capability | Where | Page | Used by |
+|---|---|---|---|
+| The round trip: a fresh store and `relate pull`, the loader, the checks on a staged table, the dry run, the ledger, the push, the Bolt fallback | `lab/roundtrip/` | [01](01-the-round-trip.md) | both |
+| The write-back engine: stage, review, a person's push with the run marker last, resume, retract, all from a spec | `lab/writeback/` | [01](01-the-round-trip.md) | next action |
+| Maps: the Node2Vec loop, UMAP, one HDBSCAN fit, a three-tier cluster tree with names, a spread 2-D picture | `lab/mapping/` | [10](10-maps-and-gnns.md) | next action; the fraud example's first pass uses the Node2Vec loop |
+| GNNs: frames to `HeteroData`, a heterogeneous GraphSAGE encoder, weights saved under a content hash | `lab/gnn/` | [10](10-maps-and-gnns.md) | next action |
+| The API, the MCP server, the app shell, the run folder and step loop | `lab/api/`, `lab/runs.py`, `lab/pipeline.py`, `app/` | [06](06-the-app-and-the-agent.md) | both |
+
+## The fraud example's picture
 
 ```mermaid
 flowchart LR
@@ -34,7 +77,7 @@ flowchart LR
   agent -->|reads, read-only| store
 ```
 
-## The loop
+## The fraud example's loop
 
 1. **Pull.** `relate pull` copies whatever a Cypher query returns from Aura into a fresh Relate store.
 2. **Find.** Hybrid search picks the starting accounts. A few hops pick up what is connected. That is the slice.
@@ -45,6 +88,9 @@ flowchart LR
    object that was checked first.
 6. **Review.** `relate push --dry-run` prints the plan. The lab adds the delta. A person confirms.
 7. **Push.** `relate push` merges on keys, in batches, and creates the new nodes. Then the next slice.
+
+The next-action example's run is the same shape: pull, frames, embed and map, dataset and train, evaluate, recommend,
+review, then a person's push ([09](09-next-best-action.md)).
 
 ## What holds everywhere
 
@@ -63,7 +109,7 @@ flowchart LR
 |---|---|
 | `relate pull` | Run: a slice from Aura into a fresh store |
 | `relate push`, dry run first | Review and push |
-| Keyed merge that creates nodes | New `Alert` and `RiskCommunity` nodes in Aura |
+| Keyed merge that creates nodes | New `Alert` and `RiskCommunity` nodes in Aura; `MapCluster` and `ReplayStep` in the next-action example |
 | Hybrid search with rank fusion | Slice by search; "similar accounts" and "communities like this one" on Results |
 | Hops after a search | The subgraph around each hit |
 | Vector and full-text indexes | Embeddings and summaries, searchable |
@@ -92,3 +138,7 @@ Every row was run against Relate 1.0.1 in wave 0 ([review](reviews/wave-0-relate
 | run id | The id stamped on every write from one run |
 | recipe | A saved setup of one loop: the slice, the models and factors, what to write back |
 | adapter | The few lines that turn the slice into the format a library expects |
+| core | Everything under `lab/` but `lab/packs/`: the parts any use case shares. It imports no example |
+| worked example, pack | One use case on the core, in its own folder under `lab/packs/`, switched on by `LAB_PACKS` |
+| map | One vector per node reduced with UMAP, clustered with HDBSCAN, and drawn in 2-D at `map_x` and `map_y` |
+| cluster tree | The root, the headline clusters and the finer clusters under them, each a `MapCluster` with a short name |

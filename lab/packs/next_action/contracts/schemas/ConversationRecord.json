@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "TurnRecord": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "article_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Article Id"
+        },
+        "at": {
+          "title": "At",
+          "type": "string"
+        },
+        "explored": {
+          "default": false,
+          "title": "Explored",
+          "type": "boolean"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "propensity": {
+          "default": 1.0,
+          "title": "Propensity",
+          "type": "number"
+        },
+        "reaction": {
+          "enum": [
+            "helped",
+            "neutral",
+            "unhelpful"
+          ],
+          "title": "Reaction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "action_id",
+        "reaction",
+        "at"
+      ],
+      "title": "TurnRecord",
+      "type": "object"
+    }
+  },
+  "description": "What one policy did in one scenario, and how it ended.",
+  "properties": {
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "ended_at": {
+      "title": "Ended At",
+      "type": "string"
+    },
+    "handoff_required": {
+      "title": "Handoff Required",
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": [
+        "resolved",
+        "handed_off",
+        "asked_for_person",
+        "abandoned"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "policy": {
+      "title": "Policy",
+      "type": "string"
+    },
+    "turns": {
+      "items": {
+        "$ref": "#/$defs/TurnRecord"
+      },
+      "title": "Turns",
+      "type": "array"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "policy",
+    "turns",
+    "outcome",
+    "handoff_required",
+    "ended_at"
+  ],
+  "title": "ConversationRecord",
+  "type": "object"
+}

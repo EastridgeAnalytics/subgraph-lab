@@ -32,16 +32,16 @@ describe("the policy", () => {
 describe("the source route", () => {
   test("a cypher factor answers Cypher, with its path, as the lab does", async () => {
     const file = await api.source("shared_device_5plus");
-    expect(file).toMatchObject({ name: "shared_device_5plus", path: "factors/shared_device.cypher", language: "cypher" });
+    expect(file).toMatchObject({ name: "shared_device_5plus", path: "lab/packs/fraud/factors/shared_device.cypher", language: "cypher" });
     expect(file.text).toContain("MATCH (a:Account)-[:USES_DEVICE]->(d:Device)");
     const other = await api.source("fan_in_new_accounts");
-    expect(other).toMatchObject({ path: "factors/fan_in_new_accounts.cypher", language: "cypher" });
+    expect(other).toMatchObject({ path: "lab/packs/fraud/factors/fan_in_new_accounts.cypher", language: "cypher" });
     expect(other.text).toContain("MATCH");
   });
 
   test("a model answers the Python of its example, and so does a python factor", async () => {
     expect(await api.source("tgn")).toMatchObject({ path: "examples/tgn/example.py", language: "python" });
-    expect(await api.source("velocity_anomaly")).toMatchObject({ path: "lab/scoring/velocity.py", language: "python" });
+    expect(await api.source("velocity_anomaly")).toMatchObject({ path: "lab/packs/fraud/scoring/velocity.py", language: "python" });
     expect((await api.source("node2vec")).text).toContain("def run_model");
   });
 

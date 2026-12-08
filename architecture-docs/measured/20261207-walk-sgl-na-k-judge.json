@@ -1,0 +1,41 @@
+{
+ "id": "20261207-walk-sgl-na-k-judge",
+ "kind": "walk",
+ "what": "A1: compose up to a reviewed push, payments since 2026-10-20, without TGN, by script",
+ "measured_at": "2026-12-07T13:07:43Z",
+ "runs": [
+  "run-20261207T130451Z-dbe589"
+ ],
+ "command": "tests/acceptance/a1_walk.py --dir CLONE --project sgl-na-k-judge --record --shots SHOTS (a clean clone of next-action at 66633dd with its own .env, ports and image tag, and a fixed-subnet compose file for this machine)",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.1.0"
+ },
+ "shown": {
+  "compose up time": "786 s",
+  "until healthy time": "0.2 s",
+  "connect time": "11 s",
+  "models time": "0.8 s",
+  "slice time": "8.6 s",
+  "run time": "138 s",
+  "review and push time": "33 s",
+  "walk time": "191 s",
+  "total time": "978 s"
+ },
+ "values": {
+  "compose_up": 786.2602218999527,
+  "until_healthy": 0.22006219998002052,
+  "connect": 11.109256599913351,
+  "models": 0.8309763000579551,
+  "slice": 8.626805400010198,
+  "run": 137.894676099997,
+  "review_and_push": 32.60303480003495,
+  "walk": 191.06474920001347,
+  "total": 977.5450332999462
+ }
+}

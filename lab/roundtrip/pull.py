@@ -1,8 +1,10 @@
-"""The way in: the recipe's broad slice from the master graph into the run's fresh store (page 01, "Pull").
+"""The way in, the generic part (page 01, "Pull"): a fresh run store, `relate pull`, and the Bolt fallback's readers and
+writer. A pack gives them its statements and the label to key map; the fraud example's `pull` is in
+`lab.packs.fraud.roundtrip.pull`, the next-best-action pack's in `lab.packs.next_action.graphdata.pull`.
 
-`pull(run)` runs `relate pull` over the HTTP Query API. If that endpoint cannot be reached it falls back to
-parallel Bolt reads, loaded into the same empty store, and records the fallback with its reason on the manifest.
-Either way it then makes sure the account key is unique in the run store and creates the search indexes.
+`fetch` runs `relate pull` over the HTTP Query API. If that endpoint cannot be reached (`unreachable_reason` says so),
+it removes what the failed pull left, records the fallback with its reason on the manifest, and calls the pack's own
+Bolt read, which loads the same empty store through `run_jobs` and one `Writer`.
 
 Nothing here writes to the master graph. Both routes only read.
 """
@@ -14,36 +16,24 @@ import shutil
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import timezone
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from lab.common.errors import RunNotReady
 from lab.common.log import get_logger
-from lab.common.neo4j import neo4j_driver
 from lab.common.relate_cli import RelateError, credentials_file, plaintext_flag, relate_cli
-from lab.common.store import open_store, rows
+from lab.common.store import RunLike, open_store, rows
 from lab.contracts.manifest import Route
-from lab.roundtrip.indexes import INDEX_NAMES, create_indexes, ensure_account_constraint, unique_constraint
 from lab.roundtrip.loader import LoadStats, load_rows
-from lab.roundtrip.queries import (
-    KEY_HI,
-    KEY_LO,
-    PullStatements,
-    account_keys_statement,
-    ident,
-    pull_statements,
-    schema_statements,
-    selected_links,
-)
-from lab.settings import Settings, get_settings
-
-if TYPE_CHECKING:
-    from lab.runs import Run
+from lab.roundtrip.queries import PullStatements, ident
+from lab.settings import Settings
 
 log = get_logger("roundtrip.pull")
 
-MAX_WORKERS = 4  # parallel Bolt readers, one per disjoint account-key range
+MAX_WORKERS = 4  # parallel Bolt readers, one per disjoint key range
 
 SUMMARY = re.compile(
     r"pulled (?P<nodes>\d+) new / (?P<reused_nodes>\d+) reused nodes, "
@@ -52,8 +42,8 @@ SUMMARY = re.compile(
 )
 
 
-class PullError(RuntimeError):
-    pass
+class PullError(RunNotReady):
+    """A pull could not give the run a store to work on (409)."""
 
 
 class StoreNotEmpty(PullError):
@@ -120,83 +110,32 @@ def unreachable_reason(err: RelateError) -> str | None:
 
 
 # ---- the pull ------------------------------------------------------------------------------------------------
-def pull(run: Run) -> PullResult:
-    """Pull the recipe's broad slice into `run.paths.store`, then create its indexes.
-
-    Refuses a store that already holds nodes. A failed pull leaves no store behind, so it can be run again. If only
-    the index step fails, the pulled store stays and the `indexes` step is marked failed. The run store's writable
-    connection (`run.store()`) is left open for the steps that follow.
-    """
-    settings = get_settings()
-    mapping, spec = run.recipe.graph, run.recipe.pull
-    stmts = pull_statements(mapping, spec)  # a bad recipe fails here, before anything is touched
-    _require_empty(run)
-
-    manifest = run.manifest
-    manifest.start("pull")
-    run.save()
-    run.close()  # `relate pull` is the store's one writer while it runs
-    try:
-        counts, route, reason, seconds = _fetch(run, stmts, settings)
-        conn = run.store()
-        if ensure_account_constraint(conn, mapping):
-            counts.constraints += 1
-    except Exception as e:
-        manifest.fail("pull", f"{type(e).__name__}: {e}"[:500])
-        run.save()
-        _reset_store(run)
-        raise
-    if route is Route.RELATE:
-        manifest.routes["pull"] = Route.RELATE
-    # Relate's "reused" counts are not on the manifest: wave 1 found them unreliable, and the Run screen showed them
-    # as a number to trust. `PullResult` and the log keep them.
-    manifest.finish(
-        "pull",
-        {"nodes": counts.nodes, "relationships": counts.relationships, "constraints": counts.constraints},
-        note=f"route {route.value}, {seconds:.1f}s",
-    )
-    run.save()
-    log.info("pulled %d nodes and %d relationships by %s in %.1fs (relate's reused counts, unreliable: %d nodes, "
-             "%d relationships)", counts.nodes, counts.relationships, route.value, seconds, counts.reused_nodes,
-             counts.reused_relationships)
-
-    manifest.start("indexes")
-    run.save()
-    try:
-        created = create_indexes(conn, settings, mapping)
-    except Exception as e:
-        manifest.fail("indexes", f"{type(e).__name__}: {e}"[:500])
-        run.save()
-        raise
-    manifest.finish("indexes", {"indexes": len(INDEX_NAMES), "created": len(created)})
-    run.save()
-
-    return PullResult(
-        route=route, nodes=counts.nodes, relationships=counts.relationships, constraints=counts.constraints,
-        seconds=seconds, reused_nodes=counts.reused_nodes, reused_relationships=counts.reused_relationships,
-        indexes=list(INDEX_NAMES), reason=reason,
-    )
+BoltPull = Callable[[Any, PullStatements, Settings], PullCounts]
 
 
-def _fetch(run: Run, stmts: PullStatements, settings: Settings) -> tuple[PullCounts, Route, str | None, float]:
+def fetch(run: RunLike, stmts: PullStatements, settings: Settings,
+          bolt_pull: BoltPull) -> tuple[PullCounts, Route, str | None, float]:
+    """`relate pull` into the empty run store; `bolt_pull(run, stmts, settings)` only when the Query API cannot be
+    reached. Returns the counts, the route that delivered them, why the fallback ran (or None) and its seconds."""
     started = time.perf_counter()
     try:
-        counts = _relate_pull(run, stmts, settings)
+        counts = relate_pull(run, stmts, settings)
         return counts, Route.RELATE, None, time.perf_counter() - started
     except RelateError as e:
         reason = unreachable_reason(e)
         if reason is None:
             raise
     log.warning("falling back to Bolt reads: %s", reason)
-    _reset_store(run)
+    reset_store(run)
     run.manifest.fallback("pull", Route.BOLT, reason)
     run.save()
     started = time.perf_counter()
-    counts = _bolt_pull(run, stmts, settings)
+    counts = bolt_pull(run, stmts, settings)
     return counts, Route.BOLT, reason, time.perf_counter() - started
 
 
-def _relate_pull(run: Run, stmts: PullStatements, settings: Settings) -> PullCounts:
+def relate_pull(run: RunLike, stmts: PullStatements, settings: Settings) -> PullCounts:
+    """`relate pull --query` into `run.paths.store`. When its summary line cannot be read, the store is counted."""
     store = run.paths.store.resolve()
     with credentials_file(settings) as creds:
         result = relate_cli(
@@ -216,7 +155,8 @@ def _relate_pull(run: Run, stmts: PullStatements, settings: Settings) -> PullCou
         )
 
 
-def _require_empty(run: Run) -> None:
+def require_empty(run: RunLike) -> None:
+    """Refuse a run store that holds nodes (`StoreNotEmpty`), or that is not a Relate store at all (`PullError`)."""
     path = run.paths.store
     if not path.exists() or not any(path.iterdir()):
         return
@@ -236,8 +176,8 @@ def _require_empty(run: Run) -> None:
         )
 
 
-def _reset_store(run: Run) -> None:
-    """Remove what a failed pull left. `_require_empty` showed the store empty first, so it is all ours."""
+def reset_store(run: RunLike) -> None:
+    """Remove what a failed pull left. `require_empty` showed the store empty first, so it is all ours."""
     run.close()
     shutil.rmtree(run.paths.store, ignore_errors=True)
     if run.paths.store.exists():
@@ -269,7 +209,7 @@ def to_store_value(value: Any) -> Any:
 
 
 @dataclass
-class _Batch:
+class Batch:
     """Graph elements read from one stretch of records, keyed by the mapping's keys."""
 
     nodes: dict[tuple, tuple[tuple[str, ...], dict]] = field(default_factory=dict)  # (label, key) -> (labels, props)
@@ -284,16 +224,6 @@ class _Stopped(Exception):
 
 
 _DONE = object()
-
-
-def _keyed_labels(run: Run) -> dict[str, str]:
-    """label -> key property, for the labels a pull can join on: the account, then identifiers."""
-    m, spec = run.recipe.graph, run.recipe.pull
-    links = selected_links(m, spec) if spec.mode == "schema" else m.identifiers
-    keyed = {m.account_label: m.account_key}
-    for link in links:
-        keyed.setdefault(link.label, link.key)
-    return keyed
 
 
 def _node_key(node, keyed: dict[str, str]) -> tuple:
@@ -328,7 +258,7 @@ def _walk(value, nodes: list, rels: list) -> None:
         raise ValueError(f"every pull statement must RETURN graph elements; got a {type(value).__name__}")
 
 
-def _collect(record, keyed: dict[str, str], eid_key: dict[str, tuple], batch: _Batch, seen_rels: set | None) -> None:
+def _collect(record, keyed: dict[str, str], eid_key: dict[str, tuple], batch: Batch, seen_rels: set | None) -> None:
     nodes: list = []
     rels: list = []
     for value in record.values():
@@ -376,7 +306,7 @@ def _read_job(driver, database: str, statements: tuple[str, ...], params: dict, 
     try:
         with driver.session(database=database) as session:
             for statement in statements:
-                batch, records = _Batch(), 0
+                batch, records = Batch(), 0
                 for record in session.run(statement, params):
                     if stop.is_set():
                         raise _Stopped
@@ -386,7 +316,7 @@ def _read_job(driver, database: str, statements: tuple[str, ...], params: dict, 
                     records += 1
                     if records >= chunk:
                         _put(out, batch, stop)
-                        batch, records = _Batch(), 0
+                        batch, records = Batch(), 0
                 if len(batch):
                     _put(out, batch, stop)
         _put(out, _DONE, stop)
@@ -411,7 +341,7 @@ def _rel_statement(rel_type: str, start: tuple[str, str], end: tuple[str, str]) 
     )
 
 
-class _Writer:
+class Writer:
     """The one writer. It holds what the readers send until `flush_at` rows are waiting, then loads the new nodes
     and after them the relationships, through `load_rows`. A relationship's end nodes are always in the same
     batch or an earlier one, so they are in the store by the time its group loads.
@@ -426,7 +356,7 @@ class _Writer:
         self._rels: dict[tuple, list[dict]] = defaultdict(list)
         self._waiting = 0
 
-    def add(self, batch: _Batch) -> None:
+    def add(self, batch: Batch) -> None:
         for key, (labels, props) in batch.nodes.items():
             if key not in self.seen:  # a node comes back from every reader that touches it
                 self.seen.add(key)
@@ -457,41 +387,8 @@ class _Writer:
         self.stats.add(stats)
 
 
-def _bolt_pull(run: Run, stmts: PullStatements, settings: Settings) -> PullCounts:
-    """Read the same slice over Bolt and load it into the empty run store.
-
-    Schema mode takes the account keys first, splits the sorted list into up to MAX_WORKERS disjoint ranges and
-    reads each range on its own session. A cypher pull cannot be split, so one reader runs its statements.
-    """
-    m, spec = run.recipe.graph, run.recipe.pull
-    keyed = _keyed_labels(run)
-    conn = run.store()
-    for label, key in keyed.items():
-        conn.execute(unique_constraint(label, key))  # first, so the relationship lookups below use the index
-    chunk = max(1, settings.load_start_rows)
-
-    driver = neo4j_driver(settings)
-    try:
-        if spec.mode == "schema":
-            with driver.session(database=settings.neo4j_database) as session:
-                keys = [r["k"] for r in session.run(account_keys_statement(m))]
-            ranged = schema_statements(m, spec, key_range=True)
-            jobs = [(ranged.statements, {**ranged.params, KEY_LO: lo, KEY_HI: hi}) for lo, hi in _key_ranges(keys)]
-            single_stream = False  # each relationship has one source account, so ranges never overlap
-        else:
-            jobs = [(stmts.statements, dict(stmts.params))]
-            single_stream = True
-        writer = _Writer(conn, keyed, chunk)
-        _run_jobs(driver, settings.neo4j_database, jobs, keyed, chunk, single_stream, writer)
-    finally:
-        driver.close()
-    log.info("bolt load: %d rows in %d commits, largest %d, %d refused", writer.stats.rows, writer.stats.batches,
-             writer.stats.largest_batch, writer.stats.refusals)
-    return PullCounts(nodes=len(writer.seen), relationships=writer.relationships, constraints=len(keyed))
-
-
-def _key_ranges(keys: list) -> list[tuple]:
-    """Split the sorted account keys into up to MAX_WORKERS contiguous ranges, as (first, last) pairs."""
+def key_ranges(keys: list) -> list[tuple]:
+    """Split sorted keys into up to MAX_WORKERS contiguous ranges, as (first, last) pairs."""
     if not keys:
         return []
     workers = min(MAX_WORKERS, len(keys))
@@ -499,8 +396,10 @@ def _key_ranges(keys: list) -> list[tuple]:
     return [(part[0], part[-1]) for part in (keys[i : i + size] for i in range(0, len(keys), size))]
 
 
-def _run_jobs(driver, database: str, jobs: list, keyed: dict[str, str], chunk: int, single_stream: bool,
-              writer: _Writer) -> None:
+def run_jobs(driver, database: str, jobs: list, keyed: dict[str, str], chunk: int, single_stream: bool,
+             writer: Writer) -> None:
+    """One reader thread per `(statements, params)` job, all feeding `writer`, which flushes at the end. The first
+    reader to fail stops the others, and its exception is raised here."""
     if not jobs:
         return
     out: queue.Queue = queue.Queue(maxsize=len(jobs))  # a reader waits when the loader is behind

@@ -1196,4 +1196,4 @@ The session ran against a fresh clone of this repo with its own bundled Neo4j, o
 was not touched.
 
 The same agent with a different factor file is the next vertical: see
-[Fraud today, other verticals next](../README.md#fraud-today-other-verticals-next).
+[Where it goes next](../README.md#where-it-goes-next).

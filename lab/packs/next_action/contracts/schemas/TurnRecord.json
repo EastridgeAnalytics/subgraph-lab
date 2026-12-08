@@ -1,0 +1,55 @@
+{
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "article_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Article Id"
+    },
+    "at": {
+      "title": "At",
+      "type": "string"
+    },
+    "explored": {
+      "default": false,
+      "title": "Explored",
+      "type": "boolean"
+    },
+    "index": {
+      "title": "Index",
+      "type": "integer"
+    },
+    "propensity": {
+      "default": 1.0,
+      "title": "Propensity",
+      "type": "number"
+    },
+    "reaction": {
+      "enum": [
+        "helped",
+        "neutral",
+        "unhelpful"
+      ],
+      "title": "Reaction",
+      "type": "string"
+    }
+  },
+  "required": [
+    "index",
+    "action_id",
+    "reaction",
+    "at"
+  ],
+  "title": "TurnRecord",
+  "type": "object"
+}

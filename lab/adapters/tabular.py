@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 if TYPE_CHECKING:
-    from lab.runs import Run
+    from lab.runs import RunBase
 
 
-def table(run: Run, query: str, params: dict | None = None) -> pl.DataFrame:
+def table(run: RunBase, query: str, params: dict | None = None) -> pl.DataFrame:
     """The same as `run.table`: Relate hands the result over as Arrow, so pandas, Polars and DuckDB read it as is."""
     return run.table(query, params)

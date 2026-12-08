@@ -1,0 +1,26 @@
+{
+ "id": "20261207-aura-nextaction",
+ "kind": "aura",
+ "what": "the next-action seed (42, default) loaded beside the bank on Aura Free",
+ "measured_at": "2026-12-07",
+ "runs": [
+  "python -m lab.packs.next_action load --frames DIR --alongside fraud, seed 42, default size"
+ ],
+ "command": "python -m lab.packs.next_action generate --size default --seed 42; load --frames DIR; load --frames DIR --alongside fraud, twice",
+ "machine": {
+  "os": "Windows 11, build 26200, Docker Desktop",
+  "relate": "1.1.0",
+  "target": "Aura Free, Neo4j 5.27-aura Enterprise",
+  "branch": "next-action at 0d7fa89"
+ },
+ "shown": {
+  "generate": "5 s",
+  "load with no option": "refused, 9 s",
+  "load --alongside fraud": "24 s",
+  "the same again": "24 s, counts unchanged",
+  "the conversations add": "3,781 nodes, 10,573 relationships",
+  "both examples": "43,346 nodes, 160,573 relationships"
+ },
+ "values": {},
+ "note": "Measured by the director on 7 December 2026 from the host, against the owner's Aura Free instance, without --record; transcribed into this record by the integrator from the director's numbers, not written by tools/measure.py. The instance id is left out."
+}

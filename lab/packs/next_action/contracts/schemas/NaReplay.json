@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "NaReplayStep": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "action_name": {
+          "title": "Action Name",
+          "type": "string"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "reaction": {
+          "title": "Reaction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "action_id",
+        "action_name",
+        "reaction"
+      ],
+      "title": "NaReplayStep",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "defeat": {
+      "title": "Defeat",
+      "type": "boolean"
+    },
+    "outcome": {
+      "title": "Outcome",
+      "type": "string"
+    },
+    "quality": {
+      "title": "Quality",
+      "type": "number"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/NaReplayStep"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "outcome",
+    "defeat",
+    "quality",
+    "steps"
+  ],
+  "title": "NaReplay",
+  "type": "object"
+}

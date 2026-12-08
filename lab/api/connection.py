@@ -64,16 +64,16 @@ def _query_api(s: Settings) -> tuple[str | None, bool, str]:
 
 def check_connection(request: ConnectTest | None = None, settings: Settings | None = None) -> ConnectResult:
     """Test the master graph the request (or else the settings) names. Never raises; `ok` says how it went."""
-    from neo4j import GraphDatabase
     from neo4j.exceptions import AuthError
+
+    from lab.common.neo4j import neo4j_driver
 
     s = effective(request or ConnectTest(), settings)
     secrets = (s.neo4j_password,)
     version = edition = None
     driver = None
     try:
-        driver = GraphDatabase.driver(s.neo4j_uri, auth=(s.neo4j_username, s.neo4j_password),
-                                      connection_timeout=TIMEOUT, connection_acquisition_timeout=TIMEOUT)
+        driver = neo4j_driver(s, connection_timeout=TIMEOUT, connection_acquisition_timeout=TIMEOUT)
         driver.verify_connectivity()
         agent = driver.get_server_info().agent or ""
         version = agent.split("/", 1)[1] if "/" in agent else (agent or None)

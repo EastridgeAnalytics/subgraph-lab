@@ -34,7 +34,7 @@ flowchart TB
 
 ## Adding a factor
 
-A factor is one entry in `factors/factors.yaml`. The file is versioned and checked against a schema.
+A factor is one entry in `lab/packs/fraud/factors/factors.yaml`. The file is versioned and checked against a schema.
 
 ```yaml
 - id: shared_device_5plus
@@ -70,7 +70,7 @@ A factor is one entry in `factors/factors.yaml`. The file is versioned and check
 - id: velocity_anomaly
   name: Outflow far above the account's own forecast
   kind: python
-  function: lab.scoring.velocity:score    # statsforecast
+  function: lab.packs.fraud.scoring.velocity:score    # statsforecast
   weight: 0.05
 - id: tgn
   name: Temporal model score
@@ -86,7 +86,7 @@ A factor is one entry in `factors/factors.yaml`. The file is versioned and check
 
 ## How the factors combine
 
-`factors/policy.yaml` says `combine: noisy_or`. **A factor's weight is how much it alone can say, in [0, 1], and the
+`lab/packs/fraud/factors/policy.yaml` says `combine: noisy_or`. **A factor's weight is how much it alone can say, in [0, 1], and the
 score is `1 - Π(1 - wᵢ·sᵢ)` over the factors.** `risk_score_rules` is that over the Cypher and Python factors,
 `risk_score_model` over the model factors, and `risk_score` over all of them.
 
@@ -142,14 +142,14 @@ at the alert threshold with their mean score), `shared_identifiers`, `cycles`, `
   with one more shape, and the four shapes without alerting members reach at most 0.59. They are set for the demo data.
 - `combine: weighted_mean` is still available for communities, as it is for accounts.
 
-Three of the parts use the shared definitions in `lab/scoring/signals.py`, which the first pass's summary phrases and the
+Three of the parts use the shared definitions in `lab/packs/fraud/scoring/signals.py`, which the first pass's summary phrases and the
 evidence use too:
 
 - **Cycles are time-respecting.** A cycle is a loop of at most `LAB_CYCLE_MAX_LENGTH` accounts where each pays the next and
   each payment comes after the one before it. A loop paid in the wrong order is not money that came back. Cycles are
   counted up to `LAB_CYCLE_COUNT_CAP` per community.
 - **Money in and out within a day is the factor's.** The `speed` part and the summary phrase run
-  `factors/in_and_out_within_a_day.cypher` with the factor's threshold (similar amounts within 24 hours). There is no
+  `lab/packs/fraud/factors/in_and_out_within_a_day.cypher` with the factor's threshold (similar amounts within 24 hours). There is no
   second definition.
 - **New accounts** are those opened within `LAB_NEW_ACCOUNT_DAYS` of the newest payment.
 
@@ -171,4 +171,4 @@ Results has three buttons on every account and every community: confirmed, false
 
 ## Where it lives
 
-`factors/` for the file and its queries, `lab/scoring/` for the policy, the communities and the community score.
+`lab/packs/fraud/factors/` for the file and its queries, `lab/packs/fraud/scoring/` for the policy, the communities and the community score.

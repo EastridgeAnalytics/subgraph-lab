@@ -11,7 +11,7 @@
 // formed. It is shown as a line, never as a bar, and it is left out of the sum and of the check on the parts.
 import { formatScore, humanize } from "./score";
 
-// What each community part measures, from the community policy (lab/contracts/factors.py).
+// What each community part measures, from the community policy (lab/packs/fraud/contracts/factors.py).
 const MEANING: Record<string, string> = {
   member_risk: "The share of members at or above the alert threshold, and their mean score.",
   shared_identifiers: "The share of members that share a device, an email or an address with another member.",

@@ -1,0 +1,31 @@
+{
+ "id": "20261207-aura-nextactionrun",
+ "kind": "aura",
+ "what": "the next-action example's run from Aura Free, started through the screen's route, and a person's push",
+ "measured_at": "2026-12-07",
+ "runs": [
+  "run-20261207T122656Z-be5b13"
+ ],
+ "command": "POST /api/next-action/runs {spec: {source: neo4j}} with LAB_NEXT_ACTION_ANSWERS set; then python -m lab.packs.next_action push RUN --confirm",
+ "machine": {
+  "os": "Windows 11, build 26200, Docker Desktop",
+  "relate": "1.1.0",
+  "target": "Aura Free, Neo4j 5.27-aura Enterprise, both examples in one database",
+  "branch": "next-action at 478d1fb"
+ },
+ "shown": {
+  "run": "420 s",
+  "pull by relate": "3,780 nodes, 10,573 relationships, 23.9 s",
+  "frames, embed, map": "2 s, 43 s, 163 s",
+  "train": "165 s (model 103.4 s, no-graph baseline 61.5 s)",
+  "evaluate, recommend, review": "9 s, 3 s, 9 s",
+  "map": "11 clusters, 0 noise, 45 tree nodes (1, 11, 33)",
+  "model hash": "7b4d49db7fb105c5",
+  "review": "11 entities, 4,567 rows, 0 missing on master, 0 conflicts",
+  "push without a confirm": "HTTP 400",
+  "push with --confirm": "66 s wall, 4,568 rows in 12 entities, NextActionRun last",
+  "on Aura after": "700 HAS_MEMBER (one each), 700 with map_x, 140 conversations with a replay, 410 steps, 1,156 RECOMMENDED, 1 NextActionRun"
+ },
+ "values": {},
+ "note": "Measured by the director on 7 December 2026 from the host while the integrator's suites ran (a loaded machine); transcribed into this record by the integrator from the director's numbers, not written by tools/measure.py. The second push and the retract were not measured; the run stays on Aura for a Bloom check."
+}

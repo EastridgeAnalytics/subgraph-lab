@@ -1,0 +1,38 @@
+# Next action beside the bank, in the bundled Neo4j (page 09, "A judge's path"). An override, not a profile: a profile
+# cannot change the lab's environment, and this file does both jobs in one flag, the same text in Git Bash and
+# PowerShell, while `docker compose --profile local up` stays exactly as it was:
+#
+#   docker compose -f compose.yaml -f compose.next-action.yaml --profile local up --build
+#
+# It turns the next-action example on in the lab (LAB_PACKS=fraud,next_action), and adds `next-action-seed`, which
+# writes the conversation frames (`LAB_NEXT_ACTION_SEED_SIZE`, default `default`; `LAB_NEXT_ACTION_SEED`, 42) and loads
+# them into the bundled Neo4j beside the bank (`--alongside fraud`), after the bank's seed and constraints. The lab reads
+# the same frames read-only as its answer key (LAB_NEXT_ACTION_ANSWERS), so a run started from the Next action screen
+# replays its held-out conversations.
+services:
+  lab:
+    environment:
+      LAB_PACKS: fraud,next_action
+      LAB_NEXT_ACTION_ANSWERS: /import
+    volumes:
+      - nextactionframes:/import:ro
+
+  next-action-seed:
+    image: ${LAB_IMAGE:-subgraph-lab:dev}
+    profiles: [local]
+    depends_on:
+      seed-schema:
+        condition: service_completed_successfully
+    environment:
+      DO_NOT_TRACK: "1"
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: ${NEO4J_USERNAME:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-subgraph-lab}
+      NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
+      LAB_NEXT_ACTION_SEED_ALONGSIDE: fraud
+    command: ["sh", "-c", "python -m lab.packs.next_action generate --size ${LAB_NEXT_ACTION_SEED_SIZE:-default} --seed ${LAB_NEXT_ACTION_SEED:-42} --out /import && python -m lab.packs.next_action load --frames /import"]
+    volumes:
+      - nextactionframes:/import
+
+volumes:
+  nextactionframes:

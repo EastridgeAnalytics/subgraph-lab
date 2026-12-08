@@ -1,4 +1,6 @@
-"""The FastAPI app: every route in `lab.contracts.api.ROUTES`, the lab's MCP tools at `/mcp`, and the built app at `/`.
+"""The FastAPI app: the core's routes in `lab.contracts.api.ROUTES`, the routes of the packs `LAB_PACKS` turns on
+(`lab.packs`; the default pack's around the core's run routes, where the lab has always listed them, so the route list
+and the OpenAPI document come out as they always have), the MCP tools at `/mcp`, and the built app at `/`.
 
 `create_app()` builds it. With `supervise=True` (what `serve()` passes) its lifespan also starts the worker, which runs
 queued runs one at a time, and the Relate server supervisor, which serves the current run's store read-only; both stop
@@ -17,42 +19,22 @@ from pathlib import Path
 from typing import Any
 
 import anyio.to_thread
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from mcp.server.transport_security import TransportSecuritySettings
 
 import lab
-from lab.api import ops, results
+from lab.api import ops
 from lab.api.connection import check_connection
 from lab.api.errors import ApiError, NotFound, as_api_error
 from lab.api.mcp_tools import build_mcp
 from lab.api.relate_server import RelateServer, relate_version
 from lab.api.worker import Worker
 from lab.common.log import get_logger
-from lab.contracts.api import (
-    AccountsPage,
-    CommunitiesPage,
-    CommunityDetail,
-    ConnectResult,
-    ConnectTest,
-    DispositionRequest,
-    DispositionResult,
-    Health,
-    ModelsList,
-    PushRequest,
-    PushResult,
-    Review,
-    RunRequest,
-    RunsList,
-    RunStarted,
-    ShowCode,
-    SliceEstimate,
-    SliceRequest,
-    SourceFile,
-    Timeline,
-)
+from lab.contracts.api import ConnectResult, ConnectTest, Health, RunsList, RunStarted
 from lab.contracts.manifest import RunManifest
+from lab.packs import default_routes, register_routes
 
 log = get_logger("api.app")
 
@@ -103,6 +85,7 @@ def create_app(*, state: ops.LabState | None = None, supervise: bool = True, app
 
     app = FastAPI(title="subgraph-lab", version=lab.__version__, lifespan=lifespan)
     app.state.lab = state
+    whole, one_run = default_routes(app, state)  # the default pack's, put back below where the lab always listed them
 
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
@@ -144,33 +127,10 @@ def create_app(*, state: ops.LabState | None = None, supervise: bool = True, app
     def connect() -> ConnectResult:
         return state.connection.current()
 
-    # ---- the slice and the models ----------------------------------------------------------------------------
-    @app.post("/api/slice/estimate", response_model=SliceEstimate)
-    @guarded
-    def slice_estimate(body: SliceRequest) -> SliceEstimate:
-        return ops.slice_estimate(state, body)
-
-    @app.post("/api/slice/run", response_model=RunStarted)
-    @guarded
-    def slice_run(body: SliceRequest) -> RunStarted:
-        return ops.slice_run(state, body)
-
-    @app.get("/api/models", response_model=ModelsList)
-    @guarded
-    def models() -> ModelsList:
-        return results.models_list()
-
-    @app.get("/api/models/{name}/source", response_model=SourceFile)
-    @guarded
-    def model_source(name: str) -> SourceFile:
-        return results.source_file(name)
+    # ---- the default pack's routes on the lab as a whole ----------------------------------------------------------
+    app.router.routes.extend(whole)
 
     # ---- runs --------------------------------------------------------------------------------------------------
-    @app.post("/api/runs", response_model=RunStarted)
-    @guarded
-    def start_run(body: RunRequest) -> RunStarted:
-        return ops.start_run(state, body.recipe)
-
     @app.get("/api/runs", response_model=RunsList)
     @guarded
     def runs() -> RunsList:
@@ -186,50 +146,11 @@ def create_app(*, state: ops.LabState | None = None, supervise: bool = True, app
     def resume(run_id: str) -> RunStarted:
         return ops.resume_run(state, run_id)
 
-    # ---- results -----------------------------------------------------------------------------------------------
-    @app.get("/api/runs/{run_id}/results/accounts", response_model=AccountsPage)
-    @guarded
-    def accounts(run_id: str, limit: int = Query(results.DEFAULT_LIMIT, ge=1, le=results.MAX_LIMIT),
-                 offset: int = Query(0, ge=0)) -> AccountsPage:
-        return results.accounts_page(ops.view_run(run_id), limit, offset)
+    # ---- the default pack's routes on one run -------------------------------------------------------------------
+    app.router.routes.extend(one_run)
 
-    @app.get("/api/runs/{run_id}/results/communities", response_model=CommunitiesPage)
-    @guarded
-    def communities(run_id: str, limit: int = Query(results.DEFAULT_LIMIT, ge=1, le=results.MAX_LIMIT),
-                    offset: int = Query(0, ge=0)) -> CommunitiesPage:
-        return results.communities_page(ops.view_run(run_id), limit, offset)
-
-    @app.get("/api/runs/{run_id}/results/community/{key}", response_model=CommunityDetail)
-    @guarded
-    def community(run_id: str, key: str) -> CommunityDetail:
-        return results.community_detail(ops.view_run(run_id), key)
-
-    # ---- review, push, decisions -----------------------------------------------------------------------------
-    @app.get("/api/runs/{run_id}/review", response_model=Review)
-    @guarded
-    def review(run_id: str) -> Review:
-        return ops.review(state, run_id)
-
-    @app.post("/api/runs/{run_id}/push", response_model=PushResult)
-    @guarded
-    def push(run_id: str, body: PushRequest) -> PushResult:
-        return ops.push(state, run_id, body.confirm)
-
-    @app.post("/api/runs/{run_id}/dispositions", response_model=DispositionResult)
-    @guarded
-    def dispositions(run_id: str, body: DispositionRequest) -> DispositionResult:
-        return ops.disposition(state, run_id, body)
-
-    # ---- timeline and code -----------------------------------------------------------------------------------
-    @app.get("/api/runs/{run_id}/timeline", response_model=Timeline)
-    @guarded
-    def timeline(run_id: str, as_of: str | None = None) -> Timeline:
-        return results.timeline(ops.view_run(run_id), as_of)
-
-    @app.get("/api/runs/{run_id}/code", response_model=ShowCode)
-    @guarded
-    def code(run_id: str) -> ShowCode:
-        return results.show_code(ops.view_run(run_id))
+    # ---- every other pack's routes, only when LAB_PACKS names it (decision 57); none by default ----------------
+    register_routes(app, state)
 
     # ---- the MCP tools, then the app (after every API route) -------------------------------------------------
     app.router.routes.extend(mcp_app.routes)

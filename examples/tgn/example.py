@@ -129,7 +129,7 @@ def run_model(run, keys: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     import lab
-    from lab.slice.search import current_slice
+    from lab.packs.fraud.slice.search import current_slice
 
     run = lab.run()
     run_model(run, current_slice(run))

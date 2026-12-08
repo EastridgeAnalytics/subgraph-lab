@@ -10,10 +10,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from lab.common.errors import UpstreamFailed
 from lab.settings import Settings, get_settings
 
 
-class RelateError(RuntimeError):
+class RelateError(UpstreamFailed):
+    """A `relate` command failed (502 at the API)."""
+
     def __init__(self, args: list[str], result: CliResult):
         self.result = result
         super().__init__(f"relate {' '.join(args[:2])} failed ({result.returncode}): {result.error_line()}")

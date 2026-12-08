@@ -1,9 +1,10 @@
-"""Opening Relate stores, and where a run's files live."""
+"""Opening Relate stores, where a run's files live, and what the round trip needs of a run."""
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Protocol
 
 from lab.settings import get_settings
 
@@ -64,6 +65,26 @@ class RunPaths:
         return self.root / "artifacts"
 
 
+class RunLike(Protocol):
+    """A run as `lab.roundtrip` sees it. The lab's `Run` and each pack's run have all of this."""
+
+    id: str
+    paths: RunPaths
+    manifest: Any  # a `lab.contracts.manifest.RunManifest`, or a pack's subclass of it
+
+    def store(self) -> Any:
+        """The run store's writable connection, opened on first use."""
+
+    def push_store(self) -> Any:
+        """The push store's writable connection, opened on first use."""
+
+    def close(self) -> None:
+        """Close both connections, so `relate` can open the stores."""
+
+    def save(self) -> None:
+        """Write the manifest."""
+
+
 def run_paths(run_id: str, data_dir: Path | None = None) -> RunPaths:
     base = Path(data_dir or get_settings().data_dir)
     return RunPaths(run_id=run_id, root=base / "runs" / run_id)
@@ -88,8 +109,3 @@ def newest_run_with(step: str, data_dir: Path | None = None) -> str | None:
         except Exception:  # noqa: BLE001 (a manifest being written right now is skipped, not fatal)
             continue
     return None
-
-
-def summary_cache_path(data_dir: Path | None = None) -> Path:
-    """Summaries are cached across runs on evidence hash plus model (page 05)."""
-    return Path(data_dir or get_settings().data_dir) / "cache" / "summaries.jsonl"

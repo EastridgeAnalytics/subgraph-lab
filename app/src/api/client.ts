@@ -11,6 +11,15 @@ export function isMock(): boolean {
   return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 }
 
+// The next action example. The server answers 404 for its routes while the example is off; the mock does the same unless
+// it is switched on: setMockNextAction(true) in tests, or ?next=1 in the address bar beside ?mock=1.
+let mockNextActionOverride: boolean | null = null;
+export function setMockNextAction(on: boolean | null) { mockNextActionOverride = on; }
+export function isMockNextAction(): boolean {
+  if (mockNextActionOverride !== null) return mockNextActionOverride;
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("next") === "1";
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -27,7 +36,10 @@ function pagingQuery(page?: Paging): string {
 }
 
 async function call<R>(method: "GET" | "POST", path: string, body?: unknown): Promise<R> {
-  if (isMock()) return mockHandler(method, path, body) as Promise<R>;
+  if (isMock()) {
+    if (path.startsWith("/api/next-action") && !isMockNextAction()) throw new ApiError(404, "Not Found");
+    return mockHandler(method, path, body) as Promise<R>;
+  }
   const res = await fetch(path, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -64,4 +76,18 @@ export const api = {
   timeline: (id: string, asOf?: string) =>
     call<T.Timeline>("GET", `/api/runs/${id}/timeline${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}`),
   code: (id: string) => call<T.ShowCode>("GET", `/api/runs/${id}/code`),
+
+  // The next action example (routes under /api/next-action).
+  naRuns: () => call<T.NextActionRunsList>("GET", "/api/next-action/runs"),
+  naStart: () => call<T.NextActionRunStarted>("POST", "/api/next-action/runs", { spec: { source: "neo4j" } }),
+  naRun: (id: string) => call<T.RunManifest>("GET", `/api/next-action/runs/${encodeURIComponent(id)}`),
+  naMapPoints: (id: string) => call<T.NaMapPoints>("GET", `/api/next-action/runs/${encodeURIComponent(id)}/map/points`),
+  naMapTree: (id: string) => call<T.NaMapTree>("GET", `/api/next-action/runs/${encodeURIComponent(id)}/map/tree`),
+  naConversations: (id: string, split: "test" | "holdout") =>
+    call<T.NaConversations>("GET", `/api/next-action/runs/${encodeURIComponent(id)}/conversations?split=${split}`),
+  naConversation: (id: string, conversationId: string) =>
+    call<T.NaConversationDetail>("GET", `/api/next-action/runs/${encodeURIComponent(id)}/conversations/${encodeURIComponent(conversationId)}`),
+  naReview: (id: string) => call<T.NextActionReview>("GET", `/api/next-action/runs/${encodeURIComponent(id)}/review`),
+  naPush: (id: string, confirm: boolean) =>
+    call<T.PushResult>("POST", `/api/next-action/runs/${encodeURIComponent(id)}/push`, { confirm }),
 };

@@ -1,4 +1,5 @@
-"""Run ids, keys and hashes. Every key the lab writes comes from here."""
+"""Run ids, keys and hashes. Every key the lab writes is built from these; a pack's own key rules (the fraud example's
+`alert_key` and `community_key` in `lab.packs.fraud.keys`) call them."""
 from __future__ import annotations
 
 import hashlib
@@ -14,20 +15,17 @@ def run_id(now: datetime | None = None, suffix: str | None = None) -> str:
     return f"run-{now.strftime('%Y%m%dT%H%M%SZ')}-{suffix or secrets.token_hex(3)}"
 
 
-def _sha1(text: str) -> str:
+def sha1_hex(text: str) -> str:
+    """The hex SHA-1 of `text` as UTF-8: the hash behind every key the lab writes."""
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
 
-def alert_key(run: str, account_key: str, window: str) -> str:
-    """sha1(run_id | account_id | window), page 01."""
-    return _sha1(f"{run}|{account_key}|{window}")
-
-
-def community_key(run: str, member_keys: list[str] | set[str]) -> str:
-    """sha1(run_id | lowest member key), page 01. The same members in the same run always give the same key."""
+def group_key(run_id: str, member_keys: list[str] | set[str]) -> str:
+    """sha1(run_id | lowest member key), page 01: the key of a group of nodes found in one run (a community, a
+    cluster). The same members in the same run always give the same key."""
     if not member_keys:
-        raise ValueError("a community needs at least one member")
-    return _sha1(f"{run}|{min(member_keys)}")
+        raise ValueError("a group needs at least one member")
+    return sha1_hex(f"{run_id}|{min(member_keys)}")
 
 
 def canonical_json(obj: Any) -> str:

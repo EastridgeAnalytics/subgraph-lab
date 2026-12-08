@@ -1,5 +1,6 @@
 # subgraph-lab (page 07). `docker compose up` runs the lab against the NEO4J_* in .env (Aura).
 # `docker compose --profile local up` adds the bundled Neo4j with the seed. Every host port is a setting.
+# Next action beside the bank: add `-f compose.next-action.yaml` (page 09, "A judge's path").
 name: subgraph-lab
 
 services:
@@ -8,7 +9,7 @@ services:
       context: .
       args:
         - RELATE_SRC  # unset: the Dockerfile's release URL. See page 07 for a build that cannot reach GitHub
-    image: subgraph-lab:dev
+    image: ${LAB_IMAGE:-subgraph-lab:dev}  # a second clone on this machine can name its own
     env_file:
       - path: .env
         required: false
@@ -28,11 +29,11 @@ services:
       - labdata:/data
 
   generate:
-    image: subgraph-lab:dev
+    image: ${LAB_IMAGE:-subgraph-lab:dev}
     profiles: [local]
     environment:
       DO_NOT_TRACK: "1"
-    command: ["python", "-m", "generator", "--size", "${LAB_SEED_SIZE:-small}", "--seed", "${LAB_SEED:-42}", "--out", "/import"]
+    command: ["python", "-m", "lab.packs.fraud.generator", "--size", "${LAB_SEED_SIZE:-small}", "--seed", "${LAB_SEED:-42}", "--out", "/import"]
     volumes:
       - seedcsv:/import
 
@@ -46,7 +47,7 @@ services:
     volumes:
       - seedcsv:/import:ro
       - neo4jdata:/data
-      - ./generator/import.sh:/seed/import.sh:ro
+      - ./lab/packs/fraud/generator/import.sh:/seed/import.sh:ro
 
   neo4j:
     image: neo4j:2026.08.1
@@ -76,7 +77,7 @@ services:
         condition: service_healthy
     command: ["cypher-shell", "-a", "neo4j://neo4j:7687", "-u", "${NEO4J_USERNAME:-neo4j}", "-p", "${NEO4J_PASSWORD:-subgraph-lab}", "-f", "/seed/schema.cypher"]
     volumes:
-      - ./generator/schema.cypher:/seed/schema.cypher:ro
+      - ./lab/packs/fraud/generator/schema.cypher:/seed/schema.cypher:ro
 
   # Live tests only (`uv run pytest -m live`). They wipe this database, so it is never the bundled demo Neo4j.
   neo4j-test:

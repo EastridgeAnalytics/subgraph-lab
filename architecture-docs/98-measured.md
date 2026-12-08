@@ -4,8 +4,8 @@ Every number the other pages tagged "to measure", measured. Each row names its r
 `tools/measure.py`. A record names the runs it read, the machine, the command and the raw values. Run
 `tests/acceptance/check_measured.py` to check that every number here is in the record its row names (A8).
 
-**These are one laptop's numbers on synthetic data.** They say what the lab does on the seed. They say nothing yet
-about Aura, about real fraud, or about a person reading the screens.
+**These are one laptop's numbers on synthetic data.** They say what the lab does on the seeds, on that laptop and
+on one Aura Free instance. They say nothing about real fraud, real help desks, or a person reading the screens.
 
 ## The machine
 
@@ -31,9 +31,10 @@ Relate is `relate pull` through the Query API. Bolt is the lab's fallback, run o
 | The whole seed, Bolt | 39,481 | 149,937 | 108 s | 435 MB | `20261116-pull-seed-all-bolt` |
 | The 1M graph, Relate | 276,111 | 999,343 | 124 s | 1,677 MB | `20261116-pull-1m-relate` |
 | The 1M graph, Bolt | 276,111 | 999,343 | 400 s | 2,155 MB | `20261116-pull-1m-bolt` |
-| From Aura | | | Waiting for a run on Aura | | |
+| The fraud walk's slice from Aura Free (payments since 20 October), Relate | 28,677 | 30,882 | 13.3 s | Not measured | `20261207-aura-walk` |
 
 - **Relate pulls three to four times faster than the Bolt fallback, at both sizes.** The fallback stays a fallback.
+- From Aura the pull ran over the internet to a Free instance; it is one pull, not a comparison with the local rows.
 - A pull takes the schema's labels and relationship types, so a few unlinked nodes the generator writes stay behind.
 
 ## Relate's memory
@@ -124,21 +125,118 @@ push and one confirm. `tests/acceptance/a1_walk.py` clicks and times it; the ima
 | From `compose up` to a reviewed push | 160 s | `20261116-walk-subgraph-a1` |
 | Building the image first, on a machine that has never built it | 383 s | `20261116-image-subgraph-lab-dev-build` |
 
-- **A1 holds for the machine: under three minutes with the image built, and under ten with the first build.** A
-  person reads each screen, so their time is longer. That is not measured yet.
+Again on 7 December 2026, from a clean clone of the `next-action` branch (both examples in the image, the fraud example
+alone on), with its own project, ports and image tag. Its `up --build` rebuilt the image's dependency layer, because
+the no-cache build before it left no cache to reuse, and the live test suites and the host-and-image probes ran on
+the machine at the same time. The push wrote what the Aura walk's did: 14,579 rows, 7,325 created and 7,254 updated.
+
+| Part | Time | Record |
+|---|---|---|
+| `docker compose up --build`, a rebuild of the dependency layer included | 786 s | `20261207-walk-sgl-na-k-judge` |
+| Connect, Models, Slice and the estimate | 11 s, 0.8 s, 8.6 s | `20261207-walk-sgl-na-k-judge` |
+| The run: pull, first pass, scoring, communities, summaries, review | 138 s | `20261207-walk-sgl-na-k-judge` |
+| Review and push, to "Pushed to the master graph" | 33 s | `20261207-walk-sgl-na-k-judge` |
+| The walk, `compose up` aside | 191 s | `20261207-walk-sgl-na-k-judge` |
+
+- **A1 held on 16 November: under three minutes with the image built, and under ten with the first build.** On 7
+  December, with both examples in the image and other work running on the machine, the walk took 191 s with the image
+  built. The first build took 786 s in that run and 860 s with no cache, so a first run took about 16 to 18 minutes,
+  over A1's 15. A run on a quiet machine is still to measure. A person reads each screen, so their time is longer.
+  That is not measured yet.
 - With TGN ticked the run adds the TGN example's training on every account in the slice: the slow step above.
 
-## The image
+## On Aura Free
 
-The `lab` image: CPU PyTorch, PyTorch Geometric, statsforecast, NetworkX, the Relate 1.0.1 binary and the built app,
-on Debian 13 with Python 3.12.
+Measured by the director on 7 December 2026 from the same Windows host, on an Aura Free instance (Neo4j 5.27-aura
+Enterprise), with the branch at `0d7fa89` (the next-action run at `478d1fb`). The fraud walk is A1's script against the lab with `.env` pointing at Aura
+(run `run-20261207T121508Z-d94558`). Aura Free's smaller published limit is 50,000 nodes and 175,000 relationships.
 
 | What | Value | Record |
 |---|---|---|
-| Size, compressed (what a registry would send) | 1.01 GB | `20261116-image-subgraph-lab-dev` |
-| Size, unpacked on disk | 4.66 GB | `20261116-image-subgraph-lab-dev` |
-| Build from a clean clone with no cache | 383 s | `20261116-image-subgraph-lab-dev-build` |
-| Python distributions in the image, and those with a copyleft or unknown licence | 93, and 0 | `20261116-image-subgraph-lab-dev` |
+| A7: the demo bank loaded into an empty instance, then again | 2 passed, 10 deselected in 108.84 s; 139 s wall | `20261207-aura-a7` |
+| The bank on Aura | 39,565 nodes and 150,000 relationships: Account 10,000, Address 9,851, Device 9,851, Email 9,863, TX 120,000, and 10,000 each of `HAS_ADDRESS`, `HAS_EMAIL`, `USES_DEVICE` | `20261207-aura-a7` |
+| Next action, generated (seed 42, default size) | 5 s | `20261207-aura-nextaction` |
+| Its loader with no option, beside the bank | Refused, 9 s; nothing written | `20261207-aura-nextaction` |
+| Its loader with `--alongside fraud`, then again | 24 s, then 24 s with the counts unchanged | `20261207-aura-nextaction` |
+| What the conversations add | 3,781 nodes, 10,573 relationships | `20261207-aura-nextaction` |
+| Both examples in one database | 43,346 nodes, 160,573 relationships: under the smaller limit | `20261207-aura-nextaction` |
+| The fraud walk: connect, models, slice | 7.7 s, 0.4 s, 18.4 s | `20261207-aura-walk` |
+| The fraud walk: the run (pull, first pass, scoring, summaries, review) | 483.9 s, of which the first pass 170.1 s and the pull step 14.7 s | `20261207-aura-walk` |
+| The fraud walk: review and push | 60.6 s; the push 14,579 rows in 6 entities, 7,325 created and 7,254 updated, 44.8 s | `20261207-aura-walk` |
+| The fraud walk, end to end by script | 571.0 s | `20261207-aura-walk` |
+| Retract by run id | 211 alerts, 172 communities and 1 `LabRun` removed, `risk_*` off 7,254 accounts, 14 s | `20261207-aura-walk` |
+| Next action from Aura: the run, started through the screen's route | 420 s; the pull by Relate 23.9 s, 3,780 nodes and 10,573 relationships | `20261207-aura-nextactionrun` |
+| Its steps: frames, embed, map, train, evaluate, recommend, review | 2 s, 43 s, 163 s, 165 s, 9 s, 3 s, 9 s | `20261207-aura-nextactionrun` |
+| Its map and model | 11 clusters, 0 noise, 45 tree nodes (1, 11, 33); model `7b4d49db7fb105c5` | `20261207-aura-nextactionrun` |
+| Its review, and a person's push | 11 entities, 4,567 rows, 0 missing on master, 0 conflicts; the push 66 s with its review printed, 4,568 rows in 12 entities | `20261207-aura-nextactionrun` |
+
+- **A7 holds.** The demo bank loads into Aura Free, and a second load creates nothing.
+- **Both examples fit Aura Free together**, under the smaller published limit.
+- After the retract every label and relationship-type count was back to the seeds'.
+- The run on Aura took 484 s where the local walk's took 84 s: the first pass alone took 170 s. Why is not measured.
+- **Next action from Aura gives the host's map and model**: the same 45 tree nodes and model hash as the host walk,
+  pulled through Relate from Aura into the host's lab (run `run-20261207T122656Z-be5b13`). A push without the JSON
+  `true` answered 400. On Aura afterwards: one `HAS_MEMBER` per conversation, 140 conversations with an unbroken replay
+  of 410 steps, 1,156 `RECOMMENDED`, one `NextActionRun`. Its map and train times are a loaded machine's. Its second
+  push and its retract are not measured yet.
+
+## The next-action example
+
+Data seed 42 and training seed 42 at the `default` size (700 conversations), on Neo4j 2026.08.1, by the join's
+builder on 6 December 2026. The host run is the walk on [09](09-next-best-action.md), from a clone on the Windows
+host (run `run-20261207T002710Z-8222bc`). The image run is the judges' path from a clean clone, in the lab's Linux
+image under Docker Desktop on the same host. The same seeds give another map and model inside the image than on the
+host; [10](10-maps-and-gnns.md) says where they part.
+
+| What | On the host | In the image | Record |
+|---|---|---|---|
+| The run, start to review | 370.1 s | 852.7 s | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| Pull by relate | 18.9 s: 3,780 nodes, 10,573 relationships | 51.4 s | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| Embed, map, train | 53.5 s, 56.9 s, 213.6 s | 230.8 s, 289.2 s, 238.7 s | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| The cluster tree: root, headline, finer; noise | 1, 11, 33; 0 | 1, 11, 37; 52 | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| The model hash | `7b4d49db7fb105c5` | `bb2bcde18dd6debe` | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| Test defeat: logged, lookup table, learned | 0.296, 0.032, 0.048 | 0.296, 0.032, 0.080 | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| What went back: `ReplayStep` for 140 conversations, `RECOMMENDED` | 410, 1,156 | 419, 1,156 | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+| A person's push | 14.1 s, 4,568 rows in 12 entities | about 13 s, 4,612 rows in 12 entities | `20261207-walk-nextaction-host`, `20261207-walk-nextaction-image` |
+
+On the host only: the review through the lab 2.8 s (4,567 rows, 11 entities); the agent's request 0.8 s, nothing
+sent; the push again 11.2 s, nothing created; the retract 8.2 s. On the image only: `up --build` 1,166 s to the first
+container, 917 s of it exporting and unpacking the image; `generate` and `seed` 20 s and 93 s; `next-action-seed`
+124 s; `down -v` 20 s.
+
+Proved again on 7 December 2026 from a clean clone of the finished branch, with its own project, ports and image
+tag, the run started on the Next action screen and the push confirmed there:
+
+| What | Value | Record |
+|---|---|---|
+| `up --build` with the override, a rebuild of the dependency layer included | 908 s | `20261207-walk-sgl-na-k-nextaction` |
+| The seeds: `generate`, `seed`, `seed-schema`, `next-action-seed` | 8 s, 27 s, 18 s, 33 s | `20261207-walk-sgl-na-k-nextaction` |
+| Start a run, to done | 259 s: pull by relate 11.8 s, embed 21.6 s, map 113.9 s, train 88.2 s, evaluate 7.7 s | `20261207-walk-sgl-na-k-nextaction` |
+| The map and the model | 1, 11, 37 tree nodes and 52 noise; model `bb2bcde18dd6debe`: the join's image numbers again | `20261207-walk-sgl-na-k-nextaction` |
+| Test defeat: logged, lookup table, learned | 0.296, 0.032, 0.080 | `20261207-walk-sgl-na-k-nextaction` |
+| Push to the master graph, confirmed | 11.5 s from the click; 4,612 rows in 12 entities, 3,490 created, 1,122 updated | `20261207-walk-sgl-na-k-nextaction` |
+| `down -v` | 16 s | `20261207-walk-sgl-na-k-nextaction` |
+
+- **On this simulated data a lookup table matches the GNN.** The table's test defeat is lower than the learned
+  policy's on both machines; [09](09-next-best-action.md) has the three training seeds and the intervals.
+- **The same seeds give the same numbers on one machine, not across platforms.** The frames and the graph are the
+  same; Node2Vec's vectors differ in the sixth decimal, UMAP makes that another layout, and the GNN's seeded initial
+  weights differ in the eighth decimal. Page 10 has the steps.
+
+## The image
+
+The `lab` image: CPU PyTorch, PyTorch Geometric, statsforecast, NetworkX, the Relate binary and the built app, on
+Debian 13 with Python 3.12. On 16 November it carried Relate 1.0.1. On 7 December, on the `next-action` branch, it
+carries Relate 1.1.0, both examples and the map libraries (scikit-learn, umap-learn and numba, decision 74); that build
+ran with no cache in a clean clone, its own tag, while the default test suite ran beside it, and 596 s of it was
+Docker Desktop exporting and unpacking the image.
+
+| What | 16 November | 7 December, both examples | Record |
+|---|---|---|---|
+| Size, compressed (what a registry would send) | 1.01 GB | 1.18 GB | `20261116-image-subgraph-lab-dev`, `20261207-image-sgl-na-k-lab-judge-build` |
+| Size, unpacked on disk | 4.66 GB | 5.34 GB | `20261116-image-subgraph-lab-dev`, `20261207-image-sgl-na-k-lab-judge-build` |
+| Build from a clean clone with no cache | 383 s | 860 s | `20261116-image-subgraph-lab-dev-build`, `20261207-image-sgl-na-k-lab-judge-build` |
+| Python distributions in the image, and those with a copyleft or unknown licence | 93, and 0 | 99, and 0 | `20261116-image-subgraph-lab-dev`, `20261207-image-sgl-na-k-lab-judge-build` |
 
 - **No GPL in the image.** `tools/check_licenses.py` reads every distribution's licence from its metadata, inside
   the image. The Debian base carries the usual GNU tools, as every Debian image does; nothing of the lab links them.
@@ -148,6 +246,8 @@ on Debian 13 with Python 3.12.
 
 | What | Why | Record |
 |---|---|---|
-| Pull and push timings from Aura, and loading the seed into Aura Free (A7) | Waiting for a run on Aura. The seed loader and its Aura test are ready | |
+| The next-action example's second push and retract on Aura | The run stays on Aura for a look in Bloom | |
+| Why the next-action map and model differ between the host and the image | Where they part is found, on the maps page; why the rounding differs is not | |
+| Pull from Aura at 1M relationships | Both of Aura Free's published limits are below it; it needs a larger instance | |
 | Cost per summary through the Anthropic API | Waiting for a key; every summary so far came from the template | |
 | How long a person takes to go from `docker compose up` to a reviewed push | The walk above is a script's clicks | |

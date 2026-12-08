@@ -1,4 +1,4 @@
-// The REST contract (lab/contracts/api.py) as TypeScript. Only the director changes it, with a decision on 08.
+// The REST contract (lab/contracts/api.py, lab/packs/fraud/contracts/api.py, lab/packs/next_action/contracts/api.py) as TypeScript. Only the director changes it, with a decision on 08.
 // Keep field names identical to the Python models.
 
 export type Route = "relate" | "bolt";
@@ -116,3 +116,55 @@ export interface DispositionResult { ok: boolean; staged: boolean }
 export interface TimelinePoint { at: string; accounts: number; payments: number; amount: number }
 export interface Timeline { start: string; end: string; as_of?: string | null; points: TimelinePoint[] }
 export interface ShowCode { recipe_yaml: string; python: string }
+
+// ---- The next action example (routes under /api/next-action). Served only while the example is switched on. ----------
+export type NaOutcome = "resolved" | "handed_off" | "asked_for_person" | "abandoned";
+export type NaSplit = "train" | "test" | "holdout";
+export type NaReaction = "helped" | "neutral" | "unhelpful";
+
+export interface NextActionRunSummary {
+  run_id: string; status: StepStatus; created_at: string; finished_at: string | null; steps_done: number; steps_total: number;
+}
+export interface NextActionRunsList { runs: NextActionRunSummary[] }
+export interface NextActionRunStarted { run_id: string; status: "queued" | "done" }
+export interface NextActionReview {
+  run_id: string; plan: PushEntity[]; plan_text: string; staged: Record<string, number>;
+  missing_on_master: Record<string, number>; push_requested_at: string | null;
+}
+
+export interface NaMapPoint {
+  conversation_id: string; x: number; y: number; cluster: number; cluster_key: string | null; fine_cluster_key: string | null;
+  outcome: NaOutcome; defeat: boolean; issue: string; split: NaSplit; turns: number;
+  /** On a scale from 0 to 100, shown as a whole number. */
+  quality: number;
+}
+export interface NaMapPoints { run_id: string; points: NaMapPoint[] }
+export interface NaTreeNode {
+  cluster_key: string; parent_key: string | null; level: 0 | 1 | 2; size: number; headline: boolean; label: number | null;
+  /** "All", "Cluster 3", "Cluster 3.2" (the 2nd finer cluster under headline 3), "Noise cluster 1" (one under the root). */
+  name: string;
+  /** A fraction from 0 to 1. */
+  defeat_rate: number;
+  /** On a scale from 0 to 100. */
+  mean_quality: number;
+  top_issue: string; summary: string; x: number; y: number;
+}
+export interface NaMapTree { run_id: string; nodes: NaTreeNode[] }
+
+export interface NaConversationRow {
+  conversation_id: string; issue: string; outcome: string; defeat: boolean; cluster: number;
+  replay_outcome: string | null; replay_defeat: boolean | null;
+}
+export interface NaConversations { run_id: string; conversations: NaConversationRow[] }
+export interface NaDevice { product: string; family: string; firmware: string }
+export interface NaRecommendation { action_id: string; name: string; score: number; rank: number }
+export interface NaLoggedTurn {
+  index: number; turn_id: string; action_id: string; action_name: string; reaction: NaReaction; recommendations: NaRecommendation[];
+}
+export interface NaReplayStep { index: number; action_id: string; action_name: string; reaction: string }
+export interface NaReplay { outcome: string; defeat: boolean; quality: number; steps: NaReplayStep[] }
+export interface NaConversationDetail {
+  conversation_id: string; issue_reported: string; issue_detected: string; device: NaDevice | null; split: string;
+  outcome: string; defeat: boolean; quality: number; logged: NaLoggedTurn[]; logged_path: string;
+  replay: NaReplay | null; replay_path: string | null;
+}

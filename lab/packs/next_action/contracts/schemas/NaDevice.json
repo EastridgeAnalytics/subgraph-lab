@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "family": {
+      "title": "Family",
+      "type": "string"
+    },
+    "firmware": {
+      "title": "Firmware",
+      "type": "string"
+    },
+    "product": {
+      "title": "Product",
+      "type": "string"
+    }
+  },
+  "required": [
+    "product",
+    "family",
+    "firmware"
+  ],
+  "title": "NaDevice",
+  "type": "object"
+}

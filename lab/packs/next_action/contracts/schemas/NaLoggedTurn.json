@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "NaRecommendation": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "action_id",
+        "name",
+        "score",
+        "rank"
+      ],
+      "title": "NaRecommendation",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "action_name": {
+      "title": "Action Name",
+      "type": "string"
+    },
+    "index": {
+      "title": "Index",
+      "type": "integer"
+    },
+    "reaction": {
+      "enum": [
+        "helped",
+        "neutral",
+        "unhelpful"
+      ],
+      "title": "Reaction",
+      "type": "string"
+    },
+    "recommendations": {
+      "items": {
+        "$ref": "#/$defs/NaRecommendation"
+      },
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "turn_id": {
+      "title": "Turn Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "index",
+    "turn_id",
+    "action_id",
+    "action_name",
+    "reaction",
+    "recommendations"
+  ],
+  "title": "NaLoggedTurn",
+  "type": "object"
+}

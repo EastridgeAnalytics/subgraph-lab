@@ -1,0 +1,38 @@
+{
+ "id": "20261207-walk-nextaction-host",
+ "kind": "walk",
+ "what": "the next-action example at the default size on the host, Neo4j 2026.08.1",
+ "measured_at": "2026-12-07",
+ "runs": [
+  "run-20261207T002710Z-8222bc"
+ ],
+ "command": "python -m lab.packs.next_action generate --size default --seed 42; load; run --neo4j --answers; review; push; push again; retract --confirm",
+ "machine": {
+  "os": "Windows 11, build 26200, Docker Desktop",
+  "relate": "1.1.0"
+ },
+ "shown": {
+  "generate": "7.5 s",
+  "load": "48.2 s, 14,354 nodes and relationships created",
+  "run": "370.1 s",
+  "pull": "18.9 s, 3,780 nodes, 10,573 relationships",
+  "embed": "53.5 s",
+  "map": "56.9 s",
+  "train": "213.6 s",
+  "evaluate": "8.1 s",
+  "recommend": "1.9 s",
+  "review in the run": "6.8 s",
+  "review through the lab": "2.8 s, 11 entities, 4,567 rows",
+  "the agent's request": "0.8 s, nothing sent",
+  "push": "14.1 s, 4,568 rows in 12 entities",
+  "push again": "11.2 s, nothing created",
+  "retract": "8.2 s",
+  "tree": "45 MapCluster: 1, 11, 33; 0 noise",
+  "replay": "410 ReplayStep for 140 conversations",
+  "recommended": "1,156",
+  "model hash": "7b4d49db7fb105c5",
+  "test defeat": "logged 0.296, lookup 0.032, learned 0.048"
+ },
+ "values": {},
+ "note": "Measured by the join's builder on 6 December 2026 (page 09, the join notes); transcribed into this record by the integrator, not written by tools/measure.py."
+}

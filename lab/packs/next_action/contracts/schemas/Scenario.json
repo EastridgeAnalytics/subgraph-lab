@@ -1,0 +1,98 @@
+{
+  "description": "One conversation before any policy acts: who, which device, what they say, and the hidden truth.",
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "customer_id": {
+      "title": "Customer Id",
+      "type": "string"
+    },
+    "detected_issue": {
+      "title": "Detected Issue",
+      "type": "string"
+    },
+    "family": {
+      "title": "Family",
+      "type": "string"
+    },
+    "firmware_id": {
+      "title": "Firmware Id",
+      "type": "string"
+    },
+    "firmware_version": {
+      "title": "Firmware Version",
+      "type": "string"
+    },
+    "model_code": {
+      "title": "Model Code",
+      "type": "string"
+    },
+    "patience": {
+      "title": "Patience",
+      "type": "integer"
+    },
+    "pattern": {
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "decoy",
+        "none"
+      ],
+      "title": "Pattern",
+      "type": "string"
+    },
+    "prior_contacts": {
+      "default": 0,
+      "title": "Prior Contacts",
+      "type": "integer"
+    },
+    "product_id": {
+      "title": "Product Id",
+      "type": "string"
+    },
+    "scenario_id": {
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "string"
+    },
+    "stated_issue": {
+      "title": "Stated Issue",
+      "type": "string"
+    },
+    "true_cause": {
+      "title": "True Cause",
+      "type": "string"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "seed",
+    "customer_id",
+    "asset_id",
+    "product_id",
+    "family",
+    "model_code",
+    "firmware_id",
+    "firmware_version",
+    "stated_issue",
+    "detected_issue",
+    "true_cause",
+    "pattern",
+    "patience",
+    "started_at"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

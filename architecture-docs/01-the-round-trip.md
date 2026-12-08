@@ -1,6 +1,7 @@
 # 01 · The round trip
 
-A slice goes from Aura into Relate, gets enriched, and comes back as a keyed merge after a dry run. Every Relate
+A slice goes from Aura into Relate, gets enriched, and comes back as a keyed merge after a dry run. This page follows
+the fraud example; the next-action example takes the same trip through the write-back engine (below). Every Relate
 behaviour on this page was run against Relate 1.0.1 in wave 0 ([review](reviews/wave-0-relate-1.0.1.md)) and
 again on 1.1.0 ([review](reviews/relate-1.1.0.md)) unless it says "to measure".
 
@@ -73,8 +74,8 @@ scores that moved grouped by size, vectors, and bytes to send.
 - **One confirm, a person's. The confirmed push is the only code path in the lab that writes to the master graph.**
   It is `apply(run, confirm=True)`, reached from the app's Review and push, from
   `python -m lab push RUN_ID --confirm`, and from the `apply_push` tool only when `LAB_PERSON_CONFIRMS` is off. By
-  default the tool asks for the push and sends nothing (decision 54). The seed loader outside it only fills an empty
-  database (decision 52).
+  default the tool asks for the push and sends nothing (decision 54). The seed loaders outside it only fill an empty
+  database (decision 52), or, opt-in, one holding the other example's seed (decision 84, waiting on the owner).
 
 ## Push
 
@@ -94,6 +95,16 @@ push store's uniqueness constraints. A keyed merge creates nodes that do not exi
 - Reviewer decisions travel with the push as `risk_disposition`, with who and when.
 - The Bolt fallback writes scores in batches of 5,000 to 10,000 and vectors in batches of 1,000 to 2,000.
 
+## The write-back engine
+
+`lab/writeback/` is the same trip for any example, driven by a spec the example builds (decision 80): property targets
+(`<prefix>*` on existing nodes, stamped with the run), its own nodes and relationships, and a run marker pushed last.
+From the spec the engine derives the push store's constraints, the `--labels`, the master graph's constraints (the
+example's own labels only), the customer keys checked before a push, the plan's counts, the Bolt fallback and the
+retract by run id. A key another run holds stops a push, as a missing customer key does. The next-action example
+writes back through it ([09](09-next-best-action.md), "What goes back"); the fraud example keeps its own
+`lab/packs/fraud/roundtrip/`, as above.
+
 ## The same Cypher on both sides
 
 A slice query, a pattern check or an as-of filter written against the Relate store runs on Aura unchanged. Relate
@@ -101,9 +112,14 @@ holds the working copy so that stays true.
 
 ## Known gaps
 
-Pull and push were run against a local Neo4j 2026.08.1 in wave 0, not yet against Aura. The Aura columns on the
-measured page wait for credentials.
+Pull and push were run against a local Neo4j 2026.08.1 in wave 0, and against one Aura Free instance on 7 December
+2026: the fraud walk's pull, push and retract, and A7 ([98](98-measured.md)). Not yet at 1M relationships from Aura.
 
 ## Where it lives
 
-`lab/roundtrip/`: pull, the stores, the loader, the delta, push, the manifest.
+`lab/roundtrip/`: the generic mechanics, with public names a pack builds on. The pull into a fresh store and its Bolt
+readers and writer, the loader, the checks on a staged table, the dry run and the ledger with the run marker as an
+argument, the push and its Bolt writes, and the delta's reads. `lab/packs/fraud/roundtrip/`: the payments example on
+top of them, its pull statements and search indexes, its three staged kinds, its review, delta and push with `LabRun`
+last, and its retract. `lab/writeback/`: the write-back engine an example drives with a spec; the round trip's generic
+mechanics underneath it. `lab/common/errors.py`: the error bases the routes and tools answer with one status each.

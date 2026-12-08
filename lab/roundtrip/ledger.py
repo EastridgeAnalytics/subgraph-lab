@@ -1,9 +1,10 @@
 """Push bookkeeping on the run manifest: what landed, what did not, what a resume sends (decision 24).
 
 `relate push` has no resume flag, so `manifest.push` is the lab's own ledger: one `PushEntity` per node label and
-relationship type in the plan, `landed` once its last batch has gone, plus `LabRun`, which is its own push and
-always last (decision 28). A resume pushes the entities that did not land and nothing else. A resent batch is
-harmless because the merge is keyed.
+relationship type in the plan, `landed` once its last batch has gone, plus the run marker, which is its own push and
+always last (decision 28). The marker is a label each pack names and passes in (`marker`): the fraud example's
+`LabRun`, the next-best-action pack's `NextActionRun`. A resume pushes the entities that did not land and nothing
+else. A resent batch is harmless because the merge is keyed.
 
 What `relate push 1.0.1 --json` really prints (wave 1, probed against Neo4j 2026.08.1):
 
@@ -18,7 +19,7 @@ What `relate push 1.0.1 --json` really prints (wave 1, probed against Neo4j 2026
 - A dry run (`--dry-run --json`) prints `"dryRun": true` and the plan, with `batches` as the planned count and
   nothing sent. It does not read the remote: it prints every row as `created` and none as `updated`, before a push and
   after the same push has landed (wave 5c, against the test Neo4j). `parse_report` therefore leaves `created` and
-  `updated` at 0 for a dry run, and `push.preview` fills them from the master graph.
+  `updated` at 0 for a dry run, and each pack's review fills them from the master graph.
 - `--labels A,B` pushes those nodes and the relationships between them; relationships to any other label are
   reported as one `(dangling)` entity and skipped. `--types T` pushes those relationships and their end nodes, and
   reports those end nodes as node entities, so a node entity in a `--types` push covers only the nodes at the end of
@@ -30,10 +31,8 @@ import math
 import re
 from dataclasses import dataclass
 
-from lab.contracts.graph import LABRUN_LABEL
 from lab.contracts.manifest import PushEntity, RunManifest
 
-LABRUN = LABRUN_LABEL
 DANGLING = "(dangling)"  # relate's name for relationships it skipped because an end node was not in the push
 
 _REL = re.compile(r"^\((?P<start>.+?)\)-\[:(?P<type>.+?)\]->\((?P<end>.+)\)$")
@@ -123,37 +122,39 @@ def blockers(plan: list[PushEntity]) -> list[str]:
 
 
 # ---- the ledger on the manifest ----------------------------------------------------------------------------------
-def labrun_entity(landed: bool = False, error: str | None = None) -> PushEntity:
-    return PushEntity(entity=LABRUN, kind="node", total=1, created=1 if landed else 0, batches=1 if landed else 0,
+def marker_entity(marker: str, landed: bool = False, error: str | None = None) -> PushEntity:
+    """The ledger's line for the run marker `marker`, one node pushed on its own."""
+    return PushEntity(entity=marker, kind="node", total=1, created=1 if landed else 0, batches=1 if landed else 0,
                       landed=landed, error=error)
 
 
-def fresh(plan: list[PushEntity]) -> list[PushEntity]:
-    """A new push: every planned entity not landed, then `LabRun`."""
+def fresh(plan: list[PushEntity], marker: str) -> list[PushEntity]:
+    """A new push: every planned entity not landed, then the run marker."""
     entities = [e.model_copy(update={"landed": False, "created": 0, "updated": 0, "batches": 0, "error": None})
                 for e in plan if e.entity != DANGLING]
-    return [*entities, labrun_entity()]
+    return [*entities, marker_entity(marker)]
 
 
 def has_pending(entities: list[PushEntity]) -> bool:
     return any(not e.landed for e in entities)
 
 
-def reconcile(previous: list[PushEntity], plan: list[PushEntity]) -> list[PushEntity]:
+def reconcile(previous: list[PushEntity], plan: list[PushEntity], marker: str) -> list[PushEntity]:
     """A resume: keep what landed, take the plan for everything else. An entity the plan no longer has is dropped."""
     landed = {e.entity: e for e in previous if e.landed}
-    merged = [landed.get(e.entity) or fresh([e])[0] for e in plan if e.entity != DANGLING]
-    merged.append(landed.get(LABRUN) or labrun_entity())
+    merged = [landed.get(e.entity) or fresh([e], marker)[0] for e in plan if e.entity != DANGLING]
+    merged.append(landed.get(marker) or marker_entity(marker))
     return merged
 
 
-def nothing_landed(entities: list[PushEntity]) -> bool:
-    """True when no entity but `LabRun` has landed, so one push of every label does the whole job."""
-    return not any(e.landed for e in entities if e.entity != LABRUN)
+def nothing_landed(entities: list[PushEntity], marker: str) -> bool:
+    """True when no entity but the run marker has landed, so one push of every label does the whole job."""
+    return not any(e.landed for e in entities if e.entity != marker)
 
 
-def pending_labels(entities: list[PushEntity]) -> list[str]:
-    return [e.entity for e in entities if e.kind == "node" and e.entity != LABRUN and not e.landed]
+def pending_labels(entities: list[PushEntity], marker: str) -> list[str]:
+    """The node labels that have not landed, leaving out the run marker, which is pushed last on its own."""
+    return [e.entity for e in entities if e.kind == "node" and e.entity != marker and not e.landed]
 
 
 def pending_types(entities: list[PushEntity]) -> list[str]:

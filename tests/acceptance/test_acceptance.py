@@ -21,8 +21,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from lab.contracts.recipe import Recipe, SearchSpec
-from lab.runs import Run
+from lab.packs.fraud.contracts.recipe import Recipe, SearchSpec
+from lab.packs.fraud.run import Run
 from lab.settings import reload_settings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -32,7 +32,7 @@ R2 = [f"A{i:04d}" for i in range(101, 109)]
 
 def scored(data_dir, fixture_store_path, recipe: Recipe | None = None) -> Run:
     """A fixture run after the first pass and the scoring: what a reviewer opens."""
-    from lab.roundtrip.indexes import create_indexes
+    from lab.packs.fraud.roundtrip.indexes import create_indexes
 
     run = Run.create(recipe or Recipe(models=["node2vec", "communities"]), data_dir=data_dir)
     shutil.copytree(fixture_store_path, run.paths.store)
@@ -52,7 +52,7 @@ def test_a2_every_push_follows_a_dry_run_the_user_saw(live_neo4j, data_dir):
     from lab.api.app import create_app
     from lab.api.ops import LabState
     from lab.api.worker import Worker
-    from tests.push_helpers import account_frame, wipe_lab
+    from tests.fraud.push_helpers import account_frame, wipe_lab
 
     wipe_lab()
     run = Run.create(Recipe(), data_dir=data_dir)
@@ -70,8 +70,8 @@ def test_a2_every_push_follows_a_dry_run_the_user_saw(live_neo4j, data_dir):
 # ---- A3 · pushing the same run twice changes nothing the second time -------------------------------------------------
 @pytest.mark.live
 def test_a3_the_same_push_twice_changes_nothing(live_neo4j, data_dir):
-    from lab.roundtrip.push import apply
-    from tests.push_helpers import account_frame, alert_frame, lab_snapshot, wipe_lab
+    from lab.packs.fraud.roundtrip.push import apply
+    from tests.fraud.push_helpers import account_frame, alert_frame, lab_snapshot, wipe_lab
 
     wipe_lab()
     run = Run.create(Recipe(), data_dir=data_dir)
@@ -87,10 +87,10 @@ def test_a3_the_same_push_twice_changes_nothing(live_neo4j, data_dir):
 
 # ---- A4 · a search slice keeps to k hits and h hops, with the estimate first ------------------------------------------
 def test_a4_a_search_slice_keeps_to_k_and_h_with_the_estimate_first(data_dir, fixture_store_path):
-    from lab.contracts.api import SliceRequest
-    from lab.roundtrip.indexes import create_indexes
-    from lab.slice.estimate import estimate
-    from lab.slice.search import current_slice
+    from lab.packs.fraud.contracts.api import SliceRequest
+    from lab.packs.fraud.roundtrip.indexes import create_indexes
+    from lab.packs.fraud.slice.estimate import estimate
+    from lab.packs.fraud.slice.search import current_slice
 
     run = Run.create(Recipe(), data_dir=data_dir)
     shutil.copytree(fixture_store_path, run.paths.store)
@@ -108,16 +108,17 @@ def test_a4_a_search_slice_keeps_to_k_and_h_with_the_estimate_first(data_dir, fi
 # ---- A5 · an agent runs the loop through the tools and asks for the push; a person's confirm pushes ------------------
 @pytest.mark.live
 def test_a5_an_agent_runs_the_loop_and_asks_and_a_person_pushes(live_neo4j, data_dir, monkeypatch):
-    """The functions the MCP tools call, in the order an agent calls them. tests/test_mcp.py runs the same over the
+    """The functions the MCP tools call, in the order an agent calls them. tests/fraud/test_mcp.py runs the same over the
     MCP transport. `apply_push` is `ops.request_push`: by default it asks and sends nothing (decision 54), and the
     person's confirm is `ops.push`, what the REST route, the app and `python -m lab push` run."""
     from lab.api import ops
     from lab.api.worker import Worker
     from lab.common.neo4j import master_rows
     from lab.contracts.manifest import StepStatus
-    from lab.contracts.tools import EgressIn, SearchSliceIn
+    from lab.packs.fraud.api import ops as fraud
+    from lab.packs.fraud.contracts.tools import EgressIn, SearchSliceIn
     from lab.roundtrip.push import PushNotConfirmed
-    from tests.push_helpers import wipe_lab
+    from tests.fraud.push_helpers import wipe_lab
 
     wipe_lab()
     monkeypatch.delenv("LAB_PERSON_CONFIRMS", raising=False)  # the default: a person confirms
@@ -126,15 +127,15 @@ def test_a5_an_agent_runs_the_loop_and_asks_and_a_person_pushes(live_neo4j, data
     state.worker.start()
     try:
         recipe = Recipe(name="a5", models=["node2vec", "communities"])
-        out = ops.egress(state, EgressIn(recipe=recipe))
+        out = fraud.egress(state, EgressIn(recipe=recipe))
         m = ops.run_status(out.run_id, wait_seconds=240)
         assert m.step("first_pass").status is StepStatus.DONE, m.step("first_pass").note
         spec = SearchSpec(text="money in and out within a day across new accounts", k=10, hops=1)
-        assert ops.search_slice(state, SearchSliceIn(run_id=out.run_id, search=spec)).hits
-        ops.score(state, out.run_id)
+        assert fraud.search_slice(state, SearchSliceIn(run_id=out.run_id, search=spec)).hits
+        fraud.score(state, out.run_id)
         m = ops.run_status(out.run_id, wait_seconds=240)
         assert m.step("score").status is StepStatus.DONE, m.step("score").note
-        assert ops.review(state, out.run_id).plan
+        assert fraud.review(state, out.run_id).plan
 
         def labruns() -> int:
             return master_rows("MATCH (r:LabRun {run_id: $id}) RETURN count(r) AS n", {"id": out.run_id})[0]["n"]
@@ -143,7 +144,7 @@ def test_a5_an_agent_runs_the_loop_and_asks_and_a_person_pushes(live_neo4j, data
             ops.request_push(state, out.run_id, confirm=False)
         asked = ops.request_push(state, out.run_id, confirm=True)  # the agent's apply_push
         assert asked.waiting_for_person and not asked.pushed and labruns() == 0
-        assert ops.review(state, out.run_id).push_requested_at  # what the person sees
+        assert fraud.review(state, out.run_id).push_requested_at  # what the person sees
         assert ops.push(state, out.run_id, confirm=True).pushed  # the person's confirm
         assert labruns() == 1
     finally:
@@ -155,8 +156,8 @@ def test_a5_an_agent_runs_the_loop_and_asks_and_a_person_pushes(live_neo4j, data
 @pytest.mark.live
 def test_a6_a_failed_batch_resumes_and_finishes(live_neo4j, data_dir):
     from lab.common.neo4j import master_rows
-    from lab.roundtrip.push import apply
-    from tests.push_helpers import account_frame, alert_frame, wipe_lab
+    from lab.packs.fraud.roundtrip.push import apply
+    from tests.fraud.push_helpers import account_frame, alert_frame, wipe_lab
 
     wipe_lab()
     run = Run.create(Recipe(), data_dir=data_dir)
@@ -180,7 +181,7 @@ AURA_FREE_SMALLER = {"nodes": 50_000, "relationships": 175_000}  # the product p
 
 
 def test_a7_the_small_seed_fits_aura_frees_smaller_published_limit(tmp_path):
-    subprocess.run([sys.executable, "-m", "generator", "--size", "small", "--out", str(tmp_path)], check=True,
+    subprocess.run([sys.executable, "-m", "lab.packs.fraud.generator", "--size", "small", "--out", str(tmp_path)], check=True,
                    cwd=REPO, env={**os.environ, "DO_NOT_TRACK": "1"}, capture_output=True)
     counts = json.loads((tmp_path / "generator.json").read_text())["counts"]
     nodes, rels = counts["nodes"]["total"], counts["relationships"]["total"]
@@ -190,7 +191,7 @@ def test_a7_the_small_seed_fits_aura_frees_smaller_published_limit(tmp_path):
 @pytest.mark.skipif(not os.environ.get("LAB_AURA_ACCEPTANCE"),
                     reason="needs an empty Aura Free instance in .env and LAB_AURA_ACCEPTANCE=1")
 def test_a7_the_small_seed_loads_into_aura_free():  # pragma: no cover (runs when .env points at Aura)
-    """`python -m generator.load` fills the Aura instance in .env with the small seed, the counts match
+    """`python -m lab.packs.fraud.generator.load` fills the Aura instance in .env with the small seed, the counts match
     generator.json, and a second run creates nothing (decision 52). It never wipes: an instance that holds anything
     but this seed is refused, so start from an empty one."""
     s = reload_settings()
@@ -198,7 +199,7 @@ def test_a7_the_small_seed_loads_into_aura_free():  # pragma: no cover (runs whe
     env = {**os.environ, "DO_NOT_TRACK": "1"}
 
     def load() -> dict:
-        done = subprocess.run([sys.executable, "-m", "generator.load", "--size", "small"], cwd=REPO, env=env,
+        done = subprocess.run([sys.executable, "-m", "lab.packs.fraud.generator.load", "--size", "small"], cwd=REPO, env=env,
                               capture_output=True, text=True, timeout=1800)
         assert done.returncode == 0, done.stderr[-2000:]
         return json.loads(done.stdout.strip().splitlines()[-1].removeprefix("load: "))
@@ -236,7 +237,7 @@ def test_a8_the_check_catches_a_number_with_no_record_and_a_number_its_record_la
 
 # ---- A9 · a summary with a planted number falls back to the template --------------------------------------------------
 def test_a9_a_planted_number_sends_the_summary_to_the_template(data_dir, fixture_store_path):
-    from lab.summaries import describe, read_evidence
+    from lab.packs.fraud.summaries import describe, read_evidence
 
     run = scored(data_dir, fixture_store_path)
     community = pl.read_parquet(run.paths.artifacts / "communities.parquet").sort("score", descending=True)
@@ -253,10 +254,10 @@ def test_a9_a_planted_number_sends_the_summary_to_the_template(data_dir, fixture
 
 # ---- A10 · a factor added to the YAML shows up on the next run, with no code change -----------------------------------
 def test_a10_a_new_factor_needs_no_code_change(data_dir, fixture_store_path, tmp_path, monkeypatch):
-    from lab.scoring.factors import run_factors
+    from lab.packs.fraud.scoring.factors import run_factors
 
     factors = tmp_path / "factors"
-    shutil.copytree(REPO / "factors", factors)
+    shutil.copytree(REPO / "lab" / "packs" / "fraud" / "factors", factors)
     (factors / "busy_device.cypher").write_text(
         "MATCH (a:Account)-[:USES_DEVICE]->(d:Device)<-[:USES_DEVICE]-(o:Account)\n"
         "WHERE $keys IS NULL OR a.account_id IN $keys\n"
@@ -277,12 +278,12 @@ def test_a10_a_new_factor_needs_no_code_change(data_dir, fixture_store_path, tmp
 
 # ---- A11 · how many planted rings came out as one community, and how many look-alikes scored high ---------------------
 def test_a11_ring_recall_is_reported(data_dir, fixture_store_path, truth):
-    from lab.contracts.factors import Policy
-    from lab.scoring.communities import ring_recall
+    from lab.packs.fraud.contracts.factors import Policy
+    from lab.packs.fraud.scoring.communities import ring_recall
 
     run = scored(data_dir, fixture_store_path)
     communities = pl.read_parquet(run.paths.artifacts / "communities.parquet")
-    report = ring_recall(communities, truth, alert_threshold=Policy.load(REPO / "factors" / "policy.yaml").alert_threshold)
+    report = ring_recall(communities, truth, alert_threshold=Policy.load(REPO / "lab" / "packs" / "fraud" / "factors" / "policy.yaml").alert_threshold)
     assert report["rings"] == 2 and report["whole"] == 2, report  # both fixture rings land whole in one community each
     assert report["lookalikes"] == 1 and report["lookalikes_in_high_scoring_community"] is not None
     run.close()

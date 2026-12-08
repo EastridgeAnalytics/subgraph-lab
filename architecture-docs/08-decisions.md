@@ -31,8 +31,10 @@ Settled, then open. A later decision can replace an earlier one. The number stay
     The confirmed push is the lab's only writer to the master graph (the seed loader, decision 52, only fills an
     empty one): the app's route, `python -m lab push`, or `apply_push` with `LAB_PERSON_CONFIRMS` off. By default
     the agent's `apply_push` asks and a person confirms (decision 54).
+    The seed loaders' rule is narrowed by decision 84, which waits on the owner.
 14. **No model code of our own.** Adapters to PyTorch Geometric, the TGB layout, NetworkX and Arrow, and the
     libraries' own examples.
+    Superseded by decisions 81 and 86: the core now holds a map, a GNN encoder and the Node2Vec loop.
 15. **No number is published until it is measured.** Until then it is tagged "to measure", and the README says so.
 16. **Freeze on 9 December 2026, submit by 11 December, 6:00 PM PST.** The final rules (13 November) close entries
     then; judging runs 12 to 16 December and winners are named on 17 December.
@@ -77,6 +79,7 @@ Decisions 18 to 28 come from wave 0, which ran every Relate claim against 1.0.1
     An account query uses that account's own embedding and summary.
 34. **Examples are importable.** `examples/` is a package; the first pass calls the Node2Vec example's `embed`,
     and the scoring reads the TGN example's output, so each model runs in one place.
+    Narrowed by decision 86: the Node2Vec loop lives in the core, and the example passes it on.
 35. **A push never creates a customer node.** Before it sends anything, `apply` checks every account key in the push
     store against the master graph over Bolt and refuses the whole push when any is missing.
 36. **The community score's weights live in the policy file** (`community.weights`, `community.min_size`), beside
@@ -146,6 +149,8 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
     reads first and goes on only when the database is empty or holds this seed and nothing else. A label or type
     outside the seed's, or a node whose key is not one of its keys, is refused before anything is written. A test
     loads the seed both ways into a throwaway Neo4j and requires the same graph. A7 runs it on Aura.
+    The command is `python -m lab.packs.fraud.generator.load` since decision 78; decision 84 (waiting on the owner)
+    narrows the rule for one database holding both examples.
 53. **The run command builds, and a second clone names itself.** `compose.yaml` keeps its fixed project name and
     image tag, so every clone on a machine shares the bundled Neo4j, the runs and the image. The documented command
     is `up --build`, so the image always comes from the code in the folder. A second clone sets
@@ -168,6 +173,210 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
     same list, and this browser forgets it. Before, a fresh browser said "No run yet" while the lab held finished runs.
     The API is unchanged.
 
+Decision 56 is held for other work. Decisions 57 to 86 were made on the `next-action` branch and are not merged.
+57 to 64 are the next-best-action pack's wave 0 ([09](09-next-best-action.md),
+[review](reviews/next-action-wave-0.md)); they were never published, so later work corrected them in place, and the
+[integration notes](reviews/next-action-integration-notes.md) list each correction.
+
+57. **A second use case is a pack, beside the fraud example.** It lives in `lab/packs/next_action/`: inside `lab`, so it
+    ships in the lab's wheel and image with no packaging change and imports the lab's helpers directly, and under
+    `packs/`, so the 2.0 row on [99](99-build-status.md) (model packs per use case) has its place. `LAB_PACKS` names the
+    packs on. Unset, empty or blank, it means `fraud`, the fraud example alone (decision 76), and `.env.example` ships
+    `LAB_PACKS=fraud`; `fraud,next_action` adds this pack; `next_action` alone turns the fraud example off. The core asks
+    `lab.packs` for routes and tools in two places, `create_app` and `build_mcp`. With the fraud example alone, the nine
+    tools, the routes, the screens and the image stay as they are. With this pack on, it adds eleven routes under
+    `/api/next-action/` (six its tools share, five the Next action screen reads), six tools named `next_action_*`, and
+    the screen. A pack run lives under `LAB_DATA_DIR/next_action/runs/`, so the lab's run list, worker and screens never
+    see it, and has its own lock and its own push, because the lab's `apply_push` loads a lab run and pushes the
+    payments shapes.
+58. **The pack's libraries are an optional extra.** scikit-learn (for `sklearn.cluster.HDBSCAN`) and umap-learn are the
+    `next_action` extra: `uv sync --extra next_action`. The lock gained six packages and moved none, and the image's
+    `uv sync --frozen --no-dev` installs no extra. The pack imports them inside functions, its tests skip without them,
+    and a tool that needs them answers 503 with the install command. Every licence is BSD, or Apache 2.0 with the LLVM
+    exception: the licence check reads 109 distributions with nothing to look at. Superseded by decision 74.
+59. **The pack's graph has its own labels and its own seed loader.** `Customer`, `Asset`, `Product`, `Firmware`,
+    `Conversation`, `Turn`, `Action`, `Issue`, `Article`, the pack-written `MapCluster`, `ReplayStep` and `NextActionRun`,
+    and the loader's `NextActionSeed`. None meets a payments name, and a test keeps it so.
+    `python -m lab.packs.next_action load` fills an empty database, or one holding only these labels from the same seed
+    (the fingerprint on `NextActionSeed`), and refuses anything else before it writes, as decision 52 does for the
+    payments seed. Decision 84, which waits on the owner, narrows this for one database holding both examples.
+60. **What the pack writes back, and what it never does.** Through the lab's write-back engine (decision 80), from one
+    spec (`lab/packs/next_action/writeback/spec.py`), it sets `map_*` (`map_x`, `map_y`, `map_cluster`,
+    `map_cluster_key`, `map_leaf_key`, `map_cluster_prob`, stamped `map_run_id` and `map_at`) and `next_action_*`
+    (`next_action_logged_path`; where a replay exists `next_action_replay_path` and `next_action_replay_outcome`;
+    `next_action_embedding` when the run asks; stamped `next_action_run_id` and `next_action_at`) on existing
+    `Conversation` nodes. It creates its own `MapCluster` (one per kept tree node), `ReplayStep` and `NextActionRun`
+    nodes, and `SPLITS_INTO` (parent to child), `HAS_MEMBER` (one per conversation, from the deepest kept node that
+    holds it), `HAS_REPLAY_STEP` (to every step), `REPLAY_NEXT`, `REPLAY_CHOSE` and the keyed `RECOMMENDED`, each with
+    the run id. `ConversationCluster`, `IN_CLUSTER` and `next_action_x`, `_y` and `_cluster*` are retired. Uniqueness
+    constraints go on the master graph for its own three labels only. It never creates or deletes a customer's node.
+    `relate push` merges every node it sends, even in a push of relationships only (measured in wave 0: a missing Turn
+    was created bare), so the review counts every `Conversation`, `Turn` and `Action` key the master graph lacks, and one
+    stops the push, as decision 35 does for accounts. Retract removes one run's writes by its id over Bolt. The push
+    follows decisions 37, 50 and 54.
+61. **`RECOMMENDED` has a key of its own.** `next_action_rec_key`, sha1 of the run, the turn and the action, with a relationship
+    uniqueness constraint in the push store. `relate push` 1.1.0 takes a relationship's merge key from that constraint
+    (or from `--rel-key`), so two runs' recommendations for the same turn and action sit side by side and each retracts
+    by its run id. Without a key, relate keeps one relationship per type per pair, and a later run would overwrite an
+    earlier one.
+62. **The simulator is deterministic and replays with common random numbers.** Every draw is a hash of its parts
+    (scenario seed, step, action, purpose), never a stream, so the same seed and size give byte-identical frames, and
+    another policy run on the same scenarios meets the same customer reaction wherever it takes the same action. A
+    replay is a paired comparison, conversation by conversation.
+63. **The answer key stays out of the graph, and held-out conversations out of training.** True causes, planted
+    patterns, best paths, patience and the oracle quality are Parquet only. The scorecard has two qualities: `quality`,
+    from what a help desk can see, goes on the `Conversation`; `quality_oracle`, with right first action and path
+    efficiency, does not. The map covers every conversation and forms its clusters without outcomes, quality or the
+    survey. The model's training graph holds training conversations only; test and holdout are for evaluation and get
+    the recommendations. *Narrowed, proposed, waiting for the owner:* a replay is the simulator's output, not the answer
+    key. The learned policy's replayed steps on test and holdout conversations go back (as `ReplayStep` chains and the
+    replay path and outcome on the conversation), only for a run from simulated data. It cannot reach training: the
+    pull names only the customer's labels and types, so neither `ReplayStep`, `MapCluster` nor any property the pack
+    writes back comes into a run store's frames or a training graph (`tests/next_action/test_pull.py` and the live
+    loop).
+64. **Each step says what Relate did.** The pack's manifest has a `relate` entry per step and the lab's `routes` and
+    `fallbacks`. The pull goes through `relate pull`; Bolt only when the Query API cannot be reached, with the lab's own
+    rule and its own writer keyed by the pack's labels. A run built from a generator folder records its route as
+    `frames`, never as `relate`.
+
+Decisions 65 to 73 are the pack's three build tracks and their integration, on a branch, not merged.
+
+65. **The map leaves the closing turn out.** A conversation's last turn (confirming, handing off, or the turn the
+    customer gave up on) is its outcome in the agent's own words. It is dropped from the conversation's vector and from
+    the walks Node2Vec takes, so a cluster's defeat rate is something the map found, not something it was told.
+66. **The map reads the device from the conversation's own asset.** The conversation's `ABOUT_ASSET` gives its product
+    family and firmware whether or not the agent looked the device up. Gating the device on a look-up scored worse on the
+    map report, and the map describes the logs; it chooses nothing. The recommender is the other way round: its view has
+    the device only after a look-up, as an agent would.
+67. **The recommender has two heads and prices a departure from the logs.** A value head estimates the conversation's
+    return for each allowed action; a behaviour head estimates what the logged agent does. The policy ranks by value plus
+    `LAB_NEXT_ACTION_DEPARTURE_PRICE` (0.05) times the log of the behaviour probability, so an action the logs almost never took
+    there needs a clearly better estimate to win. It is a ranking, not a probability. The price, the dropout and the head
+    steps are settings on [07](07-what-runs-where.md), the owner's to set.
+68. **The return is the conversation's quality, undiscounted.** Every decision in a conversation is credited with its
+    `quality` / 100, which a help desk can see and which already charges for length. No discount per turn: on the design
+    seed a discount of 0.95 taught the model to skip the two questions a setup question needs. The answer key's
+    `quality_oracle` never reaches training.
+69. **The logged queue has two kinds of agent the view cannot tell apart.** `LAB_NEXT_ACTION_THOROUGH_SHARE` (0.30) of
+    conversations go to a thorough agent who looks the device up early and avoids the planted mistakes; the rest go to
+    the standard rules with them. So the logs hold the right action working in each pattern's context. Each turn's
+    propensity is the exact probability of its action given the view, over the hidden kinds and the exploration.
+70. **The holdout is chosen to show every pattern.** From the test period: the two latest conversations of each planted
+    pattern and the decoy, then the latest others, up to `LAB_NEXT_ACTION_HOLDOUT` (15). It is a walk-through, not a statistic;
+    the test split carries the numbers.
+71. **The map's minimum cluster size is 30.** At 10 the real simulator gave 33 clusters, many for a person to read. On
+    data seed 7 the map report tried 10, 15, 20 and 30 and every one kept P1, P2 and P4 each at 60% or more in one
+    cluster, P1's and P2's cluster defeat above the overall rate, and noise at or under 10%; 30 is the largest, so it is
+    the default. On seed 42 it gives 11 clusters and no noise on the Windows host (inside the Linux image the same
+    seeds leave conversations as noise: [09](09-next-best-action.md)). The cost: P1's cluster grows from 60 conversations at 72%
+    defeat (size 10) to 78 at 55%, so the firmware blind spot reads less sharply. The numbers are on
+    [09](09-next-best-action.md).
+72. **A run from frames records its route on `relate`, not on `routes`.** The lab's `Route` is Relate or Bolt, and the
+    payments contracts stay as they are. A run built from a generator folder has no `routes["pull"]`; its
+    `relate["pull"]` says that no Relate pull and no Neo4j were involved, and its step note says `route frames`.
+73. **`next_action_run` runs the whole run on one background thread.** It makes the run, marks it running and answers at once
+    with the id; the thread holds the run's claim and does pull, frames, map, train, evaluate, recommend and review in
+    that order, each on the manifest. One pack run at a time per lab process: a second is refused with 409, never
+    queued. A run whose spec names no generator folder has no answer key, so its `evaluate` step is skipped with the
+    reason. The push is never part of it.
+74. **The map libraries are default dependencies.** scikit-learn (for HDBSCAN) and umap-learn are in `dependencies`,
+    not an extra: the map is a capability of the lab, not of one pack. scikit-learn is pinned to 1.9 because the cluster
+    tree will read its internals. Six packages joined the lock (joblib, llvmlite, numba, pynndescent, scikit-learn,
+    umap-learn) and none changed version. Measured on 7 December ([98](98-measured.md)): the image is 1.18 GB
+    compressed and 5.34 GB unpacked, against 1.01 and 4.66 on 16 November, and built in 860 s with no cache.
+
+Decisions 75 to 86 make the lab a general core with two worked examples on it, in the order they were made: the
+round trip carved ([notes](reviews/next-action-carve-notes.md)), the fraud example moved into a pack
+([notes](reviews/next-action-fraud-move-notes.md)), the write-back engine ([notes](reviews/next-action-writeback-notes.md)),
+maps and GNNs ([notes](reviews/next-action-map-notes.md)), the join ([notes](reviews/next-action-join-notes.md)) and the
+integration ([notes](reviews/next-action-integration-notes.md)). The merge made none.
+
+75. **The round trip's core is generic and public.** `lab/roundtrip/` holds the mechanics any pack needs, with public
+    names: the fresh store and `relate pull`, the Bolt fallback's readers and its one writer, the loader, the checks on
+    a staged table, the dry run, the ledger, the push and its Bolt writes, and the reads behind a delta. It names no
+    pack's labels and imports no pack. The fraud example's shapes (its pull statements and search indexes, its three
+    staged kinds, its review, delta, push with `LabRun` last, and its retract) live in `lab/packs/fraud/roundtrip/`, and
+    its key rules in `lab/packs/fraud/keys.py`. Errors carry their meaning on a small set of bases in
+    `lab/common/errors.py` (`NotConfirmed`, `RunNotReady`, `NothingStaged`, `InvalidStaged`, `UpstreamFailed`), and
+    `as_api_error` maps each to a status, so the API layer imports no pack. The ledger takes the run marker's label as
+    an argument, so one ledger serves `LabRun` and `NextActionRun`. `lab.common.ids.group_key` is the one formula for a
+    community's key.
+76. **The fraud example is a pack, on by default.** It lives in `lab/packs/fraud/`, and `LAB_PACKS` defaults to `fraud`.
+    The first pack whose package says `LAB_RUNS = True` (the fraud example) is the default pack: its runs are the lab's
+    own (`lab.Run`, `/api/runs`, the worker, `python -m lab run` and `push`), its routes go where the lab has always
+    listed them, around the core's run routes, and its MCP tools and instructions come first. With `LAB_PACKS` unset
+    and with `fraud,next_action`, the fraud example's routes, OpenAPI document, tools and instructions are the same as on
+    `main`.
+77. **The core names no use case.** Nothing under `lab/` but `lab/packs/<name>/` imports a pack by name; the registry in
+    `lab/packs/__init__.py` is the one module that loads one, with `importlib`, and the only one that imports
+    dynamically. `tests/core/test_import_direction.py` holds the line, over every core folder, `lab/writeback/`,
+    `lab/mapping/` and `lab/gnn/` among them.
+78. **The demo bank's commands are `python -m lab.packs.fraud.generator` and `python -m lab.packs.fraud.generator.load`**,
+    with no top-level stub. The generator lives in `lab/packs/fraud/generator/`.
+79. **The factor files live in `lab/packs/fraud/factors/`.** `LAB_FACTORS_FILE` and `LAB_POLICY_FILE` keep their names
+    and, unset, mean the shipped files there, from any working folder.
+80. **One write-back engine in the core, driven by a spec.** `lab/writeback/` stages, reviews, pushes and retracts for
+    any example from a `WritebackSpec` it builds: property targets (`<prefix>*` on existing customer nodes, stamped
+    `<prefix>run_id` and `<prefix>at`), own nodes (stamped `run_id` and `created_at`, deleted by run id), relationships
+    between keyed nodes (a key and a prefix when both ends are the customer's), and a run marker pushed last. The push
+    store's constraints, the `--labels`, the master graph's constraints (own labels and the marker only), the customer
+    keys checked before a push, the plan's counts, the Bolt fallback and the retract all come from the spec. A staged
+    table is its kind's whole set. A key another run holds on the master graph stops a push, as a missing customer key
+    does. The engine keeps decisions 32, 35, 37, 50, 54, 60 and 61 for every example, and names no example's labels. The
+    next-action pack writes back through it; the fraud example keeps its own `lab/packs/fraud/roundtrip/`.
+81. **Maps and GNNs are capabilities of the lab, not of one example.** `lab/mapping/` holds Node2Vec over any
+    heterogeneous graph, the UMAP reductions, one HDBSCAN fit, the cluster tree, the 2-D layout and one entry point,
+    `map_points`; `lab/gnn/` holds frames to `HeteroData`, a heterogeneous GraphSAGE encoder and saved weights with a
+    content hash. Both take their numbers as arguments, read no setting and name no example; a test scans them for an
+    import of a pack or an example and for an example's words. An example builds the vectors or the head and describes
+    what comes back. The next-best-action pack's model composes the core encoder with its head; the encoder is built
+    first, so the same seed trains the same weights (measured on seed 42: every tensor equal), and the hash, which reads
+    tensor names, moved from `cb3067c5a8b480c6` to `7b4d49db7fb105c5`. This supersedes decision 14: the lab has model
+    code of its own, built from PyTorch Geometric's and scikit-learn's parts.
+82. **The cluster tree keeps three tiers from one fit.** The headline clusters' HDBSCAN fit is condensed again at a finer
+    minimum (`LAB_NEXT_ACTION_HDBSCAN_FINE_MIN_CLUSTER`, 10, for the next-action pack) with scikit-learn's
+    `_condense_tree`. Kept: the root, the headline clusters (each an exact node of the finer tree), and the finer tree's
+    leaves under their nearest headline ancestor or the root. Each member attaches once, to the deepest kept node that
+    holds it. A node's key is sha1(run id | lowest member key | size), because the run id and lowest member alone give
+    a parent and its child one key. On seed 42 on the Windows host: 1 root, 11 headline and 33 finer nodes (the finer
+    tree itself: 69 nodes, depth 13, 35 leaves). The internals are guarded by a test and, missing at run time, replaced
+    by two public fits, logged.
+83. **The picture spreads; the clusters do not move.** The 2-D UMAP has its own minimum distance and spread
+    (`LAB_NEXT_ACTION_MAP_MIN_DIST_2D`, `LAB_NEXT_ACTION_MAP_SPREAD_2D`), then points still closer than
+    `LAB_NEXT_ACTION_MAP_SPREAD_RADIUS` map units fan out on a golden-angle spiral, in key order, so no two conversations
+    share a spot. Defaults 0.5, 1.5 and 6, chosen on data seed 42 on the Windows host: of the twelve settings measured
+    ([10](10-maps-and-gnns.md)), the only one that leaves no two conversations within 5 units and keeps the 2-D
+    neighbours' cluster agreement at or above 99% (99.09%). The cost: pattern agreement from 96.19% to 95.74%.
+84. **Decisions 52 and 59, narrowed: one database for both examples, opt-in.** *Proposed, waiting for the owner.* Each
+    seed loader fills an empty database or finishes its own load, and refuses anything else, by default. An explicit
+    option on each (`python -m lab.packs.fraud.generator.load --alongside next_action` or `LAB_SEED_ALONGSIDE=next_action`;
+    `python -m lab.packs.next_action load --alongside fraud` or `LAB_NEXT_ACTION_SEED_ALONGSIDE=fraud`) also accepts the
+    other example's exact labels and relationship types, its write-backs included; the next-action example's data is
+    accepted only with its `NextActionSeed` marker. Neo4j Community and Aura Free hold one database, so this is how the
+    judges' compose override (`compose.next-action.yaml`) and the video put both examples in one. The lab still writes
+    to the master graph only through a confirmed push. The owner's stand-in decided the option; the wording waits on the
+    owner.
+85. **Every kept tree node has a short name.** The core names each node of the cluster tree (`lab.mapping.tree.node_names`)
+    and `map_tree.parquet` carries it as `name`: the root `All`; a headline cluster `Cluster N`, N its label; a finer
+    cluster under headline N `Cluster N.k`; a finer cluster directly under the root, whose members are all headline
+    noise, `Noise cluster k`. k counts from 1 among siblings, the largest first, then by key. The next-action pack
+    writes it back as `MapCluster.name`, so Bloom has something short to caption a node with, and the Next action
+    screen shows it where it showed a 40-character key.
+86. **The core imports no model example; the Node2Vec loop lives in the core.** `lab.mapping.embed.embed` is the lab's
+    one Node2Vec training loop. `examples/node2vec` imports it from there and runs it on a slice, and the fraud example's
+    first pass still calls it through that example (decision 34). The import-direction test refuses `examples` from any
+    core module, so an example may sit on the core and never the reverse. Seed-42 training on the Windows host is
+    bit-identical before and after the move.
+87. **The README is short and drawn.** Decision 46's README, reshaped on 7 December 2026: about 650 words and one
+    table, in nine short sections that open on one sentence, a picture of the round trip and four commands. Its three
+    pictures are SVG files in `architecture-docs/diagrams/`, each with a dark twin for GitHub's dark theme, all six
+    written by `draw.py` there. What left
+    the README went to the pages that already covered it: what the lab needs to 07, the agent's setup to 06, the
+    step, code and page table to the index of these pages, and working on the code to `tests/README.md`. The
+    contest's four points on Relate stay under "How it uses Relate", the AI-use disclosure under "How it was built",
+    and the "read the docs first" rule in the last section. The test counts left the README because no record on 98
+    holds them.
+
 ## Open
 
 | Question | What depends on it | Who |
@@ -178,3 +387,8 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
 | Whether pushed vectors land the way Neo4j's vector index wants | "Similar accounts" on Aura after the push | Data plane |
 | Cost per summary | The default of 20 communities and 50 alerts | Scoring, measured |
 | The first factor list, its weights, and the wording rules for summaries | What ships in `factors.yaml` | The project owner |
+| The next-best-action scorecard's weights and the simulator's shares | What "quality" and "defeat" mean on 09 | The project owner |
+| Whether the 2-D map keeps HDBSCAN's clusters apart in Bloom | The map's picture, and whether to cluster on the 2-D map instead. On the spread coordinates, 99.1% of a conversation's ten nearest neighbours share its cluster at seed 42 on the host (99.2% before the spread) and no two sit within 5 units; nobody has looked in Bloom | A person in Bloom |
+| Decision 63's narrowing and decision 84 | Whether a replay may go back to the graph, and whether one database may hold both examples. The code does both today; the compose override and the video rely on 84 | The project owner |
+| `next_action_embedding` or `map_embedding` | The name each conversation's map vector goes back under, when a run asks for it. Kept as `next_action_embedding` (decision 60) | The project owner |
+| Why the same seeds give another map and model in the Linux image than on the Windows host | Whether a judge's numbers can match page 09's. Where they part is on [09](09-next-best-action.md) | To measure |

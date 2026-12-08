@@ -36,26 +36,25 @@ class NotReady(ApiError):
 
 
 def as_api_error(exc: Exception) -> ApiError:
-    """The `ApiError` for anything a route or tool body can raise. Unforeseen exceptions are logged once."""
+    """The `ApiError` for anything a route or tool body can raise. Unforeseen exceptions are logged once.
+
+    The lab's own exceptions and every pack's subclass one of the bases in `lab.common.errors`, so this maps the bases
+    and imports no pack: `NotConfirmed` 400, `RunNotReady` (`NothingStaged`, a busy run, a step not run) 409,
+    `InvalidStaged` 422, `UpstreamFailed` (Relate, a failed review or push, an unreadable master graph) 502.
+    """
     from neo4j.exceptions import DriverError, Neo4jError
 
-    from lab.api.worker import RunBusy
-    from lab.common.relate_cli import RelateError
-    from lab.roundtrip.delta import DeltaError
-    from lab.roundtrip.pull import PullError
-    from lab.roundtrip.push import PushError, PushNotConfirmed
-    from lab.roundtrip.stage import NothingStaged, StagedError
-    from lab.slice.search import FirstPassNotRun, SliceOverCap
+    from lab.common.errors import InvalidStaged, NotConfirmed, RunNotReady, UpstreamFailed
 
     if isinstance(exc, ApiError):
         return exc
-    if isinstance(exc, PushNotConfirmed):
+    if isinstance(exc, NotConfirmed):
         return ApiError(400, str(exc))
-    if isinstance(exc, RunBusy | NothingStaged | FirstPassNotRun | SliceOverCap | PullError):
+    if isinstance(exc, RunNotReady):
         return ApiError(409, str(exc))
-    if isinstance(exc, StagedError):
+    if isinstance(exc, InvalidStaged):
         return ApiError(422, str(exc))
-    if isinstance(exc, DeltaError | PushError | RelateError):
+    if isinstance(exc, UpstreamFailed):
         return ApiError(502, str(exc))
     if isinstance(exc, Neo4jError | DriverError):
         return ApiError(502, f"the master graph said: {type(exc).__name__}: {str(exc)[:300]}")

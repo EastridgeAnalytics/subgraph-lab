@@ -1,0 +1,39 @@
+{
+ "id": "20261207-walk-sgl-na-k-nextaction",
+ "kind": "walk",
+ "what": "the judges' next-action path from a clean clone: the override up, Start a run on the screen, the push confirmed on the screen",
+ "measured_at": "2026-12-07",
+ "runs": [
+  "run-20261207T132415Z-209a3d"
+ ],
+ "command": "docker compose -f compose.yaml -f compose.next-action.yaml -f SUBNET --profile local up -d --build in a clean clone of next-action at 66633dd (its own project, ports and image tag), then a headless browser at 1280 wide: Start a run, Push to the master graph, Confirm and push",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.1.0",
+  "image": "the lab image, Linux under Docker Desktop (WSL2)"
+ },
+ "shown": {
+  "up --build": "908 s, a rebuild of the dependency layer and the image export included",
+  "the seeds": "generate 8 s, seed 27 s, seed-schema 18 s, next-action-seed 33 s",
+  "Start a run to done": "259 s",
+  "pull by relate": "11.8 s, 3,780 nodes, 10,573 relationships",
+  "frames, embed, map": "1.8 s, 21.6 s, 113.9 s",
+  "dataset, train": "1.2 s, 88.2 s",
+  "evaluate, recommend, review": "7.7 s, 1.7 s, 2.0 s",
+  "tree": "49 MapCluster: 1, 11, 37; 52 noise",
+  "model hash": "bb2bcde18dd6debe",
+  "test defeat": "logged 0.296, lookup 0.032, learned 0.080",
+  "replay": "419 ReplayStep for 140 conversations",
+  "recommended": "1,156",
+  "review": "11 entities, 4,611 rows, 0 missing on master, 0 conflicts",
+  "push, from the click": "11.5 s, 4,612 rows in 12 entities, 3,490 created, 1,122 updated",
+  "down -v": "16 s"
+ },
+ "values": {},
+ "note": "Measured by the integrator's scripts on 7 December 2026; little else of the job ran beside the run (the app tests ended as it began). The step times are the run manifest's."
+}

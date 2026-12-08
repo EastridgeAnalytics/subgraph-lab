@@ -1,0 +1,30 @@
+# How a conversation's scorecard adds up (page 09, "The scorecard"). The owner's to set: these are a starting point
+# chosen so the planted patterns separate on the stub's data, not numbers anyone measured.
+#
+# quality (0-100), from what a help desk can see:
+#   100 * clip(outcome_value - turn_penalty * max(0, turns - free_turns)
+#                            - question_penalty * max(0, clarifying_questions - free_questions)
+#                            - repeat_penalty * repeated_actions, 0, 1)
+# quality_oracle (0-100), with the answer key's parts:
+#   oracle_quality_weight * quality + 100 * (oracle_first_action_weight * right_first_action
+#                                            + oracle_efficiency_weight * path_efficiency)
+outcome_value:
+  resolved: 1.0
+  handed_off_required: 0.9      # a hand-off policy requires (damaged, missing) is a good ending, not defeat
+  handed_off_not_required: 0.3  # defeat
+  abandoned: 0.1
+  asked_for_person: 0.0         # defeat
+free_turns: 4
+turn_penalty: 0.03
+free_questions: 2               # a setup question takes two; long is not bad
+question_penalty: 0.05
+repeat_penalty: 0.10
+oracle_quality_weight: 0.7
+oracle_first_action_weight: 0.15
+oracle_efficiency_weight: 0.15
+# Who answers the survey: the base rate (LAB_NEXT_ACTION_SURVEY_RATE) times this, per outcome. Unhappy customers answer more.
+survey_bias:
+  resolved: 0.8
+  handed_off: 1.0
+  abandoned: 0.6
+  asked_for_person: 1.8

@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "NaMapPoint": {
+      "properties": {
+        "cluster": {
+          "title": "Cluster",
+          "type": "integer"
+        },
+        "cluster_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cluster Key"
+        },
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "defeat": {
+          "title": "Defeat",
+          "type": "boolean"
+        },
+        "fine_cluster_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fine Cluster Key"
+        },
+        "issue": {
+          "title": "Issue",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "resolved",
+            "handed_off",
+            "asked_for_person",
+            "abandoned"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "quality": {
+          "title": "Quality",
+          "type": "number"
+        },
+        "split": {
+          "enum": [
+            "train",
+            "test",
+            "holdout"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "turns": {
+          "title": "Turns",
+          "type": "integer"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "x",
+        "y",
+        "cluster",
+        "cluster_key",
+        "fine_cluster_key",
+        "outcome",
+        "defeat",
+        "issue",
+        "split",
+        "turns",
+        "quality"
+      ],
+      "title": "NaMapPoint",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "points": {
+      "items": {
+        "$ref": "#/$defs/NaMapPoint"
+      },
+      "title": "Points",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "points"
+  ],
+  "title": "NaMapPoints",
+  "type": "object"
+}

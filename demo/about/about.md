@@ -10,7 +10,7 @@ Relate first, then why we built on it, then what you're looking at. The figures 
 
 - **Relate is a graph database that runs inside a program, with the whole graph in one file.** Neo4j released it as open source in November 2026. It copies a piece of a large Neo4j graph out, and puts results back.
 - **subgraph-lab is built on that trip.** Pull a slice out, learn from it with open-source models, review what would change, push it back. Nothing touches the live graph until a person confirms.
-- **What you're looking at is one use case on top: fraud detection and prevention.** Rings of accounts that share a device or an address and pass money round. It is the use case we know best.
+- **What you're looking at is one use case on top: fraud detection and prevention.** Rings of accounts that share a device or an address and pass money round. It is the use case we know best. A second use case, next action, runs on the same core: a help desk's conversations, mapped, and a model that suggests the next step.
 - **An AI agent can do the legwork.** It reads the file through Relate and can change nothing in Neo4j without the same review a person needs.
 - **It is open source, and it is our entry in Neo4j's Relate hackathon.** Anyone with a Neo4j graph can run it.
 
@@ -49,7 +49,7 @@ Before Relate that meant a second graph server, or exporting tables and losing t
 
 ## What you're looking at: fraud detection on top of Relate
 
-Nothing above is about fraud. The loop works on any graph. We picked fraud for the first use case because it is the one we know best, and because a fraud ring is the clearest case of a problem you can only see in the links. The rest of this page is that use case.
+Nothing above is about fraud. The loop works on any graph. We picked fraud for the first use case because it is the one we know best, and because a fraud ring is the clearest case of a problem you can only see in the links. The rest of this page is that use case. The second one, next action, is in the repo beside it.
 
 ### Fraud hides in the connections
 
@@ -110,11 +110,11 @@ The factors, the group score and the evidence-first summaries here come from tha
 
 ## Where it goes next
 
-Nothing in the loop is specific to fraud except the factor file and the demo data. The factor file is the list of warning signs and how much each one counts. The next step is a pack per use case: financial crime, churn, supply chain and identity. Same pull, same review, same push.
+Nothing in the loop is specific to fraud except the factor file and the demo data, and both sit in the fraud example's own folder. The factor file is the list of warning signs and how much each one counts. The next step is a pack per use case: financial crime, churn, supply chain and identity. Same pull, same review, same push.
 
 {{FIG:next}}
 
-That is the plan, on the 2.0 row of [the build plan](https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/architecture-docs/99-build-status.md). Today the lab ships the fraud pack.
+That is the plan, on the 2.0 row of [the build plan](https://github.com/EastridgeAnalytics/subgraph-lab/blob/main/architecture-docs/99-build-status.md). Today the lab ships two use cases. One is the fraud pack. The other is next action: made-up help-desk conversations, drawn as a map where the ones that went badly cluster together, and a graph model that suggests the next step. On that made-up data a simple lookup table suggests as well as the graph model does, and we say so.
 
 ## See it for yourself
 
@@ -133,10 +133,11 @@ Every claim on this page, and where it comes from.
 | Relate 1.0 on 11 November 2026, Apache 2.0 | Relate's releases and its license file |
 | The Relate pieces the lab uses | `README.md`, "How it uses Relate"; `architecture-docs/00-overview.md` |
 | Ring R0006: five accounts, one device, one address, 21 payment cycles, each account scored 0.90, the top group of 172 | `demo/README.md`, the walkthrough run |
-| The demo bank, the answer key, 210 of 211 alerts | `README.md`, "What you will see" |
+| The demo bank, the answer key, 210 of 211 alerts | `README.md`, "The examples"; `demo/README.md`, "How the whole slice did" |
 | The loop, step by step | `README.md`, `architecture-docs/00-overview.md` |
 | 160 seconds from starting the lab to a reviewed push | `architecture-docs/98-measured.md` |
 | The agent: 14 turns, 1.2 minutes, two numbers refused, the push asked for and not sent | `demo/agent.md`, `demo/agent/session.jsonl` |
-| Read only, nine tools, one confirm, the agent asks and a person confirms | `lab/api/mcp_tools.py`, `lab/api/ops.py`, `lab/roundtrip/push.py` |
+| Read only, nine tools, one confirm, the agent asks and a person confirms | `lab/packs/fraud/api/mcp_tools.py`, `lab/api/ops.py`, `lab/packs/fraud/roundtrip/push.py` |
 | The four packs | `architecture-docs/99-build-status.md`, the 2.0 row |
+| The second use case, and the lookup table that does as well | `architecture-docs/09-next-best-action.md` |
 | The figures | `demo/about/figures.js`, built into this page by `demo/build_about.py` |

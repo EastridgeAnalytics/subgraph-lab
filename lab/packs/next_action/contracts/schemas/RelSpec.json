@@ -1,0 +1,39 @@
+{
+  "description": "One relationship type between two labels, read from a frame's two key columns.",
+  "properties": {
+    "end": {
+      "title": "End",
+      "type": "string"
+    },
+    "end_col": {
+      "title": "End Col",
+      "type": "string"
+    },
+    "frame": {
+      "title": "Frame",
+      "type": "string"
+    },
+    "start": {
+      "title": "Start",
+      "type": "string"
+    },
+    "start_col": {
+      "title": "Start Col",
+      "type": "string"
+    },
+    "type": {
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "start",
+    "end",
+    "frame",
+    "start_col",
+    "end_col"
+  ],
+  "title": "RelSpec",
+  "type": "object"
+}

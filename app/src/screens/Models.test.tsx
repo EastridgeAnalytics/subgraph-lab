@@ -189,10 +189,10 @@ test("a factor opens the real file from the lab: its path as the tab, its langua
   const button = screen.getByRole("button", { name: "Show code for factor shared_device_5plus" });
   button.focus();
   const dialog = openFactorCode("shared_device_5plus");
-  expect(dialog).toHaveTextContent("factors/shared_device.cypher");
+  expect(dialog).toHaveTextContent("lab/packs/fraud/factors/shared_device.cypher");
   await waitFor(() => expect(shown(dialog)).toContain("MATCH (a:Account)-[:USES_DEVICE]->(d:Device)<-[:USES_DEVICE]-(other:Account)"));
   expect(source).toHaveBeenCalledWith("shared_device_5plus");
-  expect(within(dialog).getByRole("tab", { name: "factors/shared_device.cypher" })).toHaveAttribute("aria-selected", "true");
+  expect(within(dialog).getByRole("tab", { name: "lab/packs/fraud/factors/shared_device.cypher" })).toHaveAttribute("aria-selected", "true");
   expect(within(dialog).getByText("Cypher")).toBeInTheDocument();
   expect(dialog.querySelector("pre code")).toHaveClass("language-cypher");
   expect(within(dialog).getByText(/read only/)).toBeInTheDocument();
@@ -205,13 +205,13 @@ test("a factor opens the real file from the lab: its path as the tab, its langua
 
 test("the text, language and path in the panel are the ones api.source answered", async () => {
   vi.spyOn(api, "source").mockResolvedValue({
-    name: "velocity_anomaly", path: "lab/scoring/velocity.py", language: "python", text: "def score(run, factor, keys):\n    return 1\n",
+    name: "velocity_anomaly", path: "lab/packs/fraud/scoring/velocity.py", language: "python", text: "def score(run, factor, keys):\n    return 1\n",
   });
   mount();
   await loaded();
   const dialog = openFactorCode("velocity_anomaly");
   await waitFor(() => expect(shown(dialog)).toBe("def score(run, factor, keys):\n    return 1\n"));
-  expect(within(dialog).getByRole("tab", { name: "lab/scoring/velocity.py" })).toBeInTheDocument();
+  expect(within(dialog).getByRole("tab", { name: "lab/packs/fraud/scoring/velocity.py" })).toBeInTheDocument();
   expect(within(dialog).getByText("Python")).toBeInTheDocument();
   expect(dialog.querySelector("pre code")).toHaveClass("language-python");
 });
@@ -231,7 +231,7 @@ test("while the file loads the panel says so, and if it fails it says why and Tr
   expect(shown(dialog)).toContain("- id: shared_device_5plus\n");
 
   fireEvent.click(within(notice).getByRole("button", { name: "Try again" }));
-  fireEvent.click(within(dialog).getByRole("tab", { name: "factors/shared_device.cypher" }));
+  fireEvent.click(within(dialog).getByRole("tab", { name: "lab/packs/fraud/factors/shared_device.cypher" }));
   await waitFor(() => expect(shown(dialog)).toContain("MATCH (a:Account)"));
   expect(source).toHaveBeenCalledTimes(2);
   expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
@@ -265,10 +265,10 @@ test("a python factor and a model factor open their real files and name their fu
   mount();
   await loaded();
   let dialog = openFactorCode("velocity_anomaly");
-  expect(dialog).toHaveTextContent("lab/scoring/velocity.py");
+  expect(dialog).toHaveTextContent("lab/packs/fraud/scoring/velocity.py");
   await waitFor(() => expect(within(dialog).getByText("Python")).toBeInTheDocument());
   fireEvent.click(within(dialog).getByRole("tab", { name: "Factor file entry" }));
-  expect(shown(dialog)).toContain("  function: lab.scoring.velocity:score\n");
+  expect(shown(dialog)).toContain("  function: lab.packs.fraud.scoring.velocity:score\n");
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
 
   dialog = openFactorCode("tgn");
@@ -352,6 +352,7 @@ test("weights and thresholds can be edited here, show their effect, and go nowhe
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
 
   expect(card("Risk factors")).toHaveTextContent(/is where they live, and the lab has no route that saves them/);
+  expect(card("Risk factors")).toHaveTextContent("The factor file, lab/packs/fraud/factors/factors.yaml as shipped,");
   expect(window.localStorage.getItem(STORAGE_KEY)).toBe(before); // nothing reached the recipe
   for (const call of calls) expect(call).not.toHaveBeenCalled();
 

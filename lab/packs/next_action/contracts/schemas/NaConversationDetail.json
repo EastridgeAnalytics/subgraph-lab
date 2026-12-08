@@ -1,0 +1,248 @@
+{
+  "$defs": {
+    "NaDevice": {
+      "properties": {
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "firmware": {
+          "title": "Firmware",
+          "type": "string"
+        },
+        "product": {
+          "title": "Product",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product",
+        "family",
+        "firmware"
+      ],
+      "title": "NaDevice",
+      "type": "object"
+    },
+    "NaLoggedTurn": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "action_name": {
+          "title": "Action Name",
+          "type": "string"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "reaction": {
+          "enum": [
+            "helped",
+            "neutral",
+            "unhelpful"
+          ],
+          "title": "Reaction",
+          "type": "string"
+        },
+        "recommendations": {
+          "items": {
+            "$ref": "#/$defs/NaRecommendation"
+          },
+          "title": "Recommendations",
+          "type": "array"
+        },
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "turn_id",
+        "action_id",
+        "action_name",
+        "reaction",
+        "recommendations"
+      ],
+      "title": "NaLoggedTurn",
+      "type": "object"
+    },
+    "NaRecommendation": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "action_id",
+        "name",
+        "score",
+        "rank"
+      ],
+      "title": "NaRecommendation",
+      "type": "object"
+    },
+    "NaReplay": {
+      "properties": {
+        "defeat": {
+          "title": "Defeat",
+          "type": "boolean"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "quality": {
+          "title": "Quality",
+          "type": "number"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/NaReplayStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome",
+        "defeat",
+        "quality",
+        "steps"
+      ],
+      "title": "NaReplay",
+      "type": "object"
+    },
+    "NaReplayStep": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "action_name": {
+          "title": "Action Name",
+          "type": "string"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "reaction": {
+          "title": "Reaction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "action_id",
+        "action_name",
+        "reaction"
+      ],
+      "title": "NaReplayStep",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "defeat": {
+      "title": "Defeat",
+      "type": "boolean"
+    },
+    "device": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NaDevice"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "issue_detected": {
+      "title": "Issue Detected",
+      "type": "string"
+    },
+    "issue_reported": {
+      "title": "Issue Reported",
+      "type": "string"
+    },
+    "logged": {
+      "items": {
+        "$ref": "#/$defs/NaLoggedTurn"
+      },
+      "title": "Logged",
+      "type": "array"
+    },
+    "logged_path": {
+      "title": "Logged Path",
+      "type": "string"
+    },
+    "outcome": {
+      "title": "Outcome",
+      "type": "string"
+    },
+    "quality": {
+      "title": "Quality",
+      "type": "number"
+    },
+    "replay": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NaReplay"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "replay_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Replay Path"
+    },
+    "split": {
+      "title": "Split",
+      "type": "string"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "issue_reported",
+    "issue_detected",
+    "device",
+    "split",
+    "outcome",
+    "defeat",
+    "quality",
+    "logged",
+    "logged_path",
+    "replay",
+    "replay_path"
+  ],
+  "title": "NaConversationDetail",
+  "type": "object"
+}

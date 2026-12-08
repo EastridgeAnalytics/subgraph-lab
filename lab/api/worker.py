@@ -1,7 +1,8 @@
 """The worker: queued runs, one at a time, in a background thread.
 
 `POST /api/runs`, `POST /api/slice/run` and `POST /api/runs/{id}/resume` create or find a run, `submit` its id and
-return at once. The thread takes the ids in order and calls `lab.pipeline.resume(run)`. The pipeline records a
+return at once. The thread takes the ids in order and calls the default pack's `pipeline.resume(run)` (`lab.packs`;
+the fraud example's, `lab.packs.fraud.pipeline.resume`). The pipeline records a
 failure on the manifest and raises; the worker logs it and carries on with the next run. It never pushes: the push is
 `ops.push`, behind a confirm.
 
@@ -17,6 +18,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from lab.api.view import read_manifest
+from lab.common.errors import RunNotReady
 from lab.common.log import get_logger
 from lab.common.store import list_runs, run_paths
 from lab.contracts.manifest import StepStatus
@@ -26,13 +28,13 @@ log = get_logger("api.worker")
 STOP_WAIT = 20.0  # seconds `stop` waits for a step that is still running; the thread is a daemon either way
 
 
-class RunBusy(RuntimeError):
+class RunBusy(RunNotReady):
     """The run is queued, running, or in use by another request."""
 
 
 class Worker:
     def __init__(self, runner: Callable[[object], object] | None = None, *, on_idle: Callable[[], None] | None = None):
-        """`runner(run)` is `lab.pipeline.resume` unless a test passes another. `on_idle()` is called after every run,
+        """`runner(run)` is the default pack's `pipeline.resume` unless a test passes another. `on_idle()` is called after every run,
         whatever happened to it (the app uses it to make the Relate server look at the newest run)."""
         self._runner = runner
         self._on_idle = on_idle
@@ -92,19 +94,17 @@ class Worker:
                         log.exception("the worker's idle hook failed")
 
     def _run(self, run_id: str, until: str | None = None) -> None:
-        from lab.runs import Run
+        from lab.packs import default_hook
 
         try:
-            run = Run(run_id)  # RunManifest.save retries, so a poll of the manifest never fails the pipeline's save
+            run = default_hook("run", "Run")(run_id)  # RunManifest.save retries, so a poll of the manifest never fails the pipeline's save
         except Exception:  # noqa: BLE001
             log.exception("run %s could not be opened; skipped", run_id)
             return
         try:
             runner = self._runner
             if runner is None:
-                import lab.pipeline
-
-                runner = lab.pipeline.resume  # looked up now, so a test can patch it
+                runner = default_hook("pipeline", "resume")  # looked up now, so a test can patch it
             runner(run) if until is None else runner(run, until=until)
         except Exception as e:  # noqa: BLE001 (the pipeline has put the failure on the manifest; the worker goes on)
             log.warning("run %s stopped: %s: %s", run_id, type(e).__name__, str(e)[:300])

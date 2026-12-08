@@ -1,19 +1,19 @@
-"""See lab/runs.py for the function this track provides.
+"""The round trip's generic mechanics: pull into a fresh store, stage, the dry run and the ledger, push and its Bolt
+fallback, and the reads behind a delta. A pack gives them its labels, keys and shapes. The fraud example's halves are
+in `lab.packs.fraud.roundtrip`, the next-best-action pack's in `lab.packs.next_action`.
 
-The functions live in the submodules (`lab.roundtrip.pull.pull`, `lab.roundtrip.stage.stage`,
-`lab.roundtrip.push.preview`, `lab.roundtrip.push.apply`, `lab.roundtrip.retract.retract`, ...). Exporting a function
-named like its module would hide the module, so `pull`, `stage` and `retract` are not re-exported here.
+The functions live in the submodules (`lab.roundtrip.pull.fetch`, `lab.roundtrip.push.relate_call`,
+`lab.roundtrip.ledger.fresh`, ...). Only the errors and the loader are re-exported here.
 """
+from lab.common.errors import NothingStaged
 from lab.roundtrip.delta import DeltaError
-from lab.roundtrip.indexes import create_indexes, ensure_account_constraint
 from lab.roundtrip.loader import LoadError, LoadStats, load_rows
 from lab.roundtrip.pull import PullError, PullResult, StoreNotEmpty
 from lab.roundtrip.push import PushError, PushNotConfirmed
-from lab.roundtrip.retract import RetractNotConfirmed, RetractResult
-from lab.roundtrip.stage import NothingStaged, StagedError, stage_disposition
+from lab.roundtrip.retract import RetractNotConfirmed
+from lab.roundtrip.stage import StagedError
 
 __all__ = [
-    "create_indexes", "ensure_account_constraint", "DeltaError", "LoadError", "LoadStats", "load_rows",
-    "NothingStaged", "PullError", "PullResult", "PushError", "PushNotConfirmed", "RetractNotConfirmed",
-    "RetractResult", "StagedError", "StoreNotEmpty", "stage_disposition",
+    "DeltaError", "LoadError", "LoadStats", "load_rows", "NothingStaged", "PullError", "PullResult", "PushError",
+    "PushNotConfirmed", "RetractNotConfirmed", "StagedError", "StoreNotEmpty",
 ]

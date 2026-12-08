@@ -89,10 +89,14 @@ The Markdown review pack, the single-file run, the in-browser timeline, a local 
 any model code of our own, retraining on dispositions, suppressions, whole-graph communities, 10M and 50M runs,
 history and compare, the PyG remote backend, Aura Graph Analytics write-back, sign-in and roles.
 
+Past 1.0, the `next-action` branch makes the lab a general core with two worked examples: the fraud example these
+requirements describe, unchanged, and next action ([09](09-next-best-action.md)). Its core has model code of its own
+(decisions 81 and 86). None of that is a requirement of 1.0, and A1 to A11 still test the fraud example.
+
 ## Open questions
 
-TGB's licence, pull and push speed against Aura, live reads beside the writer, Aura Free's real limit, pushed
-vectors in Neo4j's index, and summary cost. The first factor list, weights and summary wording are the project
+TGB's licence, pull and push speed against Aura (measured once, on Aura Free, on [98](98-measured.md)), live reads
+beside the writer, Aura Free's real limit, pushed vectors in Neo4j's index, and summary cost. The first factor list, weights and summary wording are the project
 owner's call.
 
 ## Success

@@ -1,0 +1,65 @@
+{
+  "description": "How the scorecard adds up. The shipped numbers are a starting point; the owner sets them\n(`lab/packs/next_action/scorecard.yaml`, or LAB_NEXT_ACTION_SCORECARD_FILE).",
+  "properties": {
+    "free_questions": {
+      "title": "Free Questions",
+      "type": "integer"
+    },
+    "free_turns": {
+      "title": "Free Turns",
+      "type": "integer"
+    },
+    "oracle_efficiency_weight": {
+      "title": "Oracle Efficiency Weight",
+      "type": "number"
+    },
+    "oracle_first_action_weight": {
+      "title": "Oracle First Action Weight",
+      "type": "number"
+    },
+    "oracle_quality_weight": {
+      "title": "Oracle Quality Weight",
+      "type": "number"
+    },
+    "outcome_value": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Outcome Value",
+      "type": "object"
+    },
+    "question_penalty": {
+      "title": "Question Penalty",
+      "type": "number"
+    },
+    "repeat_penalty": {
+      "title": "Repeat Penalty",
+      "type": "number"
+    },
+    "survey_bias": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Survey Bias",
+      "type": "object"
+    },
+    "turn_penalty": {
+      "title": "Turn Penalty",
+      "type": "number"
+    }
+  },
+  "required": [
+    "outcome_value",
+    "free_turns",
+    "turn_penalty",
+    "free_questions",
+    "question_penalty",
+    "repeat_penalty",
+    "oracle_quality_weight",
+    "oracle_first_action_weight",
+    "oracle_efficiency_weight",
+    "survey_bias"
+  ],
+  "title": "ScorecardWeights",
+  "type": "object"
+}

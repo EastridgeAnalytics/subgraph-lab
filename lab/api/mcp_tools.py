@@ -1,12 +1,13 @@
-"""The lab's nine MCP tools (page 06), on the same functions as the REST routes.
+"""The lab's MCP server (page 06): every pack's tools, on the same functions as its REST routes (`lab.packs.mcp_tools`).
 
-`lab.contracts.tools.TOOLS` names them, with each one's input and output model. Each tool takes its input model's
-fields as its arguments (an agent sends `{"run_id": ..., "confirm": true}`, not a wrapper) and returns its output model,
-so the schemas an agent reads are the contract's.
+Each pack's contracts name its tools, with each one's input and output model (the fraud example's nine in
+`lab.packs.fraud.contracts.tools.TOOLS`). Each tool takes its input model's fields as its arguments (an agent sends
+`{"run_id": ..., "confirm": true}`, not a wrapper) and returns its output model, so the schemas an agent reads are the
+contract's.
 
 `apply_push` refuses unless `confirm` is true (A5), before anything is opened. Then, by default, it asks for the push and
-sends nothing: a person confirms it (decision 54, `ops.request_push`). A failure an agent should read comes back as a
-tool error with one plain sentence; the same sentence a route would put in `{"detail": ...}`.
+sends nothing: a person confirms it (decision 54, `lab.api.ops.request_push`). A failure an agent should read comes back
+as a tool error with one plain sentence; the same sentence a route would put in `{"detail": ...}`.
 
 A field's constraints go into the tool's signature with its type (decision 50). The SDK checks a call's arguments
 against a model of its own, built from that signature, before the contract's model sees them. With the type alone it
@@ -24,30 +25,8 @@ from pydantic import BaseModel
 
 from lab.api import ops
 from lab.api.errors import as_api_error
-from lab.contracts.tools import TOOLS
-
-INSTRUCTIONS = (
-    "subgraph-lab: pull a slice of the master graph into a run store (egress, queued: poll run_status until "
-    "first_pass is done), search it (search_slice), score it (score, queued: poll run_status until score is done), "
-    "read the dry-run plan (preview_push), and ask for the push (apply_push, which needs confirm set to the JSON "
-    "boolean true and a fresh preview_push; by default it sends nothing and a person confirms the push, and with "
-    "LAB_PERSON_CONFIRMS off it pushes). Read the subgraph itself through Relate's own MCP server, read-only."
-)
-
-
-def implementations(state: ops.LabState) -> dict[str, Callable[[Any], BaseModel]]:
-    """Tool name to the function that does it, taking the tool's input model."""
-    return {
-        "egress": lambda i: ops.egress(state, i),
-        "run_status": lambda i: ops.run_status(i.run_id, i.wait_seconds),
-        "search_slice": lambda i: ops.search_slice(state, i),
-        "score": lambda i: ops.score(state, i.run_id),
-        "preview_push": lambda i: ops.review(state, i.run_id),
-        "apply_push": lambda i: ops.request_push(state, i.run_id, i.confirm),  # decision 54: a person confirms
-        "explain_alert": lambda i: ops.explain(i.run_id, i.key),
-        "describe_alert": lambda i: ops.describe(state, i),
-        "graph_diff": lambda i: ops.graph_diff(i),
-    }
+from lab.packs import instructions as pack_instructions
+from lab.packs import mcp_tools as pack_tools
 
 
 def _tool(name: str, model_in: type[BaseModel], model_out: type[BaseModel], call: Callable[[Any], BaseModel],
@@ -75,9 +54,10 @@ def _tool(name: str, model_in: type[BaseModel], model_out: type[BaseModel], call
 
 
 def build_mcp(state: ops.LabState) -> MCPServer:
-    """The nine tools on one MCP server, ready to be served over streamable HTTP."""
-    server = MCPServer("subgraph-lab", instructions=INSTRUCTIONS)
-    calls = implementations(state)
-    for name, (model_in, model_out, description) in TOOLS.items():
-        server.add_tool(_tool(name, model_in, model_out, calls[name], description), name=name, description=description)
+    """The tools of every pack `LAB_PACKS` turns on, on one MCP server, ready to be served over streamable HTTP: the
+    default pack's first (the fraud example's nine, by default), then each other pack's (decision 57). The default pack's
+    instructions are the server's."""
+    server = MCPServer("subgraph-lab", instructions=pack_instructions())
+    for name, model_in, model_out, call, description in pack_tools(state):
+        server.add_tool(_tool(name, model_in, model_out, call, description), name=name, description=description)
     return server

@@ -1,0 +1,53 @@
+{
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "article_topic": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Article Topic"
+    },
+    "ends_conversation": {
+      "default": false,
+      "title": "Ends Conversation",
+      "type": "boolean"
+    },
+    "kind": {
+      "enum": [
+        "ask",
+        "lookup",
+        "article",
+        "procedure",
+        "handoff",
+        "close"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "needs_lookup": {
+      "default": false,
+      "title": "Needs Lookup",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "action_id",
+    "name",
+    "kind"
+  ],
+  "title": "ActionSpec",
+  "type": "object"
+}

@@ -1,0 +1,92 @@
+{
+  "properties": {
+    "cluster_key": {
+      "title": "Cluster Key",
+      "type": "string"
+    },
+    "defeat_rate": {
+      "title": "Defeat Rate",
+      "type": "number"
+    },
+    "headline": {
+      "title": "Headline",
+      "type": "boolean"
+    },
+    "label": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Label"
+    },
+    "level": {
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "title": "Level",
+      "type": "integer"
+    },
+    "mean_quality": {
+      "title": "Mean Quality",
+      "type": "number"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "parent_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Parent Key"
+    },
+    "size": {
+      "title": "Size",
+      "type": "integer"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "top_issue": {
+      "title": "Top Issue",
+      "type": "string"
+    },
+    "x": {
+      "title": "X",
+      "type": "number"
+    },
+    "y": {
+      "title": "Y",
+      "type": "number"
+    }
+  },
+  "required": [
+    "cluster_key",
+    "parent_key",
+    "level",
+    "size",
+    "headline",
+    "label",
+    "name",
+    "defeat_rate",
+    "mean_quality",
+    "top_issue",
+    "summary",
+    "x",
+    "y"
+  ],
+  "title": "NaTreeNode",
+  "type": "object"
+}

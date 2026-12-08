@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "Recommendation": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "action_id",
+        "name",
+        "score",
+        "rank"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "allowed": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed",
+      "type": "array"
+    },
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "logged_action": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Logged Action"
+    },
+    "model_hash": {
+      "title": "Model Hash",
+      "type": "string"
+    },
+    "recommendations": {
+      "items": {
+        "$ref": "#/$defs/Recommendation"
+      },
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "step": {
+      "title": "Step",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id",
+    "model_hash",
+    "conversation_id",
+    "step",
+    "allowed",
+    "recommendations"
+  ],
+  "title": "NextActionRecommendOut",
+  "type": "object"
+}

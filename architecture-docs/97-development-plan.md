@@ -34,7 +34,7 @@ Nothing on this page is built. Each wave ends with [99](99-build-status.md) upda
 - **Three lessons from an earlier multi-agent build, baked into every brief.** One: the same job gets done three
   ways in three folders unless the shared helpers exist first, so wave 0 ships `lab/common/` and every brief
   names the helper to use. Two: judgment numbers (weights, thresholds, `k`, `h`, the cap, batch sizes, how many
-  summaries) drift into code unless they have one home, so they live in `lab/settings.py` and `factors/`, and a
+  summaries) drift into code unless they have one home, so they live in `lab/settings.py` and `lab/packs/fraud/factors/`, and a
   builder that needs a new one adds it there with a line in the settings table on 07. Three: a fallback that
   hides a failure is a bug, so every fallback records which route ran and why, on the run manifest.
 - **The local Neo4j first.** `docker compose --profile local up` runs a Neo4j community image with the seed, and
@@ -116,7 +116,7 @@ Done means: `uv run pytest -q` green on the fixture, `npm test` green on the she
 
 Three builders at a time: 1a, 1b, 1c first; 1d when one finishes; 1e after 1b merges.
 
-### 1a · generator and seed (`generator/`)
+### 1a · generator and seed (`lab/packs/fraud/generator/`)
 
 Accounts with devices, emails and addresses as spokes; payments over time; planted mule rings, structuring under
 a round threshold, and rapid pass-through, each with a ring id; look-alikes: a family on one laptop, a payroll
@@ -132,7 +132,7 @@ the Bolt fallback, parallel reads by key range through the driver, loaded with `
 manifest; vector and full-text index creation after every pull; the loader that starts at 20,000 rows, raises
 until refused, halves on refusal. Tests: unit on the fixture; `live` against compose. Rows 3 and 4 on 99.
 
-### 1c · adapters (`lab/adapters/`)
+### 1c · adapters (`lab/packs/fraud/adapters/`)
 
 `table()` through `execute_arrow`, `to_pyg()`, `to_temporal()` in the TGB layout, `to_networkx()` weighted by
 relationship kind, `to_series()` in Nixtla's long format. One test per adapter on the fixture, shapes and dtypes
@@ -156,14 +156,14 @@ a hand-made table; dry run; push; open Neo4j Browser and see `LabRun`. Report in
 
 ## Wave 2 · find and score
 
-### 2a · first pass and the search slice (`lab/slice/`)
+### 2a · first pass and the search slice (`lab/packs/fraud/slice/`)
 
 Node2Vec from PyG's example on the slice, embeddings into the vector index; template account summaries into the
 full-text index; the hybrid search statement from 02 with rank fusion, `k`, `h`, the cap and the estimate; the
 three slicers behind one interface. Tests: a search slice keeps to `k` hits and `h` hops, estimate first (A4).
 Rows 4 and 5 on 99.
 
-### 2b · factors, policy, account scores (`factors/`, `lab/scoring/factors.py`, `policy.py`)
+### 2b · factors, policy, account scores (`lab/packs/fraud/factors/`, `lab/packs/fraud/scoring/factors.py`, `policy.py`)
 
 The schema check on `factors.yaml`; five rule factors in Cypher: five or more accounts on one device, a burst of
 new accounts sharing an identifier, amounts just under a round threshold, money in and out within a day, fan-in
@@ -191,14 +191,14 @@ push. Then the same loop driven by Claude Code as the agent through the two MCP 
 
 ## Wave 3 · communities, summaries, the rest of the app
 
-### 3a · communities and the community score (`lab/scoring/communities.py`, `community_score.py`)
+### 3a · communities and the community score (`lab/packs/fraud/scoring/communities.py`, `community_score.py`)
 
 Links by payments and shared identifiers with the weights from settings; connected components, then seeded
 Louvain on the big pieces; resolution from settings; community keys; the score from members and shape;
 `RiskCommunity` rows and member links in the staged table. Test: ring recall against the ground truth on the
 fixture, reported not asserted (A11). Rest of row 8.
 
-### 3b · evidence and summaries (`lab/summaries/`)
+### 3b · evidence and summaries (`lab/packs/fraud/summaries/`)
 
 The evidence object per alert and community, schema-checked and hashed; the three writers: the Anthropic SDK with
 `LAB_MODEL`, the agent through `describe_alert`, the template; the three checks; the cache on hash plus model;
@@ -229,7 +229,7 @@ No builders. The director reads the whole codebase against 00 to 08 and 88 and w
 - Does each page describe what the code does? Every mismatch, with the page and the line.
 - A1 to A11, each run as a test or a script, with its result.
 - The same job done more than one way: list every case with the files.
-- Judgment numbers outside `settings.py` and `factors/`: list them.
+- Judgment numbers outside `settings.py` and `lab/packs/fraud/factors/`: list them.
 - Fallbacks that hide a failure, dead code, credentials or evidence in logs, anything that leaves the container
   without a key.
 - The app's path from `docker compose up` to a reviewed push, walked with Playwright, timed.
@@ -262,6 +262,24 @@ exact Cypher. The recording is the owner's.
 
 Then the director writes `reviews/wave-6.md`, updates 99, and stops with one message: **ready for your review.**
 The Aura measurements, the public switch and the submission wait for the owner.
+
+## After wave 6: the `next-action` branch
+
+The same way of working built the second example and the general core, on one branch from `main`, from 6 to
+7 December 2026. The director wrote one brief per builder and a set of rules every builder read first; each builder
+worked in its own worktree and branch, committed locally and never pushed, and left a notes file in `reviews/` with
+what it could not edit, for the integrator.
+
+| Step | Who | What | Notes |
+|---|---|---|---|
+| Wave 0 for the pack | The director alone | The pack's contracts, scaffold and Relate route, off by default | [next-action-wave-0](reviews/next-action-wave-0.md) |
+| The carve | One builder | The round trip's generic half in the core, behaviour unchanged | [carve](reviews/next-action-carve-notes.md) |
+| Four tracks at once | Four builders | The fraud move, the write-back engine, maps and GNNs, the Next action screen | [fraud move](reviews/next-action-fraud-move-notes.md), [write-back](reviews/next-action-writeback-notes.md), [map](reviews/next-action-map-notes.md) |
+| The merge | One builder | The four branches, one conflict, every suite | [merge](reviews/next-action-merge-notes.md) |
+| The join | One builder | The pack on the core, the screen's routes, both examples in one database, the judges' compose path | [join](reviews/next-action-join-notes.md) |
+| The integration | One builder | The tree's node names, the docs and decisions, the proof from a clean clone | [integration](reviews/next-action-integration-notes.md) |
+
+The director loaded Aura Free and measured it between the steps. The owner reviews the branch and squashes it.
 
 ## Not in these waves
 

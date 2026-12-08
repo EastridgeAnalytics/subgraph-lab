@@ -1,6 +1,7 @@
 // Mock answers for the app's tests and for working on screens without the lab running. Shapes follow types.ts.
 // Screen builders add the routes their screen needs; an unknown route throws so a missing mock is loud.
 import type * as T from "./types";
+import { mockNextActionAnswer } from "./mockNextAction";
 
 const RUN = "run-20261112T090000Z-mock01";
 
@@ -67,6 +68,7 @@ export async function mockHandler(method: string, path: string, body?: unknown):
   if (method === "GET" && p === "/api/runs") return { runs: [mockData.run] };
   if (method === "GET" && p === `/api/runs/${RUN}`) return mockData.run;
   if (method === "GET" && /^\/api\/runs\/[^/]+\/timeline$/.test(p)) return mockTimelineAnswer(path);
+  if (p.startsWith("/api/next-action")) return mockNextActionAnswer(method, path, body);
   const added = mockRunsAnswer(method, p, body);
   if (added !== undefined) return added;
   const shown = mockModelsAndResults(method, path, body);
@@ -284,7 +286,7 @@ const MOCK_FACTORS: T.Factor[] = [
     threshold: 5, weight: 0.2,
     description: "Payments in from five or more different accounts that were 30 days old or less when they paid." },
   { id: "velocity_anomaly", name: "Outflow far above the account's own forecast", kind: "python",
-    function: "lab.scoring.velocity:score", weight: 0.05,
+    function: "lab.packs.fraud.scoring.velocity:score", weight: 0.05,
     description: "Outflow against the account's own statsforecast forecast. Written by the velocity example." },
   { id: "tgn", name: "Temporal model score", kind: "model", source: "examples/tgn", weight: 0.05,
     description: "The TGN score per account from timed payment events. Written by the TGN example." },
@@ -304,7 +306,7 @@ export const mockModels: T.ModelsList = {
       description: "Compares each account's outflow with its own forecast (statsforecast). Lands as the velocity_anomaly risk factor." },
     ...MOCK_FACTORS.map((f): T.ModelInfo => ({
       name: f.id, kind: "factor", description: f.description ?? f.name, factor: f,
-      code_path: f.kind === "cypher" ? `factors/${f.query}` : f.kind === "python" ? "lab/scoring/velocity.py" : f.source ?? "",
+      code_path: f.kind === "cypher" ? `lab/packs/fraud/factors/${f.query}` : f.kind === "python" ? "lab/packs/fraud/scoring/velocity.py" : f.source ?? "",
     })),
   ],
   factor_version: "9c1e4a7b02d3",

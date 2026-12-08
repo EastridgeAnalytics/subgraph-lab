@@ -1,0 +1,30 @@
+{
+ "id": "20261207-aura-a7",
+ "kind": "aura",
+ "what": "A7: the demo bank loaded into an empty Aura Free instance, twice",
+ "measured_at": "2026-12-07",
+ "runs": [
+  "LAB_AURA_ACCEPTANCE=1 pytest tests/acceptance/test_acceptance.py -k a7, 7 December 2026"
+ ],
+ "command": "LAB_AURA_ACCEPTANCE=1 uv run pytest -q tests/acceptance/test_acceptance.py -k a7",
+ "machine": {
+  "os": "Windows 11, build 26200, Docker Desktop",
+  "relate": "1.1.0",
+  "target": "Aura Free, Neo4j 5.27-aura Enterprise",
+  "branch": "next-action at 0d7fa89"
+ },
+ "shown": {
+  "result": "2 passed, 10 deselected in 108.84 s",
+  "wall time": "139 s",
+  "nodes": "39,565",
+  "relationships": "150,000",
+  "Account": "10,000",
+  "Address": "9,851",
+  "Device": "9,851",
+  "Email": "9,863",
+  "TX": "120,000",
+  "HAS_ADDRESS, HAS_EMAIL, USES_DEVICE": "10,000 each"
+ },
+ "values": {},
+ "note": "Measured by the director on 7 December 2026 from the host, against the owner's Aura Free instance, without --record; transcribed into this record by the integrator from the director's numbers, not written by tools/measure.py. The instance id is left out."
+}

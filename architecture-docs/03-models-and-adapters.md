@@ -1,7 +1,8 @@
 # 03 · Models and adapters
 
-The lab has no model code of its own. It turns the slice into the formats the open-source libraries expect, runs
-their own examples, and takes back one table.
+This page is the fraud example's models. The lab turns the slice into the formats the open-source libraries expect,
+runs their own examples, and takes back one table. The lab's core also has model code of its own since decisions 81
+and 86: the Node2Vec loop the first pass runs, the map and a GNN encoder, on [10](10-maps-and-gnns.md).
 
 ```mermaid
 flowchart LR
@@ -72,11 +73,14 @@ NetworkX does the community work. igraph and leidenalg are GPL and stay out of t
 
 ## What NOT to expect
 
-- No training loop of our own. The TGN example trains the way PyG's example trains, on CPU by default.
+- No training loop of our own in these examples. Node2Vec's is PyG's example's loop, kept in the core
+  (`lab/mapping/embed.py`) so the map uses the same one; the TGN example trains the way PyG's example trains, on CPU by
+  default.
 - No accuracy claim on real fraud. The demo data is synthetic, and the measured page reports precision and recall
   on it, whatever they turn out to be.
 - No GPU unless the `gpu` compose profile is on.
 
 ## Where it lives
 
-`lab/adapters/` for the five adapters, `examples/` for the four examples.
+`lab/adapters/tabular.py` for the table adapter, `lab/packs/fraud/adapters/` for the other four, `examples/` for the four
+examples, `lab/mapping/embed.py` for the Node2Vec loop the Node2Vec example runs.

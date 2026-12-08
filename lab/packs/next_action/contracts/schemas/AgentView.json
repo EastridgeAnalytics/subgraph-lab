@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "DeviceView": {
+      "description": "The device, as the agent sees it once it has looked it up.",
+      "properties": {
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "firmware_version": {
+          "title": "Firmware Version",
+          "type": "string"
+        },
+        "model_code": {
+          "title": "Model Code",
+          "type": "string"
+        },
+        "product_id": {
+          "title": "Product Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product_id",
+        "family",
+        "model_code",
+        "firmware_version"
+      ],
+      "title": "DeviceView",
+      "type": "object"
+    },
+    "ViewTurn": {
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "reaction": {
+          "enum": [
+            "helped",
+            "neutral",
+            "unhelpful"
+          ],
+          "title": "Reaction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "reaction"
+      ],
+      "title": "ViewTurn",
+      "type": "object"
+    }
+  },
+  "description": "Everything a policy may use at one decision point, and nothing else.",
+  "properties": {
+    "allowed": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed",
+      "type": "array"
+    },
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "customer_id": {
+      "title": "Customer Id",
+      "type": "string"
+    },
+    "detected_issue": {
+      "title": "Detected Issue",
+      "type": "string"
+    },
+    "device": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeviceView"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/ViewTurn"
+      },
+      "title": "History",
+      "type": "array"
+    },
+    "prior_contacts": {
+      "default": 0,
+      "title": "Prior Contacts",
+      "type": "integer"
+    },
+    "step": {
+      "title": "Step",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "step",
+    "detected_issue",
+    "customer_id",
+    "allowed"
+  ],
+  "title": "AgentView",
+  "type": "object"
+}

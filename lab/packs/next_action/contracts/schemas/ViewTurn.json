@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "reaction": {
+      "enum": [
+        "helped",
+        "neutral",
+        "unhelpful"
+      ],
+      "title": "Reaction",
+      "type": "string"
+    }
+  },
+  "required": [
+    "action_id",
+    "reaction"
+  ],
+  "title": "ViewTurn",
+  "type": "object"
+}

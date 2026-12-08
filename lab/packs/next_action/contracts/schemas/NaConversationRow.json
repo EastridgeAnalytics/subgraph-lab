@@ -1,0 +1,57 @@
+{
+  "properties": {
+    "cluster": {
+      "title": "Cluster",
+      "type": "integer"
+    },
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "defeat": {
+      "title": "Defeat",
+      "type": "boolean"
+    },
+    "issue": {
+      "title": "Issue",
+      "type": "string"
+    },
+    "outcome": {
+      "title": "Outcome",
+      "type": "string"
+    },
+    "replay_defeat": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Replay Defeat"
+    },
+    "replay_outcome": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Replay Outcome"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "issue",
+    "outcome",
+    "defeat",
+    "cluster",
+    "replay_outcome",
+    "replay_defeat"
+  ],
+  "title": "NaConversationRow",
+  "type": "object"
+}

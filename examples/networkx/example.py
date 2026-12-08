@@ -1,8 +1,8 @@
 """NetworkX: communities and money cycling (page 03), on the lab's own community and cycle code.
 
 What changed from NetworkX's own examples (`louvain_communities`, `simple_cycles`): the communities come from
-`lab.scoring.communities.find_communities`, which is where grouping and Louvain run for the lab (decision 34), not from a
-second copy here; and money cycling is looked for inside each community only, by `lab.scoring.signals.cycles_by_group`,
+`lab.packs.fraud.scoring.communities.find_communities`, which is where grouping and Louvain run for the lab (decision 34), not from a
+second copy here; and money cycling is looked for inside each community only, by `lab.packs.fraud.scoring.signals.cycles_by_group`,
 which is where cycles are found for the lab (the community score and the evidence call it too). The ending stages how
 many cycles each account lies on as `risk_cycles` and previews the push. An account no cycle passes through is staged
 with 0: the slice was looked at.
@@ -18,8 +18,8 @@ from collections import Counter
 
 import polars as pl
 
-from lab.adapters import reads
-from lab.scoring import communities, signals
+from lab.packs.fraud.adapters import reads
+from lab.packs.fraud.scoring import communities, signals
 
 
 def cycles_by_account(run, keys: list[str] | None = None) -> pl.DataFrame:
@@ -35,7 +35,7 @@ def cycles_by_account(run, keys: list[str] | None = None) -> pl.DataFrame:
 
 if __name__ == "__main__":
     import lab
-    from lab.slice.search import current_slice
+    from lab.packs.fraud.slice.search import current_slice
 
     run = lab.run()
     df = cycles_by_account(run, current_slice(run))

@@ -1,0 +1,35 @@
+{
+ "id": "20261207-walk-nextaction-image",
+ "kind": "walk",
+ "what": "the judges' next-action path in the lab image, from a clean clone",
+ "measured_at": "2026-12-07",
+ "runs": [
+  "a clean clone of next-action at 2952c27, COMPOSE_PROJECT_NAME sgl-na-j-judge"
+ ],
+ "command": "docker compose -f compose.yaml -f compose.next-action.yaml --profile local up --build; Start a run; push",
+ "machine": {
+  "os": "Windows 11, build 26200, Docker Desktop",
+  "relate": "1.1.0",
+  "image": "python:3.12-slim-trixie, Linux in Docker Desktop"
+ },
+ "shown": {
+  "up --build": "1,166 s to the first container, 917 s of it exporting and unpacking the image",
+  "generate, seed": "20 s, 93 s",
+  "next-action-seed": "124 s",
+  "Start a run": "852.7 s",
+  "pull": "51.4 s",
+  "embed": "230.8 s",
+  "map": "289.2 s",
+  "train": "238.7 s",
+  "evaluate": "20.3 s",
+  "push": "about 13 s, 4,612 rows in 12 entities",
+  "down -v": "20 s",
+  "tree": "49 MapCluster: 1, 11, 37; 52 noise",
+  "replay": "419 ReplayStep for 140 conversations",
+  "recommended": "1,156",
+  "model hash": "bb2bcde18dd6debe",
+  "test defeat": "logged 0.296, lookup 0.032, learned 0.080"
+ },
+ "values": {},
+ "note": "Measured by the join's builder on 6 and 7 December 2026 from a clean clone at 2952c27 (page 09, 'A judge's path'); transcribed into this record by the integrator, not written by tools/measure.py."
+}

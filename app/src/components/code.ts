@@ -1,5 +1,5 @@
 // "Show code" without the lab: a recipe as YAML and as the Python that runs it, built in the browser.
-// The YAML follows `Recipe.dump_yaml()` (lab/contracts/recipe.py): keys in order, no nulls, lists flush with their key.
+// The YAML follows `Recipe.dump_yaml()` (lab/packs/fraud/contracts/recipe.py): keys in order, no nulls, lists flush with their key.
 // The Python uses the names in lab/runs.py. Only what is in the recipe is written; the lab fills in the rest.
 import type { Recipe } from "../api/types";
 
@@ -111,7 +111,7 @@ export function recipeToPython(recipe: Recipe): string {
     : "# no search in this recipe: the models work on the whole pull";
   return [
     "import lab",
-    "from lab.contracts.recipe import Recipe",
+    "from lab.packs.fraud.contracts.recipe import Recipe",
     "",
     "# NEO4J_* come from .env",
     `recipe = Recipe.model_validate(${py(clean(recipe), 0)})`,

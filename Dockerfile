@@ -23,13 +23,11 @@ WORKDIR /srv
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY lab/ lab/
-COPY generator/ generator/
-COPY factors/ factors/
 COPY examples/ examples/
 RUN uv sync --frozen --no-dev
 COPY --from=app /app/dist /srv/app/dist
 ENV PATH="/srv/.venv/bin:${PATH}" LAB_DATA_DIR=/data LAB_APP_DIST=/srv/app/dist LAB_RELATE_HOST=0.0.0.0 \
-    LAB_FACTORS_FILE=/srv/factors/factors.yaml LAB_POLICY_FILE=/srv/factors/policy.yaml
+    LAB_FACTORS_FILE=/srv/lab/packs/fraud/factors/factors.yaml LAB_POLICY_FILE=/srv/lab/packs/fraud/factors/policy.yaml
 RUN useradd --uid 1000 --create-home lab && mkdir -p /data /import && chown lab /data /import
 USER 1000
 EXPOSE 8000 7687 7474 7475

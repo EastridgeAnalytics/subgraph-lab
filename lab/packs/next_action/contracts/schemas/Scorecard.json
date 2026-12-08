@@ -1,0 +1,92 @@
+{
+  "description": "One conversation's scorecard row (the `scorecard` frame). `right_first_action`, `path_efficiency` and\n`quality_oracle` need the answer key and stay out of the graph (decision 63).",
+  "properties": {
+    "clarifying_questions": {
+      "title": "Clarifying Questions",
+      "type": "integer"
+    },
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "csat": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Csat"
+    },
+    "defeat": {
+      "title": "Defeat",
+      "type": "boolean"
+    },
+    "handoff_required": {
+      "title": "Handoff Required",
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": [
+        "resolved",
+        "handed_off",
+        "asked_for_person",
+        "abandoned"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "path_efficiency": {
+      "title": "Path Efficiency",
+      "type": "number"
+    },
+    "policy": {
+      "title": "Policy",
+      "type": "string"
+    },
+    "quality": {
+      "title": "Quality",
+      "type": "number"
+    },
+    "quality_oracle": {
+      "title": "Quality Oracle",
+      "type": "number"
+    },
+    "repeat_contact_7d": {
+      "title": "Repeat Contact 7D",
+      "type": "boolean"
+    },
+    "repeated_actions": {
+      "title": "Repeated Actions",
+      "type": "integer"
+    },
+    "right_first_action": {
+      "title": "Right First Action",
+      "type": "boolean"
+    },
+    "turns": {
+      "title": "Turns",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "policy",
+    "outcome",
+    "defeat",
+    "handoff_required",
+    "turns",
+    "clarifying_questions",
+    "repeated_actions",
+    "right_first_action",
+    "path_efficiency",
+    "quality",
+    "quality_oracle",
+    "csat",
+    "repeat_contact_7d"
+  ],
+  "title": "Scorecard",
+  "type": "object"
+}

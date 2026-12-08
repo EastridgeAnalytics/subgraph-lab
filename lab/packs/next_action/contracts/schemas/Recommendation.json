@@ -1,0 +1,28 @@
+{
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "rank": {
+      "title": "Rank",
+      "type": "integer"
+    },
+    "score": {
+      "title": "Score",
+      "type": "number"
+    }
+  },
+  "required": [
+    "action_id",
+    "name",
+    "score",
+    "rank"
+  ],
+  "title": "Recommendation",
+  "type": "object"
+}
