@@ -24,4 +24,4 @@ push), `python -m lab push RUN_ID --confirm` (or `python -m lab.packs.next_actio
 and a person confirms (decision 54). The exceptions are outside the lab, the two seed loaders:
 `python -m lab.packs.fraud.generator.load` and `python -m lab.packs.next_action load` each fill an empty database with
 their demo seed and refuse one that holds anything else (decisions 52 and 59), unless told `--alongside` the other
-example's seed (decision 84, waiting on the owner).
+example's seed (decision 84).

@@ -34,7 +34,7 @@ Relate reached 1.0 on 11 November 2026 under the Apache 2.0 license. Figure 1 is
 
 ## Why we built subgraph-lab on it
 
-We build fraud detection on Neo4j for a living, and every engagement hit the same wall. The production graph holds the whole population, millions of accounts. The value comes from adding to it: a risk score on each account, the groups accounts form, a written reason. You add that a piece at a time, and you want to try a model on a piece before you trust it on everything. Nobody runs experiments on the live graph.
+We build machine learning and AI systems on knowledge graphs, and every engagement hit the same wall. The production graph holds the whole population, millions of accounts. The value comes from adding to it: a risk score on each account, the groups accounts form, a written reason. You add that a piece at a time, and you want to try a model on a piece before you trust it on everything. Nobody runs experiments on the live graph.
 
 Before Relate that meant a second graph server, or exporting tables and losing the links. Relate makes the piece a file. Pull a slice, work on the file, show what would change, push back. That is the whole idea of subgraph-lab. Relate's README describes pull and push as exactly that trip, mirroring a subgraph between Relate and Neo4j, and the lab adds the learning in the middle.
 
@@ -115,9 +115,9 @@ The conversations are made up by a simulator, and on that data a simple lookup t
 
 ## Who built it
 
-Tim Eastridge, who leads Eastridge Analytics, is a Neo4j certified expert, a Neo4j Ninja, and the author of *Graph Data Science with Python and Neo4j*. The team has five certified Neo4j experts. The largest graph we run is fraud detection and entity resolution for federal pandemic-spending oversight (PRAC), at 1 billion nodes and 2 billion relationships.
+Eastridge Analytics builds machine learning and AI systems on knowledge graphs. We design the ontology, build the graph and its pipelines, and ship the models and agents that run on it. Tim Eastridge, who leads it, is a Neo4j certified expert, a Neo4j Ninja, and the author of *Graph Data Science with Python and Neo4j*. The team has five certified Neo4j experts.
 
-The factors, the group score and the evidence-first summaries here come from that work. No client's code, data or name is in it.
+The factors, the group score and the evidence-first summaries here come from our work for clients. No client's code, data or name is in it.
 
 ## Why now
 

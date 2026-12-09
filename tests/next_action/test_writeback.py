@@ -71,6 +71,21 @@ def test_apply_request_and_retract_without_the_json_true_touch_nothing(run, monk
     assert run.paths.manifest.read_bytes() == before
 
 
+def test_the_retract_command_without_confirm_prints_the_refusal_and_exits_1(data_dir, tmp_path, monkeypatch, capsys):
+    """A person who forgets `--confirm` reads the refusal and how to run it again, with no traceback."""
+    from lab.packs.next_action.__main__ import main
+
+    monkeypatch.setattr("lab.writeback.retract.neo4j_session", boom)
+    r = NextActionRun.create(NextActionRunSpec(source="frames", frames_dir=str(tmp_path)), data_dir=data_dir)
+    r.close()
+    before = r.paths.manifest.read_bytes()
+    assert main(["retract", r.id]) == 1
+    out, err = capsys.readouterr()
+    assert out == "" and err.startswith(f"retract of {r.id} not confirmed: ")
+    assert "Nothing was touched." in err and "Run again with --confirm" in err and "Traceback" not in err
+    assert r.paths.manifest.read_bytes() == before
+
+
 def test_a_missing_customer_key_stops_the_push_before_anything_is_sent(run, monkeypatch):
     calls = []
     reviewed(run)

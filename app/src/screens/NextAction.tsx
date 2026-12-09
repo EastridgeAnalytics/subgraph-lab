@@ -487,6 +487,7 @@ const runText = (r: NextActionRunSummary) =>
 export default function NextAction() {
   const [params, setParams] = useSearchParams();
   const runs = useLoad(() => api.naRuns(), "na-runs");
+  const reloadRuns = runs.reload;
   const fromAddress = params.get("run");
   const given = fromAddress && RUN_ID.test(fromAddress) ? fromAddress : null;
   const runId = given ?? runs.data?.runs[0]?.run_id ?? null; // the address first, else the newest run
@@ -543,13 +544,26 @@ export default function NextAction() {
   const onPushed = useCallback((result: PushResult) => {
     if (runId) setPushResult({ id: runId, result });
     setRound((r) => r + 1);
-  }, [runId]);
+    reloadRuns();
+  }, [runId, reloadRuns]);
   const [openConversation, setOpenConversation] = useState<{ id: string; conversation: string | null } | null>(null);
   const onOpen = useCallback((conversation: string | null) => {
     if (runId) setOpenConversation({ id: runId, conversation });
   }, [runId]);
 
   const seenManifest = seen && runId && seen.id === runId ? seen.manifest : null;
+
+  // The list of runs is asked again once each time the run on screen changes status in the polled manifest (running to
+  // done, or to failed), as after a push confirmed here, so the selector never reads "running" for a finished run. The
+  // status last reloaded for is remembered, never the list's own, so a list that disagrees cannot make it loop.
+  const listedFor = useRef<{ id: string; status: StepStatus } | null>(null);
+  const seenStatus = seenManifest?.status ?? null;
+  useEffect(() => {
+    if (!runId || !seenStatus) return;
+    const last = listedFor.current;
+    listedFor.current = { id: runId, status: seenStatus };
+    if (last && last.id === runId && last.status !== seenStatus) reloadRuns();
+  }, [runId, seenStatus, reloadRuns]);
   const pushedHere = pushResult && pushResult.id === runId && pushResult.result.pushed ? pushResult.result : null;
   const manifest = useMemo(() => {
     if (!seenManifest || !pushedHere) return seenManifest;

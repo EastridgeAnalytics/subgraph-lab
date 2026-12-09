@@ -27,8 +27,8 @@ from lab.common.store import rows
 from lab.contracts.manifest import PushEntity
 from lab.roundtrip import ledger
 from lab.roundtrip.delta import missing_on_master, read_remote
+from lab.roundtrip.push import UNIQUE_TYPES, settled, waiting_since
 from lab.roundtrip.push import dry_run as relate_dry_run
-from lab.roundtrip.push import settled, waiting_since
 from lab.roundtrip.queries import ident
 from lab.settings import Settings, get_settings
 from lab.writeback.common import NothingStaged, WritebackError, WritebackRun
@@ -36,8 +36,6 @@ from lab.writeback.spec import RUN_ID, WritebackSpec
 from lab.writeback.stage import staged_counts
 
 log = get_logger("writeback.review")
-
-UNIQUE_TYPES = ("UNIQUENESS", "NODE_PROPERTY_UNIQUENESS", "NODE_KEY")  # what SHOW CONSTRAINTS calls a node key, by version
 
 
 class Review(BaseModel):

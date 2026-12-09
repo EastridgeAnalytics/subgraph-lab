@@ -7,6 +7,7 @@ prints reports in the shape wave 1 recorded) and for the master graph's Bolt ses
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from lab.common.errors import NothingStaged
 from lab.common.relate_cli import CliResult
 from lab.common.store import rows
 from lab.contracts.manifest import Route, RunManifest, StepStatus
-from lab.packs.fraud.roundtrip.push import OWN_CONSTRAINTS, apply, preview
+from lab.packs.fraud.roundtrip.push import OWN_CONSTRAINTS, apply, own_constraints_missing, preview
 from lab.packs.fraud.roundtrip.retract import retract
 from lab.packs.fraud.roundtrip.stage import stage_disposition
 from lab.packs.fraud.run import Run
@@ -387,6 +388,34 @@ def test_the_manifest_says_whether_a_review_came_first(fixture_run, relate, mast
 
 def test_own_constraints_are_the_only_ones_the_lab_creates():
     assert OWN_CONSTRAINTS == (("Alert", "alert_key"), ("RiskCommunity", "community_key"), ("LabRun", "run_id"))
+
+
+def show_constraints(held):
+    """A master graph that answers SHOW CONSTRAINTS as Neo4j does: it applies the query's own `entityType = 'NODE'` and
+    literal `type IN [...]` filters and returns each constraint's type. `held`: (type, entityType, label, key)."""
+    def answer(query, params):
+        if not query.startswith("SHOW CONSTRAINTS"):
+            return []
+        listed = re.search(r"type IN \[([^\]]*)\]", query)
+        types = set(re.findall(r"'(\w+)'", listed.group(1))) if listed else None
+        return [{"type": t, "entityType": e, "labelsOrTypes": [label], "properties": [key]}
+                for t, e, label, key in held
+                if (types is None or t in types) and ("entityType = 'NODE'" not in query or e == "NODE")]
+    return answer
+
+
+@pytest.mark.parametrize("kind", ["UNIQUENESS", "NODE_PROPERTY_UNIQUENESS", "NODE_KEY"])
+def test_each_name_neo4j_gives_a_node_uniqueness_constraint_counts_as_present(kind):
+    # Neo4j has reported the same constraint under three names across its versions (decision 32)
+    held = [(kind, "NODE", label, key) for label, key in OWN_CONSTRAINTS]
+    assert own_constraints_missing(FakeSession(show_constraints(held))) == []
+
+
+def test_a_constraint_that_is_not_a_node_uniqueness_one_does_not_count():
+    held = [("NODE_PROPERTY_EXISTENCE", "NODE", "Alert", "alert_key"),
+            ("NODE_PROPERTY_TYPE", "NODE", "RiskCommunity", "community_key"),
+            ("RELATIONSHIP_UNIQUENESS", "RELATIONSHIP", "LabRun", "run_id")]
+    assert own_constraints_missing(FakeSession(show_constraints(held))) == list(OWN_CONSTRAINTS)
 
 
 def test_a_failed_batch_is_recorded_and_the_next_apply_resumes(fixture_run, relate, master):

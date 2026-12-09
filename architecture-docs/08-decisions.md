@@ -31,7 +31,7 @@ Settled, then open. A later decision can replace an earlier one. The number stay
     The confirmed push is the lab's only writer to the master graph (the seed loader, decision 52, only fills an
     empty one): the app's route, `python -m lab push`, or `apply_push` with `LAB_PERSON_CONFIRMS` off. By default
     the agent's `apply_push` asks and a person confirms (decision 54).
-    The seed loaders' rule is narrowed by decision 84, which waits on the owner.
+    The seed loaders' rule is narrowed by decision 84.
 14. **No model code of our own.** Adapters to PyTorch Geometric, the TGB layout, NetworkX and Arrow, and the
     libraries' own examples.
     Superseded by decisions 81 and 86: the core now holds a map, a GNN encoder and the Node2Vec loop.
@@ -74,6 +74,9 @@ Decisions 18 to 28 come from wave 0, which ran every Relate claim against 1.0.1
     store after its first pass.
 32. **The lab creates uniqueness constraints on its own labels only** (`Alert`, `RiskCommunity`, `LabRun`) on the
     master graph before the first push, `IF NOT EXISTS`, and the review lists them. Never on a customer label.
+    Since 8 December 2026 the check of which ones exist knows all three names Neo4j gives such a constraint
+    (`UNIQUENESS`, `NODE_PROPERTY_UNIQUENESS`, `NODE_KEY`), in the fraud example's round trip as in the
+    write-back engine.
 33. **The vector query comes from the graph, not from the words.** Node2Vec embeddings describe structure, so a
     text query is not embedded: its full-text hits are found first and their mean embedding is the vector query.
     An account query uses that account's own embedding and summary.
@@ -149,7 +152,7 @@ Decisions 44 and 45 come from measuring wave 5 on the seed ([wave-5](reviews/wav
     reads first and goes on only when the database is empty or holds this seed and nothing else. A label or type
     outside the seed's, or a node whose key is not one of its keys, is refused before anything is written. A test
     loads the seed both ways into a throwaway Neo4j and requires the same graph. A7 runs it on Aura.
-    The command is `python -m lab.packs.fraud.generator.load` since decision 78; decision 84 (waiting on the owner)
+    The command is `python -m lab.packs.fraud.generator.load` since decision 78; decision 84
     narrows the rule for one database holding both examples.
 53. **The run command builds, and a second clone names itself.** `compose.yaml` keeps its fixed project name and
     image tag, so every clone on a machine shares the bundled Neo4j, the runs and the image. The documented command
@@ -199,7 +202,7 @@ Decision 56 is held for other work. Decisions 57 to 86 were made on the `next-ac
     and the loader's `NextActionSeed`. None meets a payments name, and a test keeps it so.
     `python -m lab.packs.next_action load` fills an empty database, or one holding only these labels from the same seed
     (the fingerprint on `NextActionSeed`), and refuses anything else before it writes, as decision 52 does for the
-    payments seed. Decision 84, which waits on the owner, narrows this for one database holding both examples.
+    payments seed. Decision 84 narrows this for one database holding both examples.
 60. **What the pack writes back, and what it never does.** Through the lab's write-back engine (decision 80), from one
     spec (`lab/packs/next_action/writeback/spec.py`), it sets `map_*` (`map_x`, `map_y`, `map_cluster`,
     `map_cluster_key`, `map_leaf_key`, `map_cluster_prob`, stamped `map_run_id` and `map_at`) and `next_action_*`
@@ -228,7 +231,7 @@ Decision 56 is held for other work. Decisions 57 to 86 were made on the `next-ac
     from what a help desk can see, goes on the `Conversation`; `quality_oracle`, with right first action and path
     efficiency, does not. The map covers every conversation and forms its clusters without outcomes, quality or the
     survey. The model's training graph holds training conversations only; test and holdout are for evaluation and get
-    the recommendations. *Narrowed, proposed, waiting for the owner:* a replay is the simulator's output, not the answer
+    the recommendations. *Narrowed, decided by the owner on 8 December 2026:* a replay is the simulator's output, not the answer
     key. The learned policy's replayed steps on test and holdout conversations go back (as `ReplayStep` chains and the
     replay path and outcome on the conversation), only for a run from simulated data. It cannot reach training: the
     pull names only the customer's labels and types, so neither `ReplayStep`, `MapCluster` nor any property the pack
@@ -347,15 +350,14 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
     share a spot. Defaults 0.5, 1.5 and 6, chosen on data seed 42 on the Windows host: of the twelve settings measured
     ([10](10-maps-and-gnns.md)), the only one that leaves no two conversations within 5 units and keeps the 2-D
     neighbours' cluster agreement at or above 99% (99.09%). The cost: pattern agreement from 96.19% to 95.74%.
-84. **Decisions 52 and 59, narrowed: one database for both examples, opt-in.** *Proposed, waiting for the owner.* Each
+84. **Decisions 52 and 59, narrowed: one database for both examples, opt-in.** *Decided by the owner, 8 December 2026.* Each
     seed loader fills an empty database or finishes its own load, and refuses anything else, by default. An explicit
     option on each (`python -m lab.packs.fraud.generator.load --alongside next_action` or `LAB_SEED_ALONGSIDE=next_action`;
     `python -m lab.packs.next_action load --alongside fraud` or `LAB_NEXT_ACTION_SEED_ALONGSIDE=fraud`) also accepts the
     other example's exact labels and relationship types, its write-backs included; the next-action example's data is
     accepted only with its `NextActionSeed` marker. Neo4j Community and Aura Free hold one database, so this is how the
     judges' compose override (`compose.next-action.yaml`) and the video put both examples in one. The lab still writes
-    to the master graph only through a confirmed push. The owner's stand-in decided the option; the wording waits on the
-    owner.
+    to the master graph only through a confirmed push.
 85. **Every kept tree node has a short name.** The core names each node of the cluster tree (`lab.mapping.tree.node_names`)
     and `map_tree.parquet` carries it as `name`: the root `All`; a headline cluster `Cluster N`, N its label; a finer
     cluster under headline N `Cluster N.k`; a finer cluster directly under the root, whose members are all headline
@@ -410,6 +412,5 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
 | The first factor list, its weights, and the wording rules for summaries | What ships in `factors.yaml` | The project owner |
 | The next-best-action scorecard's weights and the simulator's shares | What "quality" and "defeat" mean on 09 | The project owner |
 | Whether the 2-D map keeps HDBSCAN's clusters apart in Bloom | The map's picture, and whether to cluster on the 2-D map instead. On the spread coordinates, 99.1% of a conversation's ten nearest neighbours share its cluster at seed 42 on the host (99.2% before the spread) and no two sit within 5 units; nobody has looked in Bloom | A person in Bloom |
-| Decision 63's narrowing and decision 84 | Whether a replay may go back to the graph, and whether one database may hold both examples. The code does both today; the compose override and the video rely on 84 | The project owner |
 | `next_action_embedding` or `map_embedding` | The name each conversation's map vector goes back under, when a run asks for it. Kept as `next_action_embedding` (decision 60) | The project owner |
 | Why the same seeds give another map and model in the Linux image than on the Windows host | Whether a judge's numbers can match page 09's. Where they part is on [09](09-next-best-action.md) | To measure |

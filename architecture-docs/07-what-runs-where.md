@@ -135,7 +135,7 @@ Compose reads four more from `.env` that the lab never sees: `COMPOSE_PROJECT_NA
 | `LAB_LOUVAIN_RESOLUTION` · `LAB_COMPONENT_MIN` | 1.0 · 30 | Louvain's resolution, and the component size above which Louvain runs |
 | `LAB_WEIGHT_DEVICE` · `LAB_WEIGHT_EMAIL` · `LAB_WEIGHT_ADDRESS` · `LAB_WEIGHT_PHONE` · `LAB_WEIGHT_OTHER` · `LAB_WEIGHT_PAYMENT` | 3.0 · 2.0 · 1.5 · 2.0 · 1.0 · 1.0 | Link weights for communities |
 | `LAB_SEED` | 42 | The random seed for the generator, Node2Vec and Louvain |
-| `LAB_SEED_ALONGSIDE` | Empty | `next_action`: the bank's seed loader also accepts the next-action example's seed and write-backs in the same database (its `NextActionSeed` marker required). Empty: strict, decision 52 (decision 84, waiting on the owner) |
+| `LAB_SEED_ALONGSIDE` | Empty | `next_action`: the bank's seed loader also accepts the next-action example's seed and write-backs in the same database (its `NextActionSeed` marker required). Empty: strict, decision 52 (decision 84) |
 | `LAB_EMBEDDING_DIM` | 64 | Node2Vec's embedding size, and the vector indexes' dimensions |
 | `LAB_SHARED_MAX` | 50 | An identifier shared by more accounts than this links none of them for communities, and is counted |
 | `LAB_NEW_ACCOUNT_DAYS` · `LAB_ROUND_THRESHOLD` · `LAB_JUST_UNDER` | 60 · 10,000 · 0.05 | The account summary's phrases: "new account" and "payments just under 10,000" (the share below the round number). "Money in and out within a day" is the factor's own query, with the factor's threshold |
@@ -152,7 +152,7 @@ Every number here is the owner's to set; each is unmeasured until a run says ([0
 | `.env` | Default | What it does |
 |---|---|---|
 | `LAB_NEXT_ACTION_SEED` · `LAB_NEXT_ACTION_CUSTOMERS` · `LAB_NEXT_ACTION_CONVERSATIONS` · `LAB_NEXT_ACTION_DAYS` | 42 · 400 · 700 · 90 | The simulator: its seed, and the `default` size (`small` is 80 and 120) over how many days |
-| `LAB_NEXT_ACTION_SEED_ALONGSIDE` | Empty | `fraud`: the next-action seed loader also accepts the bank and its write-backs in the same database. Empty: strict, decision 59 (decision 84, waiting on the owner) |
+| `LAB_NEXT_ACTION_SEED_ALONGSIDE` | Empty | `fraud`: the next-action seed loader also accepts the bank and its write-backs in the same database. Empty: strict, decision 59 (decision 84) |
 | `LAB_NEXT_ACTION_SEED_SIZE` (compose only) | `default` | The size `next-action-seed` generates, with `compose.next-action.yaml` |
 | `LAB_NEXT_ACTION_ANSWERS` | Unset | The generator folder whose answer key evaluates a run from Neo4j that names none (the default `--answers`), so a run started from the screen or a tool has a replay. The compose override sets `/import`. A spec's own folder wins |
 | `LAB_NEXT_ACTION_EXPLORATION` · `LAB_NEXT_ACTION_MISREAD_RATE` · `LAB_NEXT_ACTION_SURVEY_RATE` | 0.12 · 0.35 · 0.25 | How often the logged agent takes a random allowed action; how often a picture freeze is read as a network drop (P2); the base share who answer the survey |

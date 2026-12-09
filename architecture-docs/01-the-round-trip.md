@@ -79,7 +79,7 @@ scores that moved grouped by size, vectors, and bytes to send.
   It is `apply(run, confirm=True)`, reached from the app's Review and push, from
   `python -m lab push RUN_ID --confirm`, and from the `apply_push` tool only when `LAB_PERSON_CONFIRMS` is off. By
   default the tool asks for the push and sends nothing (decision 54). The seed loaders outside it only fill an empty
-  database (decision 52), or, opt-in, one holding the other example's seed (decision 84, waiting on the owner).
+  database (decision 52), or, opt-in, one holding the other example's seed (decision 84).
 
 ## Push
 

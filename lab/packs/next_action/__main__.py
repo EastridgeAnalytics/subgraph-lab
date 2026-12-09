@@ -95,8 +95,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "retract":
         from lab.packs.next_action.run import NextActionRun
         from lab.packs.next_action.writeback.retract import retract
+        from lab.writeback.common import WritebackRetractNotConfirmed
 
-        print(retract(NextActionRun(a.run_id), confirm=a.confirm))
+        try:
+            print(retract(NextActionRun(a.run_id), confirm=a.confirm))
+        except WritebackRetractNotConfirmed as e:  # the refusal and how to go on, no traceback
+            print(e, file=sys.stderr)
+            print("Run again with --confirm to retract it.", file=sys.stderr)
+            return 1
         return 0
     if a.cmd == "evaluate":
         from lab.packs.next_action.model.evaluate import evaluate, load_evaluation, table

@@ -1,4 +1,4 @@
-"""One database for both examples, opt-in (the join's section 4; decisions 52 and 59 narrowed, proposed): each seed
+"""One database for both examples, opt-in (the join's section 4; decisions 52 and 59, narrowed by decision 84): each seed
 loader is as strict as ever by default, and with `--alongside` accepts the other example's exact labels and
 relationship types, its write-backs included; the next-action example's data is accepted only with its `NextActionSeed`
 marker. The two loaders name each other's labels in literal lists (the examples never import each other); these tests

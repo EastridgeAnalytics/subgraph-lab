@@ -375,6 +375,32 @@ test("with no runs it says so and offers to start one; the start button starts a
   expect(await screen.findByRole("list", { name: "Steps" })).toBeInTheDocument();
 });
 
+test("the run selector asks for the list again when the run on screen finishes, and then reads finished", async () => {
+  const done = await api.naRun(RUN);
+  const listed = await api.naRuns();
+  let finished = false; // the server's truth: the run finishes between the screen's first and second poll
+  let polls = 0;
+  vi.spyOn(api, "naRun").mockImplementation(async () => {
+    polls += 1;
+    if (polls >= 2) finished = true;
+    return finished ? done : {
+      ...done, status: "running" as const, finished_at: null,
+      steps: done.steps.map((s) => (s.name === "review" ? { ...s, status: "running" as const, finished_at: null } : s)),
+    };
+  });
+  const asked = vi.spyOn(api, "naRuns").mockImplementation(async () => ({
+    runs: listed.runs.map((r) => (r.run_id === RUN && !finished ? { ...r, status: "running" as const, finished_at: null } : r)),
+  }));
+  mount();
+  const selected = async () => (await screen.findByRole("combobox", { name: "Run" }) as HTMLSelectElement).selectedOptions[0];
+  expect((await selected()).textContent).toMatch(new RegExp(`^${RUN} · running · started `));
+  await waitFor(() => expect(polls).toBeGreaterThanOrEqual(2), { timeout: 4000 });
+  await waitFor(async () => expect((await selected()).textContent).toMatch(new RegExp(`^${RUN} · finished · finished `)), SLOW);
+  const after = asked.mock.calls.length;
+  await new Promise((r) => setTimeout(r, 1500)); // no more polls once done, and no reload loop
+  expect(asked.mock.calls.length).toBe(after);
+});
+
 test("a route that fails shows that panel's error with a way to try again, and the other panels still load", async () => {
   vi.spyOn(api, "naMapPoints").mockRejectedValue(new Error("The map is not ready."));
   mount();

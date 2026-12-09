@@ -20,10 +20,15 @@ cp .env.example .env
 docker compose --profile local up --build
 ```
 
-Open `http://localhost:8000`, then click Connect, Slice, Run, and Review and push.
+Open `http://localhost:8000`, then click Connect, Slice, Run, and Review and push. For a three-minute first run,
+untick TGN on Models and set Since to 20 October 2026 on Slice. With TGN on the whole graph, the model step alone
+took 16 minutes in one run and was still going at 27 in another.
 
 It needs Docker and 5.3 GB of disk. The first build took 14 minutes on a busy laptop. After it, a clean start to a
 reviewed push took about three. [Ports, settings and running against Aura](architecture-docs/07-what-runs-where.md).
+
+It runs without an API key: a template writes the summaries. To have Claude write them, set `ANTHROPIC_API_KEY` in
+`.env`. The provider is Anthropic and the model is `claude-sonnet-5-5` (`LAB_MODEL`).
 
 ## What it does
 

@@ -37,16 +37,19 @@ class PushNotConfirmed(NotConfirmed):
 
 
 # ---- the master graph's own constraints (decision 32) ------------------------------------------------------------
+UNIQUE_TYPES = ("UNIQUENESS", "NODE_PROPERTY_UNIQUENESS", "NODE_KEY")  # what SHOW CONSTRAINTS calls a node key, by version
+
+
 def constraints_missing(session, own: tuple[tuple[str, str], ...]) -> list[tuple[str, str]]:
-    """Which of the `(label, key)` uniqueness constraints in `own` the master graph lacks. A read."""
+    """Which of the `(label, key)` uniqueness constraints in `own` the master graph lacks. A read. The type is checked
+    here against `UNIQUE_TYPES`, every name Neo4j has given a node uniqueness constraint, not in the query."""
     have = {
         (r["labelsOrTypes"][0], r["properties"][0])
         for r in read_remote(
             session, "SHOW CONSTRAINTS YIELD type, entityType, labelsOrTypes, properties "
-                     "WHERE entityType = 'NODE' AND type IN ['UNIQUENESS', 'NODE_KEY'] "
-                     "RETURN labelsOrTypes, properties"
+                     "WHERE entityType = 'NODE' RETURN type, labelsOrTypes, properties"
         )
-        if len(r["labelsOrTypes"]) == 1 and len(r["properties"]) == 1
+        if r["type"] in UNIQUE_TYPES and len(r["labelsOrTypes"]) == 1 and len(r["properties"]) == 1
     }
     return [c for c in own if c not in have]
 
@@ -201,5 +204,5 @@ def bolt_rels(session, conn, rel: RelShape, batch: int) -> PushEntity:
                       updated=len(pairs) - created, batches=batches, landed=True)
 
 
-__all__ = ["PushError", "PushNotConfirmed", "bolt_nodes", "bolt_rels", "constraints_missing", "dry_run",
+__all__ = ["UNIQUE_TYPES", "PushError", "PushNotConfirmed", "bolt_nodes", "bolt_rels", "constraints_missing", "dry_run",
            "relate_call", "settled", "staged_pairs", "stopped_summary", "utc_iso", "waiting_since"]

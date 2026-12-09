@@ -48,7 +48,7 @@ flowchart LR
 - **A person confirms the push.** An agent's `next_action_apply_push` asks; `LAB_PERSON_CONFIRMS` works as for the lab.
 - **The answer key never enters the graph.** True causes, planted patterns, best paths, patience and oracle quality stay
   in Parquet. A replay is the simulator's output for test and holdout conversations, written back only for a run from
-  simulated data; it never reaches training (decision 63, narrowed; proposed, waiting for the owner).
+  simulated data; it never reaches training (decision 63, narrowed).
 - **Held-out conversations never reach training.** The training graph is built from training conversations only.
 - **The data is invented.** No company, brand, client or person is named in it.
 
@@ -539,7 +539,7 @@ load creating nothing, the bank's loader refusing without its option and creatin
 equal to its frames (`tests/next_action/test_loader_live.py`). On Aura Free (7 December 2026, beside the bank): refused
 without the option, loaded with it in 24 s, loaded again in 24 s creating nothing; the two examples together hold
 43,346 nodes and 160,573 relationships, under Aura Free's smaller published limit ([98](98-measured.md)). Decision 84
-narrows decisions 52 and 59 to allow this; it waits on the owner.
+narrows decisions 52 and 59 to allow this.
 
 ### A judge's path
 
