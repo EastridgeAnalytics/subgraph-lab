@@ -6,10 +6,15 @@ clusters, one to 2 for the picture. Only the 2-D one usually changes `min_dist` 
 larger `spread` keeps near-identical rows from landing on one spot, at no cost to the clusters, which come from the other.
 
 With too few rows for UMAP's spectral start (`components + 2` or fewer), the first columns, centred, stand in.
+
+The fit holds `lab.common.NUMBA_LOCK`, so it never runs at the same time as another call that holds it, such as a
+model example's PageRank on another thread.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+
+from lab.common.numba_lock import NUMBA_LOCK
 
 if TYPE_CHECKING:
     import numpy as np
@@ -30,4 +35,6 @@ def reduce(vectors: np.ndarray, components: int, *, neighbors: int, min_dist: fl
     model = umap.UMAP(n_components=components, n_neighbors=max(2, min(neighbors, n - 1)), min_dist=min_dist,
                       spread=spread, random_state=seed, n_jobs=1,
                       compatibility_layout=True)  # a fixed random_state runs on one thread anyway
-    return np.asarray(model.fit_transform(vectors), dtype=float)
+    with NUMBA_LOCK:  # UMAP's fit runs numba's parallel code: one thread at a time, for this call only
+        out = model.fit_transform(vectors)
+    return np.asarray(out, dtype=float)

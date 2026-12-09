@@ -127,7 +127,7 @@ The next-best-action pack ([09](09-next-best-action.md)) keeps what is its own a
 | | `MapResult` | Ids, both reductions, positions, clusters, tree; `cluster_keys()`, `points_frame()`, `tree_frame()` |
 | | `POINTS_FILE`, `TREE_FILE` | `map_points.parquet`, `map_tree.parquet` |
 | | `POINTS_SCHEMA`, `TREE_SCHEMA` | The two tables' generic columns and types |
-| `lab.mapping.reduce` | `reduce` | One seeded UMAP; `spread` 1.0 is UMAP's default |
+| `lab.mapping.reduce` | `reduce` | One seeded UMAP; `spread` 1.0 is UMAP's default. The fit holds `lab.common.NUMBA_LOCK` (decision 91) |
 | `lab.mapping.cluster` | `Clusters`, `cluster` | Labels, probabilities and the fitted model, from one HDBSCAN fit |
 | `lab.mapping.tree` | `build_tree` | The three-tier tree from the same fit |
 | | `MapTree`, `TreeNode` | The kept nodes, each row's node, how the tree was built, the finer tree's size |

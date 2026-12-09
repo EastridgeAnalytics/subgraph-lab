@@ -11,7 +11,9 @@ kind and returns one long frame, `factor_id, key, score, evidence`, plus a statu
 
 A factor that cannot run yet is never dropped without a word. It is `skipped` with its reason when its Python
 function or its model output is missing, and `failed` with the error when it raised or returned something that
-breaks the contract. Either way the policy counts it as 0, the others still run, and the manifest says so.
+breaks the contract. Either way the policy counts it as 0, the others still run, and the manifest says so. A missing
+model output's reason is, first to apply: the recipe did not select the model; the sentence the model wrote to
+`artifacts/models/<id>.skipped` when it did not run over its size cap; or that there is no output yet.
 
 A recipe can choose its factors (decision 40): `recipe.factors` lists factor ids, and unset means every factor in the
 file. A factor the recipe does not list is `not chosen`: it does not run, it is neither skipped nor failed, and the
@@ -276,6 +278,9 @@ def _run_model(run: Run, factor: Factor, base: Path, keys: list[str] | None) -> 
         model = Path(factor.source or "").name  # examples/tgn writes the tgn model's output
         if model in get_args(ModelName) and model not in run.recipe.models:
             raise _Skip(f"the {model} model was not selected for this run, so it wrote no output")
+        skipped = path.with_suffix(".skipped")  # a model over its size cap says why it did not run
+        if skipped.exists():
+            raise _Skip(skipped.read_text(encoding="utf-8").strip())
         raise _Skip(f"no model output at {path.relative_to(run.paths.root).as_posix()}; run {factor.source} first")
     return _result_frame(pl.read_parquet(path), keys, {"source": factor.source})
 

@@ -9,9 +9,12 @@ is never a step here: it waits for a person, through `apply_push(confirm=True)`.
 | pull | the run store does not exist yet | `run.pull()` |
 | first_pass | the recipe searches, or lists node2vec | `run.first_pass()` |
 | slice | the recipe has a search | `run.search()` |
-| models | the recipe lists tgn | `examples.tgn.run_model(run, keys)` |
+| models | the recipe lists tgn or lpformer | `examples.<model>.run_model(run, keys)` for each it lists, tgn first |
 | score | always | `run.score()` (factors, policy, communities, summaries, staging) |
 | review | always | `run.preview_push()` |
+
+The models step counts each model's accounts (`tgn_accounts`, `lpformer_accounts`). A model that did not run over
+its size cap counts 0, and the sentence it wrote to `artifacts/models/<model>.skipped` is the step's note.
 """
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ from lab.pipeline import run_steps
 log = get_logger("pipeline")
 
 STEPS = ("pull", "first_pass", "slice", "models", "score", "review")
+TRAINED = ("tgn", "lpformer")  # the models the models step trains, in `ModelName`'s order
 
 
 def wanted(run: Run) -> list[str]:
@@ -36,7 +40,7 @@ def wanted(run: Run) -> list[str]:
         steps.append("first_pass")
     if r.search:
         steps.append("slice")
-    if "tgn" in r.models:
+    if any(m in r.models for m in TRAINED):
         steps.append("models")
     steps += ["score", "review"]
     return steps
@@ -49,10 +53,16 @@ def _models(run: Run) -> dict[str, int]:
     run.save()
     keys = current_slice(run)
     counts: dict[str, int] = {}
-    if "tgn" in run.recipe.models:
-        module = importlib.import_module("examples.tgn")
-        counts["tgn_accounts"] = int(module.run_model(run, keys))
-    run.manifest.finish("models", counts)
+    notes: list[str] = []
+    for name in TRAINED:
+        if name not in run.recipe.models:
+            continue
+        module = importlib.import_module(f"examples.{name}")
+        counts[f"{name}_accounts"] = int(module.run_model(run, keys))
+        skipped = run.paths.artifacts / "models" / f"{name}.skipped"
+        if skipped.exists():  # the model did not run, and its sentence says why
+            notes.append(skipped.read_text(encoding="utf-8").strip())
+    run.manifest.finish("models", counts, note=" ".join(notes) or None)
     run.save()
     return counts
 

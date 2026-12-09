@@ -30,7 +30,7 @@ size and memory before any model runs, and refuse past a cap.
 
 **Enrich.** R9 Adapters to an Arrow table, PyG `Data`, PyG `TemporalData` in the TGB layout, and NetworkX. R10
 Examples under 100 lines, each ending in stage and push: TGN, Node2Vec, NetworkX communities and cycles, the
-statsforecast velocity factor. R11 Embeddings stored with a vector index in Relate.
+statsforecast velocity factor, and LPFormer since 9 December 2026 (decision 91). R11 Embeddings stored with a vector index in Relate.
 
 **Score.** R12 Risk factors in a versioned YAML file checked against a schema: Cypher, Python or a model, each
 with a threshold and a weight. A new entry needs no code change. R13 A policy file combines factors into an

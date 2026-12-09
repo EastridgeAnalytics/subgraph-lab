@@ -16,7 +16,7 @@ describe("the policy", () => {
     const weights = Object.fromEntries(models.filter((m) => m.kind === "factor").map((m) => [m.name, m.factor!.weight]));
     expect(weights).toEqual({
       shared_device_5plus: 0.2, new_accounts_shared_identifier: 0.65, in_and_out_within_a_day: 0.65,
-      just_under_threshold: 0.65, fan_in_new_accounts: 0.2, velocity_anomaly: 0.05, tgn: 0.05,
+      just_under_threshold: 0.65, fan_in_new_accounts: 0.2, velocity_anomaly: 0.05, tgn: 0.05, lpformer: 0.05,
     });
     for (const w of Object.values(weights)) { expect(w).toBeGreaterThanOrEqual(0); expect(w).toBeLessThanOrEqual(1); }
   });
@@ -41,6 +41,7 @@ describe("the source route", () => {
 
   test("a model answers the Python of its example, and so does a python factor", async () => {
     expect(await api.source("tgn")).toMatchObject({ path: "examples/tgn/example.py", language: "python" });
+    expect(await api.source("lpformer")).toMatchObject({ path: "examples/lpformer/example.py", language: "python" });
     expect(await api.source("velocity_anomaly")).toMatchObject({ path: "lab/packs/fraud/scoring/velocity.py", language: "python" });
     expect((await api.source("node2vec")).text).toContain("def run_model");
   });

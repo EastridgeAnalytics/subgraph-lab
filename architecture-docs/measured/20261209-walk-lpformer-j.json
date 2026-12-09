@@ -1,0 +1,41 @@
+{
+ "id": "20261209-walk-lpformer-j",
+ "kind": "walk",
+ "what": "A1: compose up to a reviewed push, payments since 2026-10-20, without TGN, by script",
+ "measured_at": "2026-12-09T06:53:17Z",
+ "runs": [
+  "run-20261209T065050Z-64a9d7"
+ ],
+ "command": "tests/acceptance/a1_walk.py --dir CLONE --project lpformer-j --since 2026-10-20 --record --shots SHOTS (a clean clone of the LPFormer branch at 5f93b01 with its own .env, ports and image tag, and a compose network made by hand on a fixed subnet for this machine)",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.6.0"
+ },
+ "shown": {
+  "compose up time": "87 s",
+  "until healthy time": "0.1 s",
+  "connect time": "13 s",
+  "models time": "1.0 s",
+  "slice time": "8.7 s",
+  "run time": "118 s",
+  "review and push time": "27 s",
+  "walk time": "168 s",
+  "total time": "255 s"
+ },
+ "values": {
+  "compose_up": 87.2171309000114,
+  "until_healthy": 0.13677690003532916,
+  "connect": 13.110195699962787,
+  "models": 1.0423611999722198,
+  "slice": 8.73435669997707,
+  "run": 117.88128380000126,
+  "review_and_push": 27.161414300091565,
+  "walk": 167.9296117000049,
+  "total": 255.28351950005163
+ }
+}

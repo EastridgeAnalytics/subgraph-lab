@@ -14,6 +14,7 @@ and how members and shape combine into a community's. Both are noisy-ors. Page
 | `fan_in_new_accounts` | cypher, `fan_in_new_accounts.cypher` | Fan-in from many new accounts |
 | `velocity_anomaly` | python, `examples/velocity/` | A forecast of each account's payments, and how far the latest is from it |
 | `tgn` | model, `examples/tgn/` | A temporal graph network's score per account |
+| `lpformer` | model, `examples/lpformer/` | An account's strongest predicted link to an account two hops away that it never paid; not run over `LAB_LPFORMER_MAX_ACCOUNTS` accounts |
 
 Add a factor to the YAML and it runs on the next run with no code change (A10, `tests/fraud/test_factors.py`). The
 Models screen shows each factor's code. The weights and thresholds are judgment calls, set for the demo data, and

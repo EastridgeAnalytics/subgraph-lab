@@ -106,7 +106,7 @@ describe("recipeToYaml and recipeToPython", () => {
   test("the default recipe, as the lab's dump_yaml writes it", () => {
     expect(recipeToYaml(defaultRecipe())).toBe([
       "name: default", "pull:", "  mode: schema", "  labels: []", "  types: []", "models:",
-      "- node2vec", "- tgn", "- communities", "- velocity", "summaries: true", "",
+      "- node2vec", "- tgn", "- lpformer", "- communities", "- velocity", "summaries: true", "",
     ].join("\n"));
   });
 
@@ -127,7 +127,7 @@ describe("recipeToYaml and recipeToPython", () => {
   test("the Python builds the recipe and walks the run", () => {
     const withSearch = recipeToPython({ ...defaultRecipe(), search: { text: "ring", k: 50, hops: 2 } });
     expect(withSearch).toContain("recipe = Recipe.model_validate({");
-    expect(withSearch).toContain('"models": ["node2vec", "tgn", "communities", "velocity"],');
+    expect(withSearch).toContain('"models": ["node2vec", "tgn", "lpformer", "communities", "velocity"],');
     expect(withSearch).toContain('"summaries": True,');
     expect(withSearch).toContain("run = lab.Run.create(recipe)");
     for (const call of ["run.pull()", "run.first_pass()", "run.search()", "run.score()", "run.push()"]) {

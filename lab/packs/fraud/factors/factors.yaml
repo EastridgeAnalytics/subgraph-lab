@@ -15,7 +15,9 @@
 #   0.20  a rule that only supports: a shared device is also a family's laptop, and fan-in from new accounts is rare.
 #         All the supporting and unproven factors together stay under 0.6, so they raise a score and never alert alone.
 #   0.05  unproven: on that seed the velocity forecast and the TGN score did not separate planted accounts from the
-#         rest (AUC 0.47 each), so they can nudge a score and nothing more, until a measured run says they earn more.
+#         rest (AUC 0.47 each), and on a search slice of it the LPFormer score did not pick them out (4 of the 85
+#         accounts it scored are planted, against 73 of the 842 in the slice; run-20261209T035829Z-3f8a0d, page 98),
+#         so they can nudge a score and nothing more, until a measured run says they earn more.
 # A factor that did not fire, was skipped or failed changes nothing. Adding one can only raise a score.
 - id: shared_device_5plus
   name: Five or more accounts on one device
@@ -63,4 +65,10 @@
   description: The TGN score per account from timed payment events. Written by the TGN example.
   kind: model
   source: examples/tgn
+  weight: 0.05
+- id: lpformer
+  name: Link prediction score
+  description: The LPFormer score per account, from its strongest predicted link to an account two hops away that it never paid. Written by the LPFormer example.
+  kind: model
+  source: examples/lpformer
   weight: 0.05

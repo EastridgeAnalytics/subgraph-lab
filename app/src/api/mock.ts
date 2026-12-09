@@ -290,6 +290,8 @@ const MOCK_FACTORS: T.Factor[] = [
     description: "Outflow against the account's own statsforecast forecast. Written by the velocity example." },
   { id: "tgn", name: "Temporal model score", kind: "model", source: "examples/tgn", weight: 0.05,
     description: "The TGN score per account from timed payment events. Written by the TGN example." },
+  { id: "lpformer", name: "Link prediction score", kind: "model", source: "examples/lpformer", weight: 0.05,
+    description: "The LPFormer score per account, from its strongest predicted link to an account two hops away that it never paid. Written by the LPFormer example." },
 ];
 // The community score is a noisy-or too (decision 45): 1 - the product of (1 - weight x part), over the five parts.
 const MOCK_COMMUNITY_WEIGHTS = { member_risk: 0.65, shared_identifiers: 0.2, cycles: 0.2, new_accounts: 0.2, speed: 0.2 };
@@ -300,6 +302,8 @@ export const mockModels: T.ModelsList = {
       description: "Embeds every node from its neighbours (PyG's Node2Vec). The embeddings feed search and similar accounts." },
     { name: "tgn", kind: "model", code_path: "examples/tgn",
       description: "Scores each account from its timed payment events (PyG's TGN example). Lands as the tgn risk factor." },
+    { name: "lpformer", kind: "model", code_path: "examples/lpformer",
+      description: "Learns from the payments which accounts link (PyG's LPFormer example) and scores each account by its strongest predicted link to an account two hops away that it never paid. Lands as the lpformer risk factor. It does not run on more than LAB_LPFORMER_MAX_ACCOUNTS accounts." },
     { name: "communities", kind: "model", code_path: "examples/networkx",
       description: "Finds communities in the slice, by payments and shared identifiers: connected components, then seeded Louvain (NetworkX), and scores them." },
     { name: "velocity", kind: "model", code_path: "examples/velocity",

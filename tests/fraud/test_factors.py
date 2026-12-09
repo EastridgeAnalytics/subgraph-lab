@@ -69,7 +69,7 @@ def out_of_range(run, factor, keys):
 
 
 # ---- the shipped file --------------------------------------------------------------------------------------------
-def test_the_shipped_factor_file_has_the_five_rules_and_the_three_originals():
+def test_the_shipped_factor_file_has_the_five_rules_the_three_originals_and_lpformer():
     ff = FactorFile.load(FACTORS / "factors.yaml")
     by_id = {f.id: f for f in ff.factors}
     assert {"shared_device_5plus", "velocity_anomaly", "tgn"} <= set(by_id)
@@ -82,6 +82,7 @@ def test_the_shipped_factor_file_has_the_five_rules_and_the_three_originals():
         assert "$threshold" in text and "$keys" in text, f"{f.id} must take $threshold and $keys"
         assert "customer" in text.lower(), f"{f.id} should say the file is the customer's to edit"
     assert by_id["velocity_anomaly"].kind == "python" and by_id["tgn"].kind == "model"
+    assert (by_id["lpformer"].kind, by_id["lpformer"].source, by_id["lpformer"].weight) == ("model", "examples/lpformer", 0.05)
 
 
 def test_a_factor_file_that_breaks_the_schema_raises():
@@ -148,10 +149,13 @@ def test_run_factors_reports_a_status_per_factor(shipped):
     assert list(s) == [f.id for f in shipped.file.factors]
     assert all(s[i].status == "ran" and s[i].accounts > 0 for i in RULES)
     assert s["velocity_anomaly"].status == "ran"  # lab.packs.fraud.scoring.velocity exists since 3c
-    assert s["tgn"].status == "skipped" and "no model output" in s["tgn"].reason and "examples/tgn" in s["tgn"].reason
-    assert shipped.counts() == {"factors": 7, "factors_ran": 6, "factors_skipped": 1, "factors_failed": 0,
+    for model in ("tgn", "lpformer"):  # no model example has run on the fixture
+        assert s[model].status == "skipped" and s[model].reason == (
+            f"no model output at artifacts/models/{model}.parquet; run examples/{model} first")
+    assert shipped.counts() == {"factors": 8, "factors_ran": 6, "factors_skipped": 2, "factors_failed": 0,
                                 "factors_not_chosen": 0, "factor_rows": shipped.results.height}
-    assert "skipped tgn" in shipped.note() and "skipped velocity_anomaly" not in shipped.note()
+    assert "skipped tgn" in shipped.note() and "skipped lpformer" in shipped.note()
+    assert "skipped velocity_anomaly" not in shipped.note()
     assert shipped.version == FactorFile.load(FACTORS / "factors.yaml").version
 
 
@@ -177,8 +181,8 @@ def test_not_chosen_is_neither_skipped_nor_failed_and_stays_out_of_the_note(fixt
     fr = run_factors(fixture_run)
     assert status(fr)["tgn"].status == "not chosen" and not fr.skipped and not fr.failed
     assert fr.note() is None and [s.id for s in fr.not_chosen] == [i for i in status(fr) if i != "shared_device_5plus"]
-    assert fr.counts() == {"factors": 7, "factors_ran": 1, "factors_skipped": 0, "factors_failed": 0,
-                           "factors_not_chosen": 6, "factor_rows": fr.results.height}
+    assert fr.counts() == {"factors": 8, "factors_ran": 1, "factors_skipped": 0, "factors_failed": 0,
+                           "factors_not_chosen": 7, "factor_rows": fr.results.height}
     fixture_run.recipe = Recipe(factors=["shared_device_5plus", "tgn"])
     asked = run_factors(fixture_run)
     assert status(asked)["tgn"].status == "skipped" and "skipped tgn" in asked.note()
@@ -396,6 +400,32 @@ def test_a_model_the_recipe_did_not_select_says_so(fixture_run):
     s = status(fr)["tgn"]
     assert s.status == "skipped" and s.accounts == 0
     assert s.reason == "the tgn model was not selected for this run, so it wrote no output"
+
+
+CAP_SENTENCE = "The lpformer model did not run: 200 accounts is more than its cap of 37."
+
+
+def write_skipped(run, model: str, sentence: str) -> None:
+    """What `over_cap` leaves when a model did not run: its sentence, and no output."""
+    folder = run.paths.artifacts / "models"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{model}.skipped").write_text(sentence + "\n", encoding="utf-8")
+
+
+def test_a_model_over_its_cap_is_skipped_with_the_sentence_it_wrote(fixture_run):
+    write_skipped(fixture_run, "lpformer", CAP_SENTENCE)
+    fr = run_factors(fixture_run)
+    s = status(fr)["lpformer"]
+    assert (s.status, s.reason, s.accounts) == ("skipped", CAP_SENTENCE, 0)
+    assert f"skipped lpformer: {CAP_SENTENCE}" in fr.note() and "lpformer" not in fr.results["factor_id"].to_list()
+    assert status(fr)["tgn"].reason.startswith("no model output")  # a sentence belongs to its own model only
+
+
+def test_a_model_left_out_of_the_recipe_says_so_even_with_an_old_sentence_there(fixture_run):
+    write_skipped(fixture_run, "lpformer", CAP_SENTENCE)  # from an earlier call, when the model was ticked
+    fixture_run.recipe = fixture_run.recipe.model_copy(update={"models": ["node2vec", "tgn", "communities", "velocity"]})
+    s = status(run_factors(fixture_run))["lpformer"]
+    assert (s.status, s.reason) == ("skipped", "the lpformer model was not selected for this run, so it wrote no output")
 
 
 def test_a_model_output_off_the_contract_fails_and_a_stray_account_is_ignored(fixture_run):

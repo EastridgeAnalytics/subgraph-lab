@@ -110,6 +110,93 @@ form a community. "High" means a community at or above the alert threshold, 0.6.
 - **Recall is partly by construction.** The generator plants the patterns the rules look for, so a perfect recall
   here says the rules find what they were written to find. It says nothing about real fraud.
 
+## LPFormer on the seed
+
+Measured on 9 December 2026 on the same Windows host, on the branch that added LPFormer (decision 91). Three runs of
+the loop on the seed, payments since 15 August, with the loop's search: 50 hits and one account step, the same slice
+in all three. The first is the loop as it ships, with TGN and LPFormer ticked. The second has LPFormer without TGN
+and the third TGN without LPFormer. Other work ran on the machine, and the pull and the first pass took longer than on
+16 November for a reason nobody found. So read the three columns against each other, not against the table above.
+
+| What | TGN and LPFormer | LPFormer alone | TGN alone | Record |
+|---|---|---|---|---|
+| Accounts in the slice | 842 | 842 | 842 | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| Pull | 55 s | 42 s | 39 s | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| First pass, Node2Vec and summaries | 300 s | 310 s | 300 s | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| The model step | 60 s | 29 s | 12 s | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| Scoring, communities and summaries | 30 s | 25 s | 29 s | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| The whole run, to the review | 455 s | 416 s | 389 s | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| Alerts | 74 | 74 | 74 | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| Alert precision and recall | 0.99 and 1.00 | 0.99 and 1.00 | 0.99 and 1.00 | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| High communities, and those that hold planted accounts | 11 of 29, and 11 of 11 | 11 of 29, and 11 of 11 | 11 of 29, and 11 of 11 | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| Planted accounts in the slice | 73 | 73 | 73 | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone`, `20261209-run-seed-loop-no-lpformer` |
+| Accounts LPFormer scored | 85 of 842 | 85 of 842 | Not run | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone` |
+| Planted accounts among those it scored | 4 of 85 | 4 of 85 | Not run | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone` |
+| Look-alike accounts among those it scored | 12 of 85 | 12 of 85 | Not run | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone` |
+| Accounts it scored that alerted | 4 of 85 | 4 of 85 | Not run | `20261209-run-seed-loop-lpformer`, `20261209-run-seed-loop-lpformer-alone` |
+
+- **LPFormer did not move the alerts.** The same accounts alerted with it and without it, and the same communities
+  scored high. An account it scores rises by at most the factor's weight, and the supporting and unproven factors
+  together stay under the alert threshold by arithmetic ([04](04-risk-scores.md)). Some community scores moved a
+  little, and none crossed the threshold in these runs.
+- **Its score did not pick out the planted accounts.** Of the accounts it scored, a smaller share are planted than in
+  the slice as a whole. That is one seed and one slice, and why is not measured. The example scores pairs of accounts
+  two hops apart that never paid each other. It is in the fraud example to show a recent PyG model running on a Neo4j
+  subgraph and landing in the score.
+- **Some summaries read differently.** The template names the two factors that fired on the most members, whatever
+  their weight ([05](05-summaries.md)), so "Link prediction score" now appears in some summaries, in places ahead of a
+  heavier rule.
+- The search slice is larger here than on 16 November, and larger again in the image. The hits come from the first
+  pass's vectors, which differ between the host and the image ([10](10-maps-and-gnns.md)). Why they moved since
+  November is not measured.
+
+LPFormer's time by slice size, timed by hand on the same host: the example's `run_model` on search slices of one
+pulled store, each in a process that had already compiled PageRank. About two of the machine's logical CPUs were busy
+with other work.
+
+| Accounts in the slice | Nodes in the graph | Candidate pairs | Time | Accounts scored | Peak memory | Record |
+|---|---|---|---|---|---|---|
+| 204 | 816 | 1,673 | 2.5 s | 21 | 719 MB | `20261209-lpformer-sizes` |
+| 521 | 2,074 | 6,019 | 8.3 s | 53 | 734 MB | `20261209-lpformer-sizes` |
+| 842 | 3,321 | 13,497 | 22 s | 85 | 746 MB | `20261209-lpformer-sizes` |
+| 979 | 3,849 | 16,522 | 25 s | 99 | 761 MB | `20261209-lpformer-sizes` |
+| 1,506 | 5,936 | 34,840 | 46 s | 151 | 784 MB | `20261209-lpformer-sizes` |
+| 2,047 | 8,004 | 61,914 | 89 s | 206 | 799 MB | `20261209-lpformer-sizes` |
+| 2,945 | 11,552 | 133,156 | 217 s | 294 | 826 MB | `20261209-lpformer-sizes` |
+| 4,078 | 16,041 | 243,874 | 357 s | 407 | 833 MB | `20261209-lpformer-sizes` |
+| The first call in a process, on the 842 accounts | 3,321 | 13,497 | 36 s, of which PageRank 15 s | 85 | | `20261209-lpformer-sizes` |
+| Its written scores, least to greatest | | | 0.993 to 1.000 | | | `20261209-lpformer-sizes` |
+
+- **The time grows faster than the slice**, with the number of candidate pairs. That is why the example has a cap,
+  `LAB_LPFORMER_MAX_ACCOUNTS` ([07](07-what-runs-where.md)). At the shipped cap a call took about a minute and a half
+  on this laptop.
+- Nearly all of the time is the training and the scoring of the pairs. The first call in a process also compiles
+  PageRank, the row above.
+- **Every written score is close to 1.** A row is written only for the top tenth of the accounts with a pair, so the
+  factor acts as a flag ([04](04-risk-scores.md)).
+
+In the image, through the server's API as the app calls it, with LPFormer ticked: the loop's search on a pull since
+15 August, then the walk's slice (payments since 20 October, TGN unticked). Neither run was pushed.
+
+| What | The search slice | The walk's slice | Record |
+|---|---|---|---|
+| Accounts scored | 871 | 7,254 | `20261209-lpformer-image` |
+| The model step | 25 s | 0.15 s | `20261209-lpformer-image` |
+| Accounts LPFormer scored | 86 | 0 | `20261209-lpformer-image` |
+| Accounts TGN scored | 330 | Not run | `20261209-lpformer-image` |
+| Pull, first pass, scoring | 24 s, 135 s, 19 s | 6.9 s, 86 s, 22 s | `20261209-lpformer-image` |
+| From the request to the review | 209 s | 124 s | `20261209-lpformer-image` |
+| Alerts | 69 | 211 | `20261209-lpformer-image` |
+| Two threads in numba's parallel code at once, with the lock | 4 of 4 containers exited 0 | | `20261209-lpformer-image` |
+
+- **Over its cap LPFormer skips itself and says so.** On the walk's slice the model step's note and the factor's
+  reason are one sentence: "The lpformer model did not run: 7,254 accounts is more than its cap of 2,000." The walk's
+  time does not change.
+- **The lock holds on Linux.** In the image numba runs its `workqueue` threading layer, which aborts the process when
+  two threads enter its parallel code at once. With `lab.common.NUMBA_LOCK` around LPFormer's PageRank and the map's
+  UMAP, two threads at once finished every time. Without the lock the same probe aborted the process in CI's Linux
+  image (decision 91).
+
 ## The walk (A1)
 
 From a clean clone with its own `.env`, `docker compose --profile local up`, then the app in a headless browser:
@@ -138,10 +225,24 @@ the machine at the same time. The push wrote what the Aura walk's did: 14,579 ro
 | Review and push, to "Pushed to the master graph" | 33 s | `20261207-walk-sgl-na-k-judge` |
 | The walk, `compose up` aside | 191 s | `20261207-walk-sgl-na-k-judge` |
 
+Again on 9 December 2026, from a clean clone of the branch that added LPFormer (decision 91), with its own project,
+ports and image tag. LPFormer stayed ticked and skipped itself over its cap, as the model step's note said, and the walk
+unticked TGN as before. The image's layers came from the cache of a build earlier that night. The push wrote the same
+rows as the 7 December walk's.
+
+| Part | Time | Record |
+|---|---|---|
+| `docker compose up --build`, the layers from cache | 87 s | `20261209-walk-lpformer-j` |
+| Connect, Models, Slice and the estimate | 13 s, 1.0 s, 8.7 s | `20261209-walk-lpformer-j` |
+| The run: pull, first pass, scoring, communities, summaries, review | 118 s | `20261209-walk-lpformer-j` |
+| Review and push, to "Pushed to the master graph" | 27 s | `20261209-walk-lpformer-j` |
+| The walk, `compose up` aside | 168 s | `20261209-walk-lpformer-j` |
+
 - **A1 held on 16 November: under three minutes with the image built, and under ten with the first build.** On 7
   December, with both examples in the image and other work running on the machine, the walk took 191 s with the image
   built. The first build took 786 s in that run and 860 s with no cache, so a first run took about 16 to 18 minutes,
-  over A1's 15. A run on a quiet machine is still to measure. A person reads each screen, so their time is longer.
+  over A1's 15. On 9 December, with LPFormer ticked and skipped, the walk took 168 s with the image built. A run on a
+  quiet machine is still to measure. A person reads each screen, so their time is longer.
   That is not measured yet.
 - With TGN ticked the run adds the TGN example's training on every account in the slice: the slow step above.
 
@@ -255,3 +356,5 @@ Docker Desktop exporting and unpacking the image.
 | Pull from Aura at 1M relationships | Both of Aura Free's published limits are below it; it needs a larger instance | |
 | Cost per summary through the Anthropic API | Waiting for a key; every summary so far came from the template | |
 | How long a person takes to go from `docker compose up` to a reviewed push | The walk above is a script's clicks | |
+| LPFormer on a quiet machine, and its time by slice size in the image | The rows above are one busy laptop's, on the host | |
+| Why LPFormer's score did not pick out the planted accounts | One seed and one slice; nobody has looked at which pairs it ranks first | |

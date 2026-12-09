@@ -22,7 +22,8 @@ docker compose --profile local up --build
 
 Open `http://localhost:8000`, then click Connect, Slice, Run, and Review and push. For a three-minute first run,
 untick TGN on Models and set Since to 20 October 2026 on Slice. With TGN on the whole graph, the model step alone
-took 16 minutes in one run and was still going at 27 in another.
+took 16 minutes in one run and was still going at 27 in another. LPFormer can stay ticked: over 2,000 accounts it
+skips itself and says so, and on a search slice it ran in under a minute.
 
 It needs Docker and 5.3 GB of disk. The first build took 14 minutes on a busy laptop. After it, a clean start to a
 reviewed push took about three. [Ports, settings and running against Aura](architecture-docs/07-what-runs-where.md).
@@ -33,13 +34,14 @@ It runs without an API key: a template writes the summaries. To have Claude writ
 ## What it does
 
 1. **Pull.** `relate pull` copies the subgraph you choose into a fresh Relate store.
-2. **Compute.** Graph data science runs on the copy: community detection, graph neural networks (GraphSAGE), and
-   maps from UMAP and HDBSCAN.
+2. **Compute.** Graph data science runs on the copy: community detection, graph neural networks (GraphSAGE, a
+   temporal graph network and LPFormer), and maps from UMAP and HDBSCAN.
 3. **Review.** A dry run lists every change before anything is written.
 4. **Push.** A person confirms, and the results go back to Neo4j.
 
-Today the lab runs three PyTorch Geometric models on your Neo4j subgraph, to include a temporal graph network. PyG's
-current release has [33 models and 65 layers](architecture-docs/03-models-and-adapters.md#the-libraries).
+Today the lab runs four PyTorch Geometric models on your Neo4j subgraph, to include a temporal graph network and
+LPFormer, a link-prediction transformer. PyG's current release has
+[33 models and 65 layers](architecture-docs/03-models-and-adapters.md#the-libraries).
 
 The models work on connected context: each node comes with its relationships, as one subgraph. Every write carries
 the run's id, so a run can be taken back out.

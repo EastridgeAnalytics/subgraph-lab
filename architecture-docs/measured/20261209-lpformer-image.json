@@ -1,0 +1,387 @@
+{
+ "id": "20261209-lpformer-image",
+ "kind": "lpformer",
+ "what": "two fraud runs through the server's API in the image subgraph-lab:lpformer, with LPFormer ticked: the loop's search slice, and the walk's schema slice without TGN",
+ "measured_at": "2026-12-09",
+ "runs": [
+  "run-20261209T045341Z-7335ff",
+  "run-20261209T045736Z-810c30"
+ ],
+ "command": "by hand, not tools/measure.py: docker compose up -d lab under its own project and ports (image built from the branch at 3284e4f), then POST /api/runs twice as the app does: pull since 2026-08-15 with the default search text; pull since 2026-10-20 with no search and tgn unticked. Times are from each run's manifest; the first row of each run is the wall time from the request to the review step done. The threading rows are numba.threading_layer() after a parallel call, and a probe that runs PageRank against PageRank and UMAP against PageRank in two threads, twice each, in --rm containers of the same image.",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.6.0",
+  "image": "subgraph-lab:lpformer 4052966a78e2, python:3.12-slim-trixie, Docker Desktop"
+ },
+ "shown": {
+  "search run: accounts scored": "871",
+  "search run: models step": "25 s",
+  "search run: lpformer accounts": "86",
+  "search run: tgn accounts": "330",
+  "search run: pull, first pass, score": "24 s, 135 s, 19 s",
+  "search run: from the request to the review": "209 s",
+  "search run: alerts": "69",
+  "schema run: accounts scored": "7,254",
+  "schema run: models step": "0.15 s",
+  "schema run: lpformer accounts": "0",
+  "schema run: pull, first pass, score": "6.9 s, 86 s, 22 s",
+  "schema run: from the request to the review": "124 s",
+  "schema run: alerts": "211",
+  "schema run: the models step's note": "The lpformer model did not run: 7,254 accounts is more than its cap of 2,000.",
+  "numba threading layer in the image": "workqueue (numba 0.68.1)",
+  "two threads in numba's parallel code with the lock": "4 of 4 containers exited 0"
+ },
+ "values": {
+  "search": {
+   "run_id": "run-20261209T045341Z-7335ff",
+   "recipe_hash": "de3d7cdd51278672",
+   "created_at": "2026-12-09T04:53:41.105704Z",
+   "finished_at": null,
+   "status": "done",
+   "routes": {
+    "pull": "relate"
+   },
+   "fallbacks": [],
+   "steps": [
+    {
+     "name": "pull",
+     "status": "done",
+     "started_at": "2026-12-09T04:53:41.131848Z",
+     "finished_at": "2026-12-09T04:54:05.509817Z",
+     "counts": {
+      "nodes": 39293,
+      "relationships": 90605,
+      "constraints": 7
+     },
+     "note": "route relate, 23.4s"
+    },
+    {
+     "name": "indexes",
+     "status": "done",
+     "started_at": "2026-12-09T04:54:05.511034Z",
+     "finished_at": "2026-12-09T04:54:05.660894Z",
+     "counts": {
+      "indexes": 4,
+      "created": 4
+     },
+     "note": null
+    },
+    {
+     "name": "first_pass",
+     "status": "done",
+     "started_at": "2026-12-09T04:54:06.202845Z",
+     "finished_at": "2026-12-09T04:56:21.544086Z",
+     "counts": {
+      "accounts": 9932,
+      "embeddings": 9932,
+      "summaries": 9932,
+      "graph_nodes": 39293,
+      "graph_edges": 87429,
+      "embedding_dim": 64,
+      "write_batches": 1
+     },
+     "note": "135.4s"
+    },
+    {
+     "name": "slice",
+     "status": "done",
+     "started_at": "2026-12-09T04:56:21.577276Z",
+     "finished_at": "2026-12-09T04:56:22.404582Z",
+     "counts": {
+      "hits": 50,
+      "hops": 1,
+      "accounts": 871,
+      "nodes": 3450,
+      "relationships": 4640,
+      "memory_bytes": 5553948
+     },
+     "note": null
+    },
+    {
+     "name": "models",
+     "status": "done",
+     "started_at": "2026-12-09T04:56:22.406000Z",
+     "finished_at": "2026-12-09T04:56:47.430054Z",
+     "counts": {
+      "tgn_accounts": 330,
+      "lpformer_accounts": 86
+     },
+     "note": null
+    },
+    {
+     "name": "score",
+     "status": "done",
+     "started_at": "2026-12-09T04:56:47.431204Z",
+     "finished_at": "2026-12-09T04:57:06.357998Z",
+     "counts": {
+      "accounts": 871,
+      "alerts": 69,
+      "factors": 8,
+      "factors_ran": 8,
+      "factors_skipped": 0,
+      "factors_failed": 0,
+      "factors_not_chosen": 0,
+      "factor_rows": 1205,
+      "communities": 30,
+      "community_members": 809,
+      "largest": 57,
+      "by_identifier": 3,
+      "by_flow": 7,
+      "by_payment": 20,
+      "summaries": 70,
+      "from_api": 0,
+      "from_template": 70,
+      "failed_checks": 0,
+      "cached": 0
+     },
+     "note": "factor version aec317df28d9"
+    },
+    {
+     "name": "communities",
+     "status": "done",
+     "started_at": "2026-12-09T04:56:53.386716Z",
+     "finished_at": "2026-12-09T04:56:56.672811Z",
+     "counts": {
+      "communities": 30,
+      "community_members": 809,
+      "largest": 57,
+      "by_identifier": 3,
+      "by_flow": 7,
+      "by_payment": 20
+     },
+     "note": "2 under min_size 3"
+    },
+    {
+     "name": "summaries",
+     "status": "done",
+     "started_at": "2026-12-09T04:57:01.907681Z",
+     "finished_at": "2026-12-09T04:57:04.315130Z",
+     "counts": {
+      "summaries": 70,
+      "from_api": 0,
+      "from_template": 70,
+      "failed_checks": 0,
+      "cached": 0
+     },
+     "note": "template only: no ANTHROPIC_API_KEY set"
+    },
+    {
+     "name": "stage",
+     "status": "done",
+     "started_at": "2026-12-09T04:57:06.213250Z",
+     "finished_at": "2026-12-09T04:57:06.356833Z",
+     "counts": {
+      "accounts": 871,
+      "communities": 30,
+      "members": 809,
+      "alerts": 69
+     },
+     "note": null
+    },
+    {
+     "name": "review",
+     "status": "done",
+     "started_at": "2026-12-09T04:57:06.379223Z",
+     "finished_at": "2026-12-09T04:57:09.589229Z",
+     "counts": {
+      "entities": 5,
+      "rows": 1848,
+      "new_alerts": 69,
+      "new_communities": 30,
+      "missing_remote_keys": 0,
+      "sampled": 871
+     },
+     "note": null
+    },
+    {
+     "name": "push",
+     "status": "pending",
+     "started_at": null,
+     "finished_at": null,
+     "counts": {},
+     "note": null
+    }
+   ],
+   "push": [],
+   "counts": {},
+   "model_hash": null,
+   "factor_version": "aec317df28d9",
+   "push_requested_at": null
+  },
+  "schema": {
+   "run_id": "run-20261209T045736Z-810c30",
+   "recipe_hash": "be46062cce9488f1",
+   "created_at": "2026-12-09T04:57:36.982931Z",
+   "finished_at": null,
+   "status": "done",
+   "routes": {
+    "pull": "relate"
+   },
+   "fallbacks": [],
+   "steps": [
+    {
+     "name": "pull",
+     "status": "done",
+     "started_at": "2026-12-09T04:57:36.988958Z",
+     "finished_at": "2026-12-09T04:57:43.864819Z",
+     "counts": {
+      "nodes": 28677,
+      "relationships": 30882,
+      "constraints": 7
+     },
+     "note": "route relate, 6.5s"
+    },
+    {
+     "name": "indexes",
+     "status": "done",
+     "started_at": "2026-12-09T04:57:43.866173Z",
+     "finished_at": "2026-12-09T04:57:44.027852Z",
+     "counts": {
+      "indexes": 4,
+      "created": 4
+     },
+     "note": null
+    },
+    {
+     "name": "first_pass",
+     "status": "done",
+     "started_at": "2026-12-09T04:57:44.031333Z",
+     "finished_at": "2026-12-09T04:59:09.602898Z",
+     "counts": {
+      "accounts": 7254,
+      "embeddings": 7254,
+      "summaries": 7254,
+      "graph_nodes": 28677,
+      "graph_edges": 30786,
+      "embedding_dim": 64,
+      "write_batches": 1
+     },
+     "note": "85.6s"
+    },
+    {
+     "name": "slice",
+     "status": "skipped",
+     "started_at": null,
+     "finished_at": null,
+     "counts": {},
+     "note": "the recipe does not ask for it"
+    },
+    {
+     "name": "models",
+     "status": "done",
+     "started_at": "2026-12-09T04:59:09.619791Z",
+     "finished_at": "2026-12-09T04:59:09.766203Z",
+     "counts": {
+      "lpformer_accounts": 0
+     },
+     "note": "The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
+    },
+    {
+     "name": "score",
+     "status": "done",
+     "started_at": "2026-12-09T04:59:09.767329Z",
+     "finished_at": "2026-12-09T04:59:32.087956Z",
+     "counts": {
+      "accounts": 7254,
+      "alerts": 211,
+      "factors": 8,
+      "factors_ran": 6,
+      "factors_skipped": 2,
+      "factors_failed": 0,
+      "factors_not_chosen": 0,
+      "factor_rows": 307,
+      "communities": 172,
+      "community_members": 6730,
+      "largest": 186,
+      "by_identifier": 53,
+      "by_flow": 0,
+      "by_payment": 119,
+      "summaries": 70,
+      "from_api": 0,
+      "from_template": 70,
+      "failed_checks": 0,
+      "cached": 0
+     },
+     "note": "factor version aec317df28d9; skipped tgn: the tgn model was not selected for this run, so it wrote no output; skipped lpformer: The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
+    },
+    {
+     "name": "communities",
+     "status": "done",
+     "started_at": "2026-12-09T04:59:11.514603Z",
+     "finished_at": "2026-12-09T04:59:20.738937Z",
+     "counts": {
+      "communities": 172,
+      "community_members": 6730,
+      "largest": 186,
+      "by_identifier": 53,
+      "by_flow": 0,
+      "by_payment": 119
+     },
+     "note": "212 under min_size 3"
+    },
+    {
+     "name": "summaries",
+     "status": "done",
+     "started_at": "2026-12-09T04:59:20.741517Z",
+     "finished_at": "2026-12-09T04:59:26.270802Z",
+     "counts": {
+      "summaries": 70,
+      "from_api": 0,
+      "from_template": 70,
+      "failed_checks": 0,
+      "cached": 0
+     },
+     "note": "template only: no ANTHROPIC_API_KEY set"
+    },
+    {
+     "name": "stage",
+     "status": "done",
+     "started_at": "2026-12-09T04:59:30.593169Z",
+     "finished_at": "2026-12-09T04:59:32.086830Z",
+     "counts": {
+      "accounts": 7254,
+      "communities": 172,
+      "members": 6730,
+      "alerts": 211
+     },
+     "note": null
+    },
+    {
+     "name": "review",
+     "status": "done",
+     "started_at": "2026-12-09T04:59:32.140353Z",
+     "finished_at": "2026-12-09T04:59:39.496155Z",
+     "counts": {
+      "entities": 5,
+      "rows": 14578,
+      "new_alerts": 211,
+      "new_communities": 172,
+      "missing_remote_keys": 0,
+      "sampled": 1000
+     },
+     "note": null
+    },
+    {
+     "name": "push",
+     "status": "pending",
+     "started_at": null,
+     "finished_at": null,
+     "counts": {},
+     "note": null
+    }
+   ],
+   "push": [],
+   "counts": {},
+   "model_hash": null,
+   "factor_version": "aec317df28d9",
+   "push_requested_at": null
+  },
+  "search_wall": 208.56121850013733,
+  "schema_wall": 123.63525724411011
+ }
+}

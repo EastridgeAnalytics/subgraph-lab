@@ -14,6 +14,8 @@ def test_wanted_follows_the_recipe(fixture_run):
     assert wanted(fixture_run) == ["pull", "score", "review"]
     fixture_run.recipe = Recipe(search=SearchSpec(text="new account"), models=["node2vec", "tgn"])
     assert wanted(fixture_run) == ["pull", "first_pass", "slice", "models", "score", "review"]
+    fixture_run.recipe = Recipe(models=["lpformer", "communities"])  # either trained model asks for the models step
+    assert wanted(fixture_run) == ["pull", "models", "score", "review"]
 
 
 def test_resume_runs_the_rest_and_never_pushes(fixture_run, monkeypatch):

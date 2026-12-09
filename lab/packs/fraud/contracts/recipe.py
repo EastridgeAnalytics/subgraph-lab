@@ -51,7 +51,7 @@ class WriteBack(BaseModel):
     dispositions: bool = True
 
 
-ModelName = Literal["node2vec", "tgn", "communities", "velocity"]
+ModelName = Literal["node2vec", "tgn", "lpformer", "communities", "velocity"]
 
 
 class Recipe(BaseModel):
@@ -59,7 +59,7 @@ class Recipe(BaseModel):
     graph: GraphMapping = Field(default_factory=GraphMapping)
     pull: PullSpec = Field(default_factory=PullSpec)
     search: SearchSpec | None = None
-    models: list[ModelName] = Field(default_factory=lambda: ["node2vec", "tgn", "communities", "velocity"])
+    models: list[ModelName] = Field(default_factory=lambda: ["node2vec", "tgn", "lpformer", "communities", "velocity"])
     factors: list[str] | None = None  # decision 40: the factor ids this run scores with; None means every factor
     factors_file: str | None = None  # None means LAB_FACTORS_FILE
     policy_file: str | None = None

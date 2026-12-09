@@ -7,6 +7,7 @@ import polars as pl
 import pytest
 
 from lab.common import (
+    NUMBA_LOCK,
     content_hash,
     estimate_memory,
     evidence_hash,
@@ -120,3 +121,21 @@ def test_the_error_line_is_the_reason_not_relates_hint():
     assert refused.error_line() == "Error: destination database is not empty"
     locked = CliResult(1, "", f"storage locked: store.rl\n{hint}\n")
     assert locked.error_line() == "storage locked: store.rl"
+
+
+def test_the_map_holds_the_numba_lock_around_umap_and_lets_it_go(monkeypatch):
+    """`lab.mapping.reduce` runs UMAP's fit under `NUMBA_LOCK` (numba's parallel code, one thread at a time)."""
+    import numpy as np
+    import umap
+
+    from lab.mapping.reduce import reduce
+
+    held = []
+
+    def fit_transform(self, vectors):
+        held.append(NUMBA_LOCK.locked())
+        return np.zeros((len(vectors), self.n_components))
+
+    monkeypatch.setattr(umap.UMAP, "fit_transform", fit_transform)
+    out = reduce(np.arange(80.0).reshape(20, 4), 2, neighbors=5, min_dist=0.1, seed=1)
+    assert held == [True] and out.shape == (20, 2) and not NUMBA_LOCK.locked()

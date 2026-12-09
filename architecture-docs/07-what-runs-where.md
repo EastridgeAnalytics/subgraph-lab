@@ -144,6 +144,7 @@ Compose reads four more from `.env` that the lab never sees: `COMPOSE_PROJECT_NA
 | `LAB_SUMMARY_SMALL_GROUP` | 8 | Up to this many members, money between them reads as a household in the template; more reads as a club or a market |
 | `LAB_EVIDENCE_TOP_MEMBERS` · `LAB_EVIDENCE_MAX_IDENTIFIERS` · `LAB_EVIDENCE_MAX_IDS` | 5 · 10 · 10 | What an evidence object lists: the top members, the shared identifiers, the evidence ids per factor |
 | `LAB_DELTA_SAMPLE` | 1,000 | Accounts sampled from the master graph for the review's delta |
+| `LAB_LPFORMER_MAX_ACCOUNTS` | 2,000 | The LPFormer example's size cap: over this many accounts in the slice (in the run store, with no slice) it builds no graph, writes no scores and says why in the models step's note and the `lpformer` factor's reason. Its time by slice size is on [98](98-measured.md) |
 
 ### The next-action example
 

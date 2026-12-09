@@ -14,6 +14,7 @@ from lab.common.ids import (
 )
 from lab.common.log import get_logger
 from lab.common.neo4j import master_rows, neo4j_driver, neo4j_session
+from lab.common.numba_lock import NUMBA_LOCK
 from lab.common.relate_cli import CliResult, RelateError, credentials_file, plaintext_flag, relate_cli
 from lab.common.store import (
     RunLike,
@@ -28,7 +29,7 @@ from lab.settings import get_settings, reload_settings
 
 __all__ = [
     "arrow_to_polars", "query_frame", "key_batches", "canonical_json", "content_hash", "evidence_hash", "group_key",
-    "iso_utc", "run_id", "sha1_hex", "get_logger", "master_rows", "neo4j_driver", "neo4j_session",
+    "iso_utc", "run_id", "sha1_hex", "get_logger", "master_rows", "neo4j_driver", "neo4j_session", "NUMBA_LOCK",
     "CliResult", "RelateError", "credentials_file", "plaintext_flag", "relate_cli", "RunLike", "RunPaths",
     "estimate_memory", "list_runs", "open_store", "rows", "run_paths", "get_settings", "reload_settings",
 ]

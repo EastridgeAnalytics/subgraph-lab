@@ -14,7 +14,7 @@ export function defaultRecipe(): Recipe {
     name: "default",
     pull: { mode: "schema", labels: [], types: [] },
     search: null,
-    models: ["node2vec", "tgn", "communities", "velocity"],
+    models: ["node2vec", "tgn", "lpformer", "communities", "velocity"],
     summaries: true,
   };
 }

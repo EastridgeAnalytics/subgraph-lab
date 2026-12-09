@@ -341,6 +341,9 @@ MODELS: dict[str, tuple[str, str]] = {
                  "examples/node2vec"),
     "tgn": ("Scores each account from its timed payment events (PyG's TGN example). Lands as the tgn risk factor.",
             "examples/tgn"),
+    "lpformer": ("Learns from the payments which accounts link (PyG's LPFormer example) and scores each account by its "
+                 "strongest predicted link to an account two hops away that it never paid. Lands as the lpformer risk "
+                 "factor. It does not run on more than LAB_LPFORMER_MAX_ACCOUNTS accounts.", "examples/lpformer"),
     "communities": ("Finds communities in the slice, by payments and shared identifiers: connected components, then "
                     "seeded Louvain (NetworkX), and scores them.", "examples/networkx"),
     "velocity": ("Compares each account's outflow with its own forecast (statsforecast). Lands as the velocity_anomaly "
@@ -357,7 +360,7 @@ def _factor_code_path(factor: Factor, base) -> str:
 
 
 def models_list() -> ModelsList:
-    """The four models and every factor in the settings' factor file, with the factor version and the policy."""
+    """The five models and every factor in the settings' factor file, with the factor version and the policy."""
     try:
         factor_file = FactorFile.load(factors_file())
         policy = Policy.load(policy_file())
@@ -408,17 +411,21 @@ _STEP_CODE = {
     "pull": ("run.pull()", "relate pull: the slice from the master graph into this run's store, then the search indexes"),
     "first_pass": ("run.first_pass()", "Node2Vec embeddings and the account summaries"),
     "slice": ("run.search()", "hybrid search, then the hops: the slice the models work on"),
-    "models": ("examples.tgn.run_model(run, current_slice(run))", "the TGN scores"),
     "score": ("run.score()", "factors, the policy, communities, summaries; staged in the push store"),
     "review": ("run.preview_push()", "the dry run and the delta; nothing is sent"),
+}
+_MODEL_CODE = {  # the models step: one line per trained model the recipe lists
+    "tgn": "the TGN scores",
+    "lpformer": "the LPFormer scores, or none over LAB_LPFORMER_MAX_ACCOUNTS accounts",
 }
 
 
 def show_code(run: RunView) -> ShowCode:
     """The run's recipe as saved, and the Python that runs it: the steps its recipe asks for, in order."""
-    from lab.packs.fraud.pipeline import wanted
+    from lab.packs.fraud.pipeline import TRAINED, wanted
 
     steps = wanted(run)
+    trained = [m for m in TRAINED if m in run.recipe.models]
     lines = [
         '"""This run as Python. `lab.packs.fraud.pipeline.run_recipe(recipe)` does exactly this, one step after another."""',
         "from pathlib import Path",
@@ -427,9 +434,12 @@ def show_code(run: RunView) -> ShowCode:
         "from lab.packs.fraud.run import Run",
     ]
     if "models" in steps:
-        lines += ["from lab.packs.fraud.slice.search import current_slice", "import examples.tgn"]
+        lines += ["from lab.packs.fraud.slice.search import current_slice", *(f"import examples.{m}" for m in trained)]
     lines += ["", 'recipe = Recipe.load(Path("recipe.yaml"))  # the YAML above', "run = Run.create(recipe)", ""]
     for step in steps:
+        if step == "models":
+            lines += [f"examples.{m}.run_model(run, current_slice(run))  # {_MODEL_CODE[m]}" for m in trained]
+            continue
         code, what = _STEP_CODE[step]
         lines.append(f"{code}  # {what}")
     lines += ["", "# A person reads the review, then confirms. This is the only call that writes to the master graph:",

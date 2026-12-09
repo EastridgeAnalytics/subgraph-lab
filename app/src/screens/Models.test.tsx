@@ -24,25 +24,26 @@ const openFactorCode = (id: string) => {
 };
 const shown = (dialog: HTMLElement) => dialog.querySelector("pre")!.textContent!;
 
-test("it lists the four models, each ticked in the default recipe, with what it does and where its code is", async () => {
+test("it lists the five models, each ticked in the default recipe, with what it does and where its code is", async () => {
   mount();
   await loaded();
   const models = card("Models");
-  for (const name of ["node2vec", "tgn", "communities", "velocity"]) {
+  for (const name of ["node2vec", "tgn", "lpformer", "communities", "velocity"]) {
     const box = within(models).getByRole("checkbox", { name });
     expect(box).toBeChecked();
     expect(box).toHaveAccessibleDescription(mockModels.models.find((m) => m.name === name)!.description);
   }
   expect(within(models).getByText("examples/tgn")).toBeInTheDocument();
-  expect(within(models).getAllByRole("checkbox")).toHaveLength(4);
-  expect(within(models).getByRole("status")).toHaveTextContent("The next run uses: node2vec, tgn, communities, velocity.");
+  expect(within(models).getByText("examples/lpformer")).toBeInTheDocument();
+  expect(within(models).getAllByRole("checkbox")).toHaveLength(5);
+  expect(within(models).getByRole("status")).toHaveTextContent("The next run uses: node2vec, tgn, lpformer, communities, velocity.");
 });
 
 test("it lists every factor from the factor file with its kind, weight and threshold, and what it is for", async () => {
   mount();
   await loaded();
   const factors = mockModels.models.filter((m) => m.kind === "factor");
-  expect(factors).toHaveLength(7);
+  expect(factors).toHaveLength(8);
   expect(within(card("Risk factors")).getByRole("table", { name: "Risk factors" })).toBeInTheDocument();
   for (const info of factors) {
     const row = factorRow(info.name);
@@ -63,7 +64,7 @@ test("every factor has a tick box, all ticked while the recipe names no factors,
   mount();
   await loaded();
   for (const id of FACTOR_IDS) expect(tick(id)).toBeChecked();
-  expect(within(card("Risk factors")).getAllByRole("checkbox")).toHaveLength(7);
+  expect(within(card("Risk factors")).getAllByRole("checkbox")).toHaveLength(8);
   expect(saved().recipe.factors).toBeUndefined();
   expect(within(card("Risk factors")).getByText("The next run scores with every factor in the file.")).toBeInTheDocument();
 });
@@ -72,25 +73,25 @@ test("ticking a model changes the recipe in the run context, in the lab's order,
   mount();
   await loaded();
   fireEvent.click(screen.getByRole("checkbox", { name: "tgn" }));
-  expect(saved().recipe.models).toEqual(["node2vec", "communities", "velocity"]);
+  expect(saved().recipe.models).toEqual(["node2vec", "lpformer", "communities", "velocity"]);
   expect(screen.getByRole("checkbox", { name: "tgn" })).not.toBeChecked();
-  expect(within(card("Models")).getByRole("status")).toHaveTextContent("The next run uses: node2vec, communities, velocity.");
+  expect(within(card("Models")).getByRole("status")).toHaveTextContent("The next run uses: node2vec, lpformer, communities, velocity.");
 
   fireEvent.click(screen.getByRole("checkbox", { name: "node2vec" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "tgn" }));
-  expect(saved().recipe.models).toEqual(["tgn", "communities", "velocity"]);
+  expect(saved().recipe.models).toEqual(["tgn", "lpformer", "communities", "velocity"]);
 
   fireEvent.click(screen.getByRole("checkbox", { name: "node2vec" }));
-  expect(saved().recipe.models).toEqual(["node2vec", "tgn", "communities", "velocity"]); // back in the lab's order
+  expect(saved().recipe.models).toEqual(["node2vec", "tgn", "lpformer", "communities", "velocity"]); // back in the lab's order
 
   fireEvent.click(screen.getByRole("button", { name: "Show code" }));
-  expect(screen.getByRole("dialog").querySelector("pre")!.textContent).toContain("models:\n- node2vec\n- tgn\n- communities\n- velocity\n");
+  expect(screen.getByRole("dialog").querySelector("pre")!.textContent).toContain("models:\n- node2vec\n- tgn\n- lpformer\n- communities\n- velocity\n");
 });
 
 test("with no model ticked it says there will be no model output", async () => {
   mount();
   await loaded();
-  for (const name of ["node2vec", "tgn", "communities", "velocity"]) fireEvent.click(screen.getByRole("checkbox", { name }));
+  for (const name of ["node2vec", "tgn", "lpformer", "communities", "velocity"]) fireEvent.click(screen.getByRole("checkbox", { name }));
   expect(saved().recipe.models).toEqual([]);
   expect(within(card("Models")).getByRole("status")).toHaveTextContent("No model is ticked");
 });
@@ -132,7 +133,7 @@ test("unticking a factor puts the others in recipe.factors, in the file's order,
 
   fireEvent.click(screen.getByRole("button", { name: "Show code" })); // the header's: the recipe on screen
   const yaml = screen.getByRole("dialog").querySelector("pre")!.textContent!;
-  expect(yaml).toContain("models:\n- node2vec\n- tgn\n- communities\n- velocity\nfactors:\n- new_accounts_shared_identifier\n");
+  expect(yaml).toContain("models:\n- node2vec\n- tgn\n- lpformer\n- communities\n- velocity\nfactors:\n- new_accounts_shared_identifier\n");
   expect(yaml).not.toContain("- shared_device_5plus");
 });
 
@@ -141,9 +142,9 @@ test("ticking them all again clears recipe.factors, so the file's later factors 
   await loaded();
   fireEvent.click(tick("tgn"));
   fireEvent.click(tick("velocity_anomaly"));
-  expect(saved().recipe.factors).toHaveLength(5);
-  fireEvent.click(tick("velocity_anomaly"));
   expect(saved().recipe.factors).toHaveLength(6);
+  fireEvent.click(tick("velocity_anomaly"));
+  expect(saved().recipe.factors).toHaveLength(7);
   fireEvent.click(tick("tgn"));
   expect(saved().recipe).not.toHaveProperty("factors"); // unset: not an empty list and not the full list
   expect(within(card("Risk factors")).getByText("The next run scores with every factor in the file.")).toBeInTheDocument();
@@ -322,7 +323,7 @@ test("under a weighted mean policy the old wording is kept: a share of the score
   const factors = card("Risk factors");
   expect(within(factors).getByRole("columnheader", { name: "Share of the score" })).toBeInTheDocument();
   expect(within(factors).queryByRole("columnheader", { name: "Alone it reaches" })).not.toBeInTheDocument();
-  const sum = mockModels.models.reduce((t, m) => t + (m.factor?.weight ?? 0), 0); // 2.45
+  const sum = mockModels.models.reduce((t, m) => t + (m.factor?.weight ?? 0), 0); // 2.50
   expect(factors).toHaveTextContent(`Weights add up to ${sum.toFixed(2)}.`);
   expect(factors).toHaveTextContent("The policy takes a weighted mean, so each factor's share is its weight over that total.");
   expect(factorRow("shared_device_5plus")).toHaveTextContent(`${Math.round((0.2 / sum) * 100)}%`);
@@ -458,7 +459,7 @@ test("when the lab cannot give the models it says why, and Try again asks again"
   fireEvent.click(within(notice).getByRole("button", { name: "Try again" }));
   await loaded();
   await waitFor(() => expect(models).toHaveBeenCalledTimes(2));
-  expect(screen.getAllByRole("checkbox")).toHaveLength(11); // four models and seven factors
+  expect(screen.getAllByRole("checkbox")).toHaveLength(13); // five models and eight factors
 });
 
 test("every control has a label", async () => {

@@ -62,7 +62,7 @@ def test_score_stages_the_account_scores_and_the_alerts(fixture_run, staged, tru
     assert accounts.height == 200
     assert {"risk_score", "risk_score_model", "risk_score_rules", "risk_factors"} <= set(accounts.columns)
     assert set(accounts.columns) - {KEY} <= set(ACCOUNT_RESULT_PROPS)
-    assert len(json.loads(accounts["risk_factors"][0])) == 7  # every factor in the file, scored or not
+    assert len(json.loads(accounts["risk_factors"][0])) == 8  # every factor in the file, scored or not
 
     # the alert frame has the Alert node's columns, keyed by the documented hash
     assert {"alert_key", "account_key", "window", "score", "evidence"} <= set(found.columns)
@@ -118,7 +118,7 @@ def test_the_manifest_records_the_score_step_the_factor_version_and_what_was_ski
     step = run.manifest.step("score")
     assert step.status == StepStatus.DONE and step.started_at and step.finished_at
     assert step.counts == counts
-    assert counts["factors"] == 7 and counts["factors_ran"] == 6 and counts["factors_skipped"] == 1
+    assert counts["factors"] == 8 and counts["factors_ran"] == 6 and counts["factors_skipped"] == 2
     assert counts["factors_failed"] == 0
     version = FactorFile.load(REPO / "lab" / "packs" / "fraud" / "factors" / "factors.yaml").version
     assert run.manifest.factor_version == version
@@ -126,6 +126,7 @@ def test_the_manifest_records_the_score_step_the_factor_version_and_what_was_ski
     assert version in step.note
     assert "skipped velocity_anomaly" not in step.note  # it runs since 3c
     assert "skipped tgn: no model output at artifacts/models/tgn.parquet" in step.note
+    assert "skipped lpformer: no model output at artifacts/models/lpformer.parquet" in step.note
     assert (run.paths.artifacts / "factor_results.parquet").exists()
 
 
@@ -148,7 +149,7 @@ def test_a_model_factor_output_joins_the_score(fixture_run, staged):
     pl.DataFrame({"key": [*R1, *R2], "score": [1.0] * 14}).write_parquet(folder / "tgn.parquet")
     counts = score(fixture_run)
     after = dict(zip(*staged["account"][0].select(KEY, "risk_score"), strict=True))
-    assert counts["factors_ran"] == 7 and counts["factors_skipped"] == 0
+    assert counts["factors_ran"] == 7 and counts["factors_skipped"] == 1  # lpformer wrote nothing
     weight = {f.id: f.weight for f in FactorFile.load(REPO / "lab" / "packs" / "fraud" / "factors" / "factors.yaml").factors}
     # the noisy-or: a model score of 1.0 at weight w leaves a share w of what was left, so it only adds
     assert after[R1[0]] == pytest.approx(1 - (1 - before[R1[0]]) * (1 - weight["tgn"]))
@@ -171,7 +172,7 @@ def test_a_recipe_that_chooses_its_factors_scores_with_those_only(fixture_run, s
     """Decision 40, through the whole step: the others are `not chosen`, count nothing and are not in `risk_factors`."""
     fixture_run.recipe = Recipe(factors=["just_under_threshold", "fan_in_new_accounts"])
     counts = score(fixture_run)
-    assert counts["factors"] == 7 and counts["factors_ran"] == 2 and counts["factors_not_chosen"] == 5
+    assert counts["factors"] == 8 and counts["factors_ran"] == 2 and counts["factors_not_chosen"] == 6
     assert counts["factors_skipped"] == 0 and counts["factors_failed"] == 0
     accounts, _ = staged["account"]
     assert [f["id"] for f in json.loads(accounts["risk_factors"][0])] == ["just_under_threshold", "fan_in_new_accounts"]
@@ -251,7 +252,7 @@ def test_a_new_factor_in_the_file_is_in_the_next_scores(fixture_run, staged, tmp
     counts = score(fixture_run)
 
     after = staged["account"][0]
-    assert counts["factors"] == 8 and counts["factors_ran"] == 7
+    assert counts["factors"] == 9 and counts["factors_ran"] == 7
     listed = json.loads(after["risk_factors"][0])
     assert [f["id"] for f in listed][-1] == "big_payment" and listed[-1]["weight"] == 0.5
     hit = {r[KEY]: json.loads(r["risk_factors"])[-1]["score"] for r in after.iter_rows(named=True)}

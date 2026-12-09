@@ -64,7 +64,9 @@ explanation to rule out, such as a family sharing a laptop or a payroll account 
 
 `score` stages the alert and community rows once, after their summaries are written; `summarise` stages nothing.
 The template reads a group of `LAB_SUMMARY_SMALL_GROUP` members or fewer as a household, and a bigger one as a club or a
-market.
+market. Its clause on the factors that fired names two: the two that fired on the most members, ties broken by
+factor id. It does not look at weight, so a light factor can be named ahead of a heavy rule. The evidence lists every
+factor that fired.
 
 ## Where summaries go
 

@@ -1,8 +1,8 @@
 {
-  "run_id": "run-20261116T045118Z-4953ae",
-  "recipe_hash": "f26c89890da85d08",
-  "created_at": "2026-11-16T04:51:18.950248Z",
-  "finished_at": "2026-11-16T04:53:52.255360Z",
+  "run_id": "run-20261209T055834Z-6e850e",
+  "recipe_hash": "ddbd7d683ff5d4ac",
+  "created_at": "2026-12-09T05:58:34.749855Z",
+  "finished_at": "2026-12-09T06:03:30.109942Z",
   "status": "done",
   "routes": {
     "pull": "relate",
@@ -13,20 +13,20 @@
     {
       "name": "pull",
       "status": "done",
-      "started_at": "2026-11-16T04:51:18.992588Z",
-      "finished_at": "2026-11-16T04:51:22.848080Z",
+      "started_at": "2026-12-09T05:58:34.762511Z",
+      "finished_at": "2026-12-09T05:58:52.792122Z",
       "counts": {
         "nodes": 28677,
         "relationships": 30882,
         "constraints": 7
       },
-      "note": "route relate, 3.6s"
+      "note": "route relate, 17.5s"
     },
     {
       "name": "indexes",
       "status": "done",
-      "started_at": "2026-11-16T04:51:22.850477Z",
-      "finished_at": "2026-11-16T04:51:22.922206Z",
+      "started_at": "2026-12-09T05:58:52.793708Z",
+      "finished_at": "2026-12-09T05:58:52.927079Z",
       "counts": {
         "indexes": 4,
         "created": 4
@@ -36,8 +36,8 @@
     {
       "name": "first_pass",
       "status": "done",
-      "started_at": "2026-11-16T04:51:27.966572Z",
-      "finished_at": "2026-11-16T04:52:24.998481Z",
+      "started_at": "2026-12-09T05:58:52.929825Z",
+      "finished_at": "2026-12-09T06:00:54.984541Z",
       "counts": {
         "accounts": 7254,
         "embeddings": 7254,
@@ -47,42 +47,44 @@
         "embedding_dim": 64,
         "write_batches": 1
       },
-      "note": "57.0s"
+      "note": "122.1s"
     },
     {
       "name": "slice",
       "status": "done",
-      "started_at": "2026-11-16T04:53:35.100997Z",
-      "finished_at": "2026-11-16T04:53:35.627067Z",
+      "started_at": "2026-12-09T06:02:29.209740Z",
+      "finished_at": "2026-12-09T06:02:30.846140Z",
       "counts": {
         "hits": 50,
         "hops": 1,
-        "accounts": 194,
-        "nodes": 696,
-        "relationships": 782,
-        "memory_bytes": 1024592
+        "accounts": 187,
+        "nodes": 670,
+        "relationships": 753,
+        "memory_bytes": 986450
       },
       "note": null
     },
     {
       "name": "models",
-      "status": "skipped",
-      "started_at": null,
-      "finished_at": null,
-      "counts": {},
-      "note": "the recipe does not ask for it"
+      "status": "done",
+      "started_at": "2026-12-09T06:00:55.006538Z",
+      "finished_at": "2026-12-09T06:00:55.192574Z",
+      "counts": {
+        "lpformer_accounts": 0
+      },
+      "note": "The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
     },
     {
       "name": "score",
       "status": "done",
-      "started_at": "2026-11-16T04:52:25.025661Z",
-      "finished_at": "2026-11-16T04:52:36.957870Z",
+      "started_at": "2026-12-09T06:00:55.195655Z",
+      "finished_at": "2026-12-09T06:01:28.221960Z",
       "counts": {
         "accounts": 7254,
         "alerts": 211,
-        "factors": 7,
+        "factors": 8,
         "factors_ran": 6,
-        "factors_skipped": 1,
+        "factors_skipped": 2,
         "factors_failed": 0,
         "factors_not_chosen": 0,
         "factor_rows": 307,
@@ -98,13 +100,13 @@
         "failed_checks": 0,
         "cached": 0
       },
-      "note": "factor version 5ee2c02f7b2b; skipped tgn: no model output at artifacts/models/tgn.parquet; run examples/tgn first"
+      "note": "factor version 6654c17974a5; skipped tgn: the tgn model was not selected for this run, so it wrote no output; skipped lpformer: The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
     },
     {
       "name": "communities",
       "status": "done",
-      "started_at": "2026-11-16T04:52:27.552358Z",
-      "finished_at": "2026-11-16T04:52:30.428758Z",
+      "started_at": "2026-12-09T06:00:59.034500Z",
+      "finished_at": "2026-12-09T06:01:11.988433Z",
       "counts": {
         "communities": 172,
         "community_members": 6730,
@@ -118,8 +120,8 @@
     {
       "name": "summaries",
       "status": "done",
-      "started_at": "2026-11-16T04:52:33.403446Z",
-      "finished_at": "2026-11-16T04:52:35.446486Z",
+      "started_at": "2026-12-09T06:01:11.991486Z",
+      "finished_at": "2026-12-09T06:01:21.536882Z",
       "counts": {
         "summaries": 70,
         "from_api": 0,
@@ -132,8 +134,8 @@
     {
       "name": "stage",
       "status": "done",
-      "started_at": "2026-11-16T04:52:36.531350Z",
-      "finished_at": "2026-11-16T04:53:29.585365Z",
+      "started_at": "2026-12-09T06:01:26.442537Z",
+      "finished_at": "2026-12-09T06:02:20.110163Z",
       "counts": {
         "accounts": 7254,
         "communities": 172,
@@ -146,8 +148,8 @@
     {
       "name": "review",
       "status": "done",
-      "started_at": "2026-11-16T04:53:37.407395Z",
-      "finished_at": "2026-11-16T04:53:39.633735Z",
+      "started_at": "2026-12-09T06:02:33.374342Z",
+      "finished_at": "2026-12-09T06:02:39.973487Z",
       "counts": {
         "entities": 5,
         "rows": 14578,
@@ -161,8 +163,8 @@
     {
       "name": "push",
       "status": "done",
-      "started_at": "2026-11-16T04:53:42.443825Z",
-      "finished_at": "2026-11-16T04:53:52.255360Z",
+      "started_at": "2026-12-09T06:02:43.640189Z",
+      "finished_at": "2026-12-09T06:03:30.109863Z",
       "counts": {
         "entities": 6,
         "rows": 14579,
@@ -244,5 +246,6 @@
   ],
   "counts": {},
   "model_hash": null,
-  "factor_version": "5ee2c02f7b2b"
+  "factor_version": "6654c17974a5",
+  "push_requested_at": null
 }

@@ -34,7 +34,7 @@ flowchart LR
 |---|---|---|
 | Connect | Paste an Aura URI and password, or pick the bundled Neo4j. The lab tests it and says which pull route it will use | MVP |
 | Slice | By labels, types and a time window; by Cypher; or by search with `k` and `h`. See the hits, the size and the memory before anything moves | MVP |
-| Models | Pick models and risk factors: TGN, Node2Vec, the rule factors, the velocity forecast. Read each one's code or YAML. Set weights and thresholds | MVP |
+| Models | Pick models and risk factors: TGN, LPFormer, Node2Vec, the rule factors, the velocity forecast. Read each one's code or YAML. Set weights and thresholds | MVP |
 | Run | One bar per step with live counts. A failed step says what failed and offers to resume | MVP |
 | Results | Two tabs, accounts and communities. Open a community: its members on a graph, its score and the parts of it, the summary with its source, the evidence, and "communities like this one". Confirmed, false positive or needs more on every row | MVP |
 | Review and push | The dry-run plan and the lab's delta, grouped by kind, with one confirm button. When an agent asked for the push, a notice says when | MVP |

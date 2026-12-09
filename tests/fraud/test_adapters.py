@@ -175,6 +175,41 @@ def test_pyg_refuses_an_unknown_node_mode(fixture_run: Run):
         to_pyg(fixture_run, nodes="everything")  # type: ignore[arg-type]
 
 
+def test_pyg_has_no_features_unless_asked(fixture_run: Run):
+    assert "x" not in to_pyg(fixture_run).data and "x" not in to_pyg(fixture_run, keys=R1, nodes="accounts").data
+    plain, featured = to_pyg(fixture_run), to_pyg(fixture_run, features=True)
+    assert featured.node_keys == plain.node_keys and featured.data.edge_index.equal(plain.data.edge_index)
+
+
+def test_pyg_features_are_the_label_the_degree_and_the_payments(fixture_run: Run):
+    g = to_pyg(fixture_run, features=True)
+    x = g.data.x
+    labels = ["Account", "Device", "Email", "Address"]  # the mapping's account label, then its identifiers in order
+    assert x.dtype == torch.float32 and x.shape == (g.data.num_nodes, len(labels) + 5) and bool(torch.isfinite(x).all())
+    assert x[:, :4].tolist() == [[float(label == name) for name in labels] for label in g.node_labels]
+    degree = torch.bincount(g.data.edge_index[0], minlength=g.data.num_nodes).float()
+    assert x[:, 4].tolist() == pytest.approx(torch.log1p(degree).tolist())
+    assert not x[N_ACCOUNTS:, 5:].any()  # an identifier has no payments
+    tx = tx_frame()
+    for key in ("A0011", "A0101", "A0150", "A0042"):
+        out, into = tx.filter(pl.col("src") == key), tx.filter(pl.col("dst") == key)
+        assert x[g.account_index[key], 5:].tolist() == pytest.approx(
+            [math.log1p(n) for n in (out.height, into.height, out["amount"].sum(), into["amount"].sum())], rel=1e-6)
+
+
+def test_pyg_features_count_only_payments_inside_the_slice(fixture_run: Run, mapped_run: Run):
+    keys = [*R1, "A0001"]
+    g = to_pyg(fixture_run, keys=keys, features=True)
+    inside = tx_frame().filter(pl.col("src").is_in(keys) & pl.col("dst").is_in(keys))
+    counts = torch.expm1(g.data.x[: len(keys), 5:7].double()).sum(0)  # the columns are log1p of the counts
+    assert counts.tolist() == pytest.approx([inside.height, inside.height], rel=1e-6)
+    assert to_pyg(fixture_run, keys=[], features=True).data.x.shape == (0, 9)
+    m = to_pyg(mapped_run, features=True)  # the mapping's own labels; c3's payment out has no amount, so zero
+    assert m.data.x.shape == (8, 4 + 5) and m.data.x[:5, 0].tolist() == [1.0] * 5
+    assert m.data.x[m.account_index["c3"], 5:].tolist() == pytest.approx([math.log1p(1), math.log1p(1), 0.0,
+                                                                          math.log1p(100.0)])
+
+
 # ---- to_temporal ------------------------------------------------------------------------------------------------
 def test_temporal_is_the_tgb_layout_sorted_by_time(fixture_run: Run):
     tg = to_temporal(fixture_run)

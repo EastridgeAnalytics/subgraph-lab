@@ -28,6 +28,7 @@ pull:
   params: {}
 models:
 - node2vec
+- lpformer
 - communities
 - velocity
 summaries: true

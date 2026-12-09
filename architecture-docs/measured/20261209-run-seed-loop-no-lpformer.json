@@ -1,0 +1,197 @@
+{
+ "id": "20261209-run-seed-loop-no-lpformer",
+ "kind": "run",
+ "what": "run run-20261209T041433Z-f8cae1 against the ground truth",
+ "measured_at": "2026-12-09T05:20:36Z",
+ "runs": [
+  "run-20261209T041433Z-f8cae1"
+ ],
+ "command": "tools/measure.py run run-20261209T041433Z-f8cae1 --label seed-loop-no-lpformer",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.6.0"
+ },
+ "shown": {
+  "pull time": "39 s",
+  "first_pass time": "300 s",
+  "slice time": "0.7 s",
+  "models time": "12 s",
+  "score time": "29 s",
+  "communities time": "1.1 s",
+  "summaries time": "2.5 s",
+  "stage time": "0.3 s",
+  "review time": "6.2 s",
+  "whole run time": "389 s",
+  "accounts in slice": "842",
+  "planted accounts in slice": "73",
+  "alerts": "74",
+  "precision": "0.99",
+  "recall": "1.00",
+  "look-alike accounts alerted": "0 of 75",
+  "rings held": "11 of 26",
+  "rings whole": "11 of 11",
+  "look-alike groups high": "0 of 30",
+  "communities high": "11 of 29",
+  "communities high holding planted accounts": "11 of 11",
+  "mule_ring whole": "5 of 5",
+  "mule_ring high": "5 of 5",
+  "pass_through whole": "6 of 6",
+  "pass_through high": "6 of 6",
+  "tgn accounts scored": "347 of 842",
+  "tgn scored accounts that are planted": "49 of 347",
+  "tgn scored accounts that are look-alikes": "29 of 347",
+  "tgn scored accounts that alerted": "50 of 347"
+ },
+ "values": {
+  "steps": {
+   "pull": {
+    "seconds": 38.569763,
+    "counts": {
+     "nodes": 39293,
+     "relationships": 90605,
+     "constraints": 7
+    }
+   },
+   "first_pass": {
+    "seconds": 300.424628,
+    "counts": {
+     "accounts": 9932,
+     "embeddings": 9932,
+     "summaries": 9932,
+     "graph_nodes": 39293,
+     "graph_edges": 87429,
+     "embedding_dim": 64,
+     "write_batches": 1
+    }
+   },
+   "slice": {
+    "seconds": 0.707092,
+    "counts": {
+     "hits": 50,
+     "hops": 1,
+     "accounts": 842,
+     "nodes": 3321,
+     "relationships": 4484,
+     "memory_bytes": 5357164
+    }
+   },
+   "models": {
+    "seconds": 11.904851,
+    "counts": {
+     "tgn_accounts": 347
+    }
+   },
+   "score": {
+    "seconds": 29.488154,
+    "counts": {
+     "accounts": 842,
+     "alerts": 74,
+     "factors": 8,
+     "factors_ran": 7,
+     "factors_skipped": 1,
+     "factors_failed": 0,
+     "factors_not_chosen": 0,
+     "factor_rows": 1109,
+     "communities": 29,
+     "community_members": 764,
+     "largest": 56,
+     "by_identifier": 5,
+     "by_flow": 6,
+     "by_payment": 18,
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    }
+   },
+   "communities": {
+    "seconds": 1.148885,
+    "counts": {
+     "communities": 29,
+     "community_members": 764,
+     "largest": 56,
+     "by_identifier": 5,
+     "by_flow": 6,
+     "by_payment": 18
+    }
+   },
+   "summaries": {
+    "seconds": 2.462626,
+    "counts": {
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    }
+   },
+   "stage": {
+    "seconds": 0.337923,
+    "counts": {
+     "accounts": 842,
+     "communities": 29,
+     "members": 764,
+     "alerts": 74
+    }
+   },
+   "review": {
+    "seconds": 6.228093,
+    "counts": {
+     "entities": 5,
+     "rows": 1783,
+     "new_alerts": 74,
+     "new_communities": 29,
+     "missing_remote_keys": 0,
+     "sampled": 842
+    }
+   }
+  },
+  "by_model": {
+   "tgn": {
+    "scored": 347,
+    "planted": 49,
+    "lookalike": 29,
+    "alerted": 50
+   }
+  },
+  "accounts_in_slice": 842,
+  "planted_in_slice": 73,
+  "lookalike_accounts_in_slice": 75,
+  "alerts": 74,
+  "alerts_on_planted": 73,
+  "alerts_on_lookalikes": 0,
+  "precision": 0.9864864864864865,
+  "recall": 1.0,
+  "rings_touched": 26,
+  "rings_held": 11,
+  "rings_whole": 11,
+  "by_pattern": {
+   "mule_ring": {
+    "held": 5,
+    "whole": 5,
+    "high": 5
+   },
+   "pass_through": {
+    "held": 6,
+    "whole": 6,
+    "high": 6
+   }
+  },
+  "lookalike_groups": 30,
+  "lookalike_groups_high": 0,
+  "communities": 29,
+  "communities_high": 11,
+  "communities_high_with_planted": 11,
+  "alert_threshold": 0.6,
+  "min_size": 3,
+  "policy_combine": "noisy_or",
+  "community_combine": "noisy_or",
+  "whole_run_seconds": 389.17493
+ }
+}

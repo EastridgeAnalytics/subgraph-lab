@@ -7,7 +7,8 @@ names.
 
     uv run python tools/measure.py run RUN_ID [--truth DIR] [--label L]
         Step times and counts of a finished run, and its alerts, rings and look-alikes against the generator's ground
-        truth (by default `python -m lab.packs.fraud.generator --size small --seed 42`, the bundled seed).
+        truth (by default `python -m lab.packs.fraud.generator --size small --seed 42`, the bundled seed). Each trained
+        model's rows are counted against it too: the accounts it scored, and the planted ones among them.
     uv run python tools/measure.py pull --label L [--since ISO] [--route relate|bolt]
         One schema pull from the master graph in the settings into a fresh run, timed, with its peak memory and the
         store's size on disk. relate is `relate pull`; bolt is the lab's fallback, run on purpose.
@@ -212,8 +213,15 @@ def measure_run(run_id: str, truth: str | None, label: str | None) -> Path:
         if s >= policy.alert_threshold - 1e-9 and set(m) & planted
     )
 
+    # Each trained model's output against the truth: the accounts it wrote a row for, and how many of those are planted.
+    by_model: dict[str, dict] = {}
+    for f in sorted((paths.artifacts / "models").glob("*.parquet")):
+        scored = set(pl.read_parquet(f)["key"].to_list()) & in_slice
+        by_model[f.stem] = {"scored": len(scored), "planted": len(scored & planted), "lookalike": len(scored & lookalike),
+                            "alerted": len(scored & alerted)}
+
     values = {
-        "steps": steps, "accounts_in_slice": len(in_slice), "planted_in_slice": len(planted),
+        "steps": steps, "by_model": by_model, "accounts_in_slice": len(in_slice), "planted_in_slice": len(planted),
         "lookalike_accounts_in_slice": len(lookalike), "alerts": len(alerted), "alerts_on_planted": len(hit),
         "alerts_on_lookalikes": len(alerted & lookalike), "precision": precision, "recall": recall,
         "rings_touched": all_rings, "rings_held": len(held), "rings_whole": rep["whole"], "by_pattern": by_pattern,
@@ -240,6 +248,11 @@ def measure_run(run_id: str, truth: str | None, label: str | None) -> Path:
     for name, p in sorted(by_pattern.items()):
         shown[f"{name} whole"] = f"{p['whole']} of {p['held']}"
         shown[f"{name} high"] = f"{p['high']} of {p['held']}"
+    for name, m in by_model.items():
+        shown[f"{name} accounts scored"] = f"{count(m['scored'])} of {count(len(in_slice))}"
+        shown[f"{name} scored accounts that are planted"] = f"{count(m['planted'])} of {count(m['scored'])}"
+        shown[f"{name} scored accounts that are look-alikes"] = f"{count(m['lookalike'])} of {count(m['scored'])}"
+        shown[f"{name} scored accounts that alerted"] = f"{count(m['alerted'])} of {count(m['scored'])}"
     run.close()
     return write("run", label or run_id.rsplit("-", 1)[-1], f"run {run_id} against the ground truth", values, shown,
                  [run_id])

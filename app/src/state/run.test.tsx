@@ -27,7 +27,7 @@ const mount = () => render(<RunProvider><Probe /></RunProvider>);
 test("starts from the default recipe and no run", () => {
   mount();
   expect(screen.getByTestId("name")).toHaveTextContent(defaultRecipe().name);
-  expect(screen.getByTestId("models")).toHaveTextContent("node2vec,tgn,communities,velocity");
+  expect(screen.getByTestId("models")).toHaveTextContent("node2vec,tgn,lpformer,communities,velocity");
   expect(screen.getByTestId("run")).toHaveTextContent("none");
 });
 

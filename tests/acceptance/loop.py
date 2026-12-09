@@ -106,9 +106,9 @@ def main() -> int:
         assert est.hits, "the demo search found nothing"
 
     if stop >= PHASES.index("score"):
-        if "tgn" in run.recipe.models and has("examples.tgn", "run_model"):
-            from lab.packs.fraud.pipeline import _models
+        from lab.packs.fraud.pipeline import TRAINED, _models
 
+        if any(m in run.recipe.models and has(f"examples.{m}", "run_model") for m in TRAINED):
             t = time.time()
             say(f"models: {_models(run)} in {time.time() - t:.1f}s")
         if has("lab.packs.fraud.scoring.pipeline", "score"):

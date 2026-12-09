@@ -25,8 +25,9 @@ class PygGraph:
     account_index: dict[str, int]  # account key -> node index
 
 
-def to_pyg(run: Run, keys: list[str] | None = None, nodes: Literal["all", "accounts"] = "all") -> PygGraph:
-    """The slice as an undirected PyG graph, with no features: Node2Vec and GraphSAGE take the structure.
+def to_pyg(run: Run, keys: list[str] | None = None, nodes: Literal["all", "accounts"] = "all",
+           features: bool = False) -> PygGraph:
+    """The slice as an undirected PyG graph, with no features by default: Node2Vec and GraphSAGE take the structure.
 
     `keys` are the slice's account keys; None is the whole run store. Accounts come first, sorted by key, so an
     account's index is the same here and in `to_temporal`. Then, with `nodes="all"`, the identifier nodes the
@@ -34,6 +35,12 @@ def to_pyg(run: Run, keys: list[str] | None = None, nodes: Literal["all", "accou
     key, with an edge from each account to each of its identifiers. Payments between accounts in scope are edges
     in both modes, one per pair however many payments there are. An identifier no account in scope links to is
     not a node. `edge_index` is long, [2, E], with both directions of every edge.
+
+    With `features=True`, for LPFormer, `data.x` is float32, one row per node: a one-hot of the node's label (the
+    mapping's account label, then its identifier labels in order), the log of one plus its degree, and for an
+    account the log of one plus each of four numbers: its payments out and in (counts, between accounts in scope)
+    and their amounts out and in. An identifier's four payment columns are zero; a missing or negative amount counts
+    as zero.
     """
     if nodes not in ("all", "accounts"):
         raise ValueError(f"nodes must be 'all' or 'accounts', not {nodes!r}")
@@ -69,12 +76,36 @@ def to_pyg(run: Run, keys: list[str] | None = None, nodes: Literal["all", "accou
     num_nodes = len(node_keys)
     edge_index = torch.from_numpy(np.stack([both["src"].to_numpy(), both["dst"].to_numpy()]))
     edge_index = to_undirected(edge_index, num_nodes=num_nodes)  # both directions, duplicates merged
+    data = Data(edge_index=edge_index, num_nodes=num_nodes)
+    if features:
+        data.x = _features(run, keys, acc, node_labels, edge_index)
     return PygGraph(
-        data=Data(edge_index=edge_index, num_nodes=num_nodes),
+        data=data,
         node_keys=node_keys,
         node_labels=node_labels,
         account_index=dict(zip(acc["key"], acc["idx"], strict=True)),
     )
+
+
+def _features(run: Run, keys: list[str] | None, acc: pl.DataFrame, labels: list[str], edge_index):
+    """`data.x` for `to_pyg(features=True)`, as its docstring says. `acc` is the accounts with their node index."""
+    import torch
+
+    g = run.recipe.graph
+    names = list(dict.fromkeys([g.account_label, *(link.label for link in g.identifiers)]))
+    onehot = np.array([[label == name for name in names] for label in labels], dtype=np.float32)
+    degree = np.bincount(edge_index[0].numpy(), minlength=len(labels)).astype(np.float32)
+    pay = reads.payments(run, keys).select("src", "dst", amount=pl.col("amount").fill_null(0.0).clip(lower_bound=0.0))
+    flow = acc
+    for side, way in (("src", "out"), ("dst", "in")):
+        sums = pay.group_by(side).agg(pl.len().alias(f"n_{way}"), pl.col("amount").sum().alias(f"amount_{way}"))
+        flow = flow.join(sums.rename({side: "key"}), on="key", how="left")
+    flow = flow.sort("idx").fill_null(0)
+    money = np.zeros((len(labels), 4), dtype=np.float32)
+    payments = pl.col("n_out", "n_in", "amount_out", "amount_in")
+    money[: acc.height] = flow.select(payments.cast(pl.Float64).log1p()).to_numpy()
+    x = np.concatenate([onehot.reshape(len(labels), len(names)), np.log1p(degree)[:, None], money], axis=1)
+    return torch.from_numpy(x.astype(np.float32))
 
 
 def _indexed(df: pl.DataFrame, offset: int = 0) -> pl.DataFrame:

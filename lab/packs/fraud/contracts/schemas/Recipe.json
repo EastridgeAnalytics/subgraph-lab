@@ -285,6 +285,7 @@
         "enum": [
           "node2vec",
           "tgn",
+          "lpformer",
           "communities",
           "velocity"
         ],

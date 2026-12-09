@@ -86,7 +86,7 @@ flowchart LR
     store[("Relate store<br/>one fresh store per run")]
     slice["Slice<br/>labels and window · Cypher · search plus hops"]
     adapters["Adapters<br/>table · PyG · NetworkX"]
-    models["Open-source models<br/>TGN · Node2Vec · Louvain · forecasts"]
+    models["Open-source models<br/>TGN · LPFormer · Node2Vec · Louvain · forecasts"]
     scores["Scores<br/>factors · accounts · communities"]
     summaries["Summaries<br/>from checked evidence"]
     stage["Stage<br/>risk_* under a run id"]

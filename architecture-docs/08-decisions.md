@@ -390,15 +390,36 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
     and the text no longer says 64. The Bolt fallback knows 1.6.0's words for a Query API it cannot reach ("reached
     no Query API origin", "Query API request to ... failed"). And `relate push` carries zoned datetimes from 1.5.0,
     so the live tests make a batch fail with a UUID, which the test Neo4j cannot store. Decision 23 stands: the push
-    store carries UTC strings. The demo's quoted `relate serve` hint line is 1.6.0's. Opening `demo/store.rl` for
-    writing on 1.6.0 migrates it, so the page's commands stay read-only. The library now releases Python's GIL while
-    a store closes, which opened a race in the worker; decision 90 closes it.
+    store carries UTC strings. The demo quoted `relate serve`'s hint line in 1.6.0's words until 9 December 2026.
+    Relate prints that line only when an agent runs the command, so the page now shows the two lines a person sees.
+    Opening `demo/store.rl` for writing on 1.6.0 migrates it, so the page's commands stay read-only. The library now
+    releases Python's GIL while a store closes, which opened a race in the worker; decision 90 closes it.
 90. **A claim waits while the worker closes a finished run.** A request that arrives while the worker is closing a
     run whose steps are over waits for the close, up to 30 seconds (`CLOSE_WAIT` in `lab/api/worker.py`), instead
     of being refused with `RunBusy`. From Relate 1.5.0 the Python package lets other threads run during `close()`,
     so an agent that called `preview_push` as soon as `run_status` said the score was done was refused. On 1.1.0
     the package held the GIL, so the request waited for the close without the lab knowing. A run that is mid-step
     is still refused at once.
+91. **LPFormer joins the fraud example on 9 December 2026, after the freeze.** The owner asked for it on 8 December:
+    the lab is for running open-source graph models on a Neo4j subgraph, and its PyTorch Geometric models were
+    Node2Vec, TGN and GraphSAGE. LPFormer is PyG's link-prediction transformer, first posted in October 2023, and the
+    example is PyG's own with the slice for its data ([03](03-models-and-adapters.md)). It is a feature past the freeze on
+    [99](99-build-status.md), not a fix. What was decided with it: **It is a contract change.** `ModelName` gains
+    `lpformer`, so the `Recipe`, `RunRequest`, `SliceRequest` and `EgressIn` schemas change, and the recipe's default
+    list of models has it after `tgn`. **It is ticked by default and capped.** Over `LAB_LPFORMER_MAX_ACCOUNTS`
+    accounts (2,000) the example builds nothing and writes one sentence, which the models step's note and the factor's
+    skip reason both carry, because its time grows faster than the slice ([98](98-measured.md)). TGN stays uncapped;
+    the check is one call (`lab/packs/fraud/model_cap.py`) another model can make. **It writes a score and its
+    evidence, not relationships.** The `lpformer` factor is a model factor at 0.05, the unproven tier, so it can raise
+    a score and cannot raise an alert alone. Its evidence names up to five accounts the model predicts a link to.
+    Drawing those links on the master graph needs a new kind of write, its retract and a rule for how many to draw,
+    and waits. **The PyG adapter can give features.** `to_pyg(features=True)` adds nine structural numbers per node,
+    which LPFormer needs; the default stays none. **One lock goes around numba's parallel code**
+    (`lab/common/numba_lock.py`). LPFormer's PageRank and the map's UMAP both run in numba's thread pool. On Linux
+    that pool is the `workqueue` layer, which aborts the process when two threads enter it at once, and the server
+    runs a fraud run and a next-action run in separate threads. The lock lets one in at a time, around those two
+    calls only. TBB would also do it, as a new native dependency. **The pages make no accuracy claim for it.** On the
+    seed its score did not pick out the planted accounts, and [98](98-measured.md) says so.
 
 ## Open
 

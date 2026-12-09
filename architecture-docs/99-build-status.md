@@ -20,6 +20,7 @@ that lands. Each wave's report goes in `reviews/`.
 | The write-back engine | Done on the same branch, 6 December 2026: `lab/writeback/` stages, reviews, pushes and retracts for any example from a spec, with 72 unit tests on real push stores and 3 live ones on their own Neo4j (decision 80). The next-action pack writes back through it; the fraud example keeps its own round trip | [next-action-writeback-notes](reviews/next-action-writeback-notes.md) |
 | Maps and GNNs as core capabilities | Done on the same branch, 6 December 2026: `lab/mapping/` (the Node2Vec loop, UMAP, HDBSCAN, the three-tier cluster tree with a short name per node, the spread picture, `map_points`) and `lab/gnn/` (frames to `HeteroData`, the heterogeneous GraphSAGE encoder, saved weights), page [10](10-maps-and-gnns.md). The next-action pack uses all of them, the fraud example's first pass the Node2Vec loop (decisions 81 to 83, 85 and 86) | [next-action-map-notes](reviews/next-action-map-notes.md) |
 | The merge, the join, the integration | Done on the same branch, 6 and 7 December 2026: the four tracks merged with one conflict; the pack on the write-back engine, writing back the map tree, the replay chain and the recommendations; the Next action screen served from the run's stores; one database for both examples, opt-in (decision 84); the judges' compose override; the docs and decisions. Measured on Aura Free on 7 December: A7, the fraud walk, and a next-action run and push ([98](98-measured.md)) | [merge](reviews/next-action-merge-notes.md), [join](reviews/next-action-join-notes.md), [integration](reviews/next-action-integration-notes.md) |
+| LPFormer in the fraud example | Done, 9 December 2026, after the freeze and on the owner's word (decision 91): PyG's LPFormer as a fifth example under 100 lines and as the `lpformer` risk factor at 0.05, ticked by default, skipped with its reason over `LAB_LPFORMER_MAX_ACCOUNTS`; `to_pyg(features=True)`; one lock around numba's parallel code. Measured on the seed with it and without it: the alerts did not move, and its score did not pick out the planted accounts | The numbers on [98](98-measured.md) |
 
 ## The MVP, by 11 December 2026
 
@@ -31,7 +32,7 @@ that lands. Each wave's report goes in `reviews/`.
 | 4 | Indexes and first pass | Node2Vec embeddings and account summaries, with vector and full-text indexes created in Relate | Adapters | Done: the indexes after every pull (1b); Node2Vec embeddings and template summaries on every account (2a). Measured at 1M on [98](98-measured.md); whole-store reads page through the account keys (wave 6) |
 | 5 | Search-defined slice | Hybrid search plus hops, the size and memory shown before expansion, the cap enforced | Data plane | Done (2a): `lab/packs/fraud/slice/search.py`, `estimate.py`. A hop is an account step, `h` 1 by default (5c, decision 41). Run on the seed by the loop |
 | 6 | Adapters | Table, PyG graph, PyG event stream in the TGB layout, NetworkX. Each with a test on the seed | Adapters | Done (1c): `lab/adapters/tabular.py` and `lab/packs/fraud/adapters/` |
-| 7 | Examples | TGN scores, Node2Vec similar accounts, NetworkX communities and cycles, the statsforecast velocity factor. Each under 100 lines, each ending in stage and push | Adapters | Done: Node2Vec (2a), TGN (2c), velocity and NetworkX (3c), each under 100 lines and ending in stage and push |
+| 7 | Examples | TGN scores, Node2Vec similar accounts, NetworkX communities and cycles, the statsforecast velocity factor. Each under 100 lines, each ending in stage and push | Adapters | Done: Node2Vec (2a), TGN (2c), velocity and NetworkX (3c), each under 100 lines and ending in stage and push. LPFormer joined them on 9 December (decision 91) |
 | 8 | Risk scores and communities | The factor file with five rule factors, the policy that makes account scores, communities found per slice, the community score, ring recall against the planted rings | Scoring | Done: five rule factors, the policy, account scores and alerts (2b); communities and the community score (3a). Wave 5: both scores are noisy-ors (5a, decisions 39 and 45); communities form by shared identifier, then fast money, then payments (5b, decisions 42 and 44). Ring recall is reported (A11) on [wave-5](reviews/wave-5.md) |
 | 9 | Summaries | The evidence schema and hash. Community and account summaries through the Anthropic API or the agent, the template otherwise. The number, member and wording checks. The cache | Scoring | Done (3b): `lab/packs/fraud/summaries/`. The API writer is tested against a mocked client; the template writes every summary until a key is set. The cache key leaves out the run id (5b) |
 | 10 | Review and push | The dry-run plan plus the delta. `relate push` keyed, with a manifest and resume, creating `RiskCommunity` nodes and their links. Dispositions written back. The `LabRun` marker written last. Bolt as the fallback | Data plane | Done (1e): `lab/packs/fraud/roundtrip/stage.py`, `push.py`, `delta.py`, `retract.py` on the generic `lab/roundtrip/stage.py`, `push.py`, `delta.py`, `ledger.py`; a push never creates a customer node (decision 35). Tested live, and on the seed by the loop. The plan's created and updated counts come from the master graph (5c) |
@@ -46,7 +47,7 @@ that lands. Each wave's report goes in `reviews/`.
 | 1, from 13 November | Contracts. Generator and seed. `relate pull` from Aura. The table and PyG adapters. The app with Connect and Slice | A slice pulled from Aura and visible in the app |
 | 2 | Indexes and first pass. Search-defined slice. TGN and Node2Vec examples. The factor file and account scores. Review and push. MCP tools | Search a slice, score it, push to Aura after a dry run |
 | 3, Thanksgiving week | Communities and the community score. The evidence schema and summaries. The velocity factor. Models, Results and Review screens. Timeline slider | The full loop, end to end |
-| 4 | Measured numbers. README. Video. Fixes only after 7 December | Freeze 9 December, submit by 11 December, 6:00 PM PST |
+| 4 | Measured numbers. README. Video. Fixes only after 7 December, and LPFormer on the owner's word (decision 91) | Freeze 9 December, submit by 11 December, 6:00 PM PST |
 
 ## How the work runs
 
@@ -72,6 +73,18 @@ judges' compose override (the rows above). Known and not fixed:
 - On this simulated data a lookup table matches the learned policy, and the graph's part is not measurable
   ([09](09-next-best-action.md)).
 - Nobody has opened the map or the tree in Bloom.
+
+Known with LPFormer (decision 91), and not fixed:
+
+- A summary's clause on the factors that fired names the two that fired on the most members, ties by id, whatever
+  their weight ([05](05-summaries.md)). So the LPFormer factor, like the TGN factor before it, can take a place from a
+  heavier rule in that sentence. Ranking by weight is a rule for the owner to set.
+- LPFormer's predicted counterparties show inside the evidence of an alert or a community. An account that did not
+  alert shows the factor's id, score and weight and nothing more.
+- LPFormer writes no relationships. Drawing its predicted links on the master graph needs a new kind of write, its
+  retract and a rule for how many to draw.
+- The default run on the whole graph is still slow because of TGN, which has no cap. LPFormer's cap is written so
+  that another model can take one in a line.
 
 ## Out of scope for the MVP, on purpose
 

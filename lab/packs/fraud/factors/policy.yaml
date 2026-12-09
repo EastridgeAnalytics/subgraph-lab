@@ -5,7 +5,7 @@
 # factor alone can say, in [0, 1] (factors.yaml). The factors on one account are taken as independent, so two that
 # really measure the same thing count twice.
 # alert_threshold: an account at or above it gets an Alert for the window. 0.6 means a factor of weight 0.65 alerts
-# alone, and the 0.20 and 0.05 factors together cannot (at most 0.42). The weighted mean stays available as
+# alone, and the 0.20 and 0.05 factors together cannot (at most 0.4513). The weighted mean stays available as
 # combine: weighted_mean, where a missing factor counts 0 and keeps its weight in the divisor.
 version: "1"
 combine: noisy_or

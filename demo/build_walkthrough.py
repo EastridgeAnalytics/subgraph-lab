@@ -19,8 +19,10 @@ from PIL import Image
 
 DEMO = Path(__file__).resolve().parent
 IMG = DEMO / "img"
-RUN = "run-20261116T045118Z-4953ae"
-RING = "6cb5be18371a49ace1bdea774b6878ef87612fea"
+RUN = "run-20261209T055834Z-6e850e"
+RING = "92f908a963d8481bafcd33bb9276e5b2cdbf1bdf"
+RUN_DAY = "9 December 2026"
+LPF_RUN = "run-20261209T054918Z-032fb5"  # step 14's run, on a search slice, never pushed
 
 
 def crop(shots: Path, name: str, box: tuple[int, int, int, int] | None = None) -> Image.Image:
@@ -43,7 +45,7 @@ def figures(shots: Path) -> dict[str, Image.Image]:
     c = lambda name, box=None: crop(shots, name, box)  # noqa: E731
     return {
         "connect": c("01-connect", (0, 0, 1280, 510)),
-        "models": c("02-models", (0, 0, 1280, 1260)),
+        "models": c("02-models", (0, 0, 1280, 1955)),
         "code": c("03-factor-code"),
         "estimate": c("04-slice-estimate"),
         "running": c("05-run-in-progress", (0, 0, 1280, 560)),
@@ -57,11 +59,13 @@ def figures(shots: Path) -> dict[str, Image.Image]:
         "evidence": c("13-community-evidence"),
         "like": c("14-community-like-this"),
         "search": stack([c("15-search-estimate", (0, 120, 1280, 1255)), c("15-search-estimate", (0, 2690, 1280, 2856))]),
-        "review": c("16-review", (0, 0, 1280, 925)),
+        "review": c("16-review", (0, 0, 1280, 1466)),
         "confirm": c("17-confirm"),
         "pushed": c("18-pushed", (0, 1470, 1280, 2010)),
         "neo4j_graph": c("20-neo4j-ring", (400, 60, 1400, 760)),
         "neo4j_table": c("21-neo4j-table", (0, 60, 1400, 420)),
+        "lpformer_run": c("41-lpformer-run", (0, 0, 1280, 748)),
+        "lpformer_evidence": c("43-lpformer-evidence"),
     }
 
 
@@ -74,11 +78,15 @@ STEPS: list[tuple[str, str, list[tuple[str, str]]]] = [
      [("connect", "Connect: the graph in use, its version, and the pull route.")]),
     ("Choose the risk factors",
      "Every way of spotting risk is a **risk factor** in one YAML file: five rules in Cypher, a forecast in Python, "
-     "and a temporal graph model. Tick the ones this run uses. Each weight says how much that factor alone can say "
-     "about an account.\n\n"
+     "and two graph models, TGN on timed payments and LPFormer on predicted links. Tick the ones this run uses. Each "
+     "weight says how much that factor alone can say about an account.\n\n"
+     "TGN is unticked to keep this run short. LPFormer stays ticked, as it is by default. It skips itself on a slice "
+     "over its cap of 2,000 accounts, `LAB_LPFORMER_MAX_ACCOUNTS`, and this one is bigger, so the Run screen says it "
+     "did not run. Step 14 shows it run on a smaller slice.\n\n"
      "The rule that matters most for this ring is *new accounts sharing an identifier*. Its code is one click away. "
      "It is plain Cypher, and anyone can read it or change it.",
-     [("models", "Models: the factors, their kind and weight. TGN is unticked to keep this run short."),
+     [("models", "Models: the models, then the factors with their kind and weight. TGN is unticked; LPFormer stays "
+                 "ticked."),
       ("code", "The rule behind \"new accounts sharing an identifier\", as the lab runs it.")]),
     ("Pick the slice, and see its size first",
      "The slice is the part of the graph the models work on. Here it is every payment since 20 October, with the "
@@ -87,11 +95,13 @@ STEPS: list[tuple[str, str, list[tuple[str, str]]]] = [
      [("estimate", "Slice by schema: the estimate comes first. Then the Run button comes on.")]),
     ("Run: pull, learn, score",
      "One click runs the whole recipe. Relate pulls 28,677 nodes and 30,882 relationships into a fresh store in "
-     "about four seconds. A first pass embeds every node with Node2Vec from PyTorch Geometric and writes a short "
-     "summary on every account, so the store can be searched by meaning and by words. Then the risk factors score "
-     "every account, NetworkX finds communities, and each community gets a score and a written summary.",
-     [("running", "A few seconds in: the pull done, the first pass running."),
-      ("done", "Every step done. Nothing has touched the master graph yet.")]),
+     "about 18 seconds. A first pass embeds every node with Node2Vec from PyTorch Geometric and writes a short "
+     "summary on every account, so the store can be searched by meaning and by words. The models step finds 7,254 "
+     "accounts, more than LPFormer's cap, so LPFormer writes nothing and the step says why. Then the risk factors "
+     "score every account, NetworkX finds communities, and each community gets a score and a written summary.",
+     [("running", "Moments in: the pull done, the first pass running."),
+      ("done", "Every step done. The models step says LPFormer did not run, and why. Nothing has touched the master "
+               "graph yet.")]),
     ("The accounts at the top",
      "The highest-scoring accounts score 0.90, and each shows why. Three factors fired on each one: five or more "
      "accounts on one device, new accounts sharing an identifier, and money in and out of similar size within a "
@@ -133,13 +143,13 @@ STEPS: list[tuple[str, str, list[tuple[str, str]]]] = [
      "summaries and embeddings. **Search** asks the store a question in plain words. Asked for \"new accounts "
      "sharing one device and address\", vector search and full-text search, fused by rank, **put the five members "
      "of R0006 at the top of the list**. Each was found by both. The slice around the hits is sized before anything "
-     "runs: 696 nodes and 1.0 MB.",
+     "runs: 670 nodes and 0.99 MB.",
      [("like", "Communities like this one."),
       ("search", "Slice by search: the top five hits are the ring's members. The size and memory come first.")]),
     ("Review the push",
-     "Before anything is written, the lab shows two things side by side. One is the plan from Relate's dry run. "
-     "The other is **the lab's own comparison with the master graph**: 211 new alerts, 172 new communities, scores "
-     "on 7,254 accounts, one reviewer decision. A push deletes nothing.",
+     "Before anything is written, the lab shows two things. First, **the lab's own comparison with the master "
+     "graph**: 211 new alerts, 172 new communities, scores on 7,254 accounts, one reviewer decision. Below it, the "
+     "plan from Relate's dry run. A push deletes nothing.",
      [("review", "Review and push: the delta and the plan, before anything is sent.")]),
     ("One confirm",
      "The confirm names the graph it will write to and says what will land. It is a person's, here or with "
@@ -153,6 +163,29 @@ STEPS: list[tuple[str, str, list[tuple[str, str]]]] = [
      "run that wrote it, pulled and pushed by Relate.",
      [("neo4j_graph", "Neo4j Browser: the RiskCommunity linked to its members, their device and their address."),
       ("neo4j_table", "The score, the reviewer's decision, and the LabRun that put it there.")]),
+    ("Another run: LPFormer on a search slice",
+     "LPFormer is PyTorch Geometric's link-prediction transformer. It is ticked by default, and it skips itself on "
+     "a slice of more than `LAB_LPFORMER_MAX_ACCOUNTS` accounts, 2,000 as shipped. The run above was bigger. To see "
+     "it run, another run slices by search. On Slice, the By schema tab sets the window, payments since 15 August. "
+     "The By search tab takes the text \"money in and out within a day across new accounts\". TGN stays unticked. "
+     "Estimate, then Run this slice. The estimate searches the newest store that has had its first pass, here an "
+     "earlier run's on the 20 October window, so this run's own slice comes out bigger.\n\n"
+     "The run pulls the window, gives it the first pass, and searches it. The slice holds 871 accounts, under the "
+     "cap. The models step trains LPFormer on that subgraph and writes back a score with its evidence. It writes "
+     "no relationships. A candidate pair is two accounts two hops apart that never paid each other, and an account's "
+     "score comes from its strongest predicted pair. Only the top tenth of the accounts with a pair get a row, 86 "
+     "here, and each row's evidence names up to five predicted counterparties. The score lands as the factor "
+     "*Link prediction score*, at weight 0.05: alone it can add at most 0.05 to an account's score.\n\n"
+     "The app shows evidence on communities. In the highest-scoring community where the factor fired, the evidence "
+     "lists it with the two members LPFormer scored and their predicted counterparties.\n\n"
+     "**On this seed its score did not pick out the planted accounts.** The numbers are on "
+     "[the measured page](../architecture-docs/98-measured.md). LPFormer is here to show a recent PyG model running "
+     "on a Neo4j subgraph and landing in the score. It is seeded, so the same seed repeats a run on one machine. "
+     f"This run, `{LPF_RUN}`, was not pushed.",
+     [("lpformer_run", "This run's Run screen: a slice of 871 accounts, and the models step wrote LPFormer rows "
+                       "for 86 of them."),
+      ("lpformer_evidence", "A community's evidence: Link prediction score on two of its four members. Its evidence "
+                            "ids are their predicted counterparties, three shown and seven more.")]),
 ]
 
 INTRO = (
@@ -160,8 +193,8 @@ INTRO = (
     "database, hands it to open-source graph models, scores accounts and communities, writes down why each "
     "community could be risky, and pushes the results back to Neo4j after a person has reviewed a dry run.\n\n"
     "This walkthrough follows one planted fraud ring through every screen: from the graph, to a score and a "
-    "written reason, to a reviewer's decision, and back into Neo4j. Every screenshot is from one real run of the "
-    "lab on its demo data."
+    "written reason, to a reviewer's decision, and back into Neo4j. Every screenshot in steps 1 to 13 is from one "
+    "real run of the lab on its demo data. Step 14 is another, smaller run, made to show the LPFormer model run."
 )
 
 ABOUT_DATA = (
@@ -175,19 +208,30 @@ INSPECT_INTRO = (
     "account's embedding and summary, the 172 communities with their scores and summaries, and the 11 indexes. "
     "Relate wrote it with `relate clone`. With the `relate` CLI installed ([relatedb.ai/docs](https://relatedb.ai/docs/), "
     "or `uv run python tools/install_relate.py` from the repo root), run these from this folder. The output under "
-    "each is what the committed file returns. Every query opens it read-only, so the file stays as committed. "
+    "each is all that the committed file returns; for the serve, what it prints on start. Every query opens it "
+    "read-only, so the file stays as committed. "
     "The `relate` CLI sends anonymous usage metrics by default; set `DO_NOT_TRACK=1`, or run `relate telemetry off` "
     "once, to turn that off."
 )
 
-# (what it shows, the command, the output as captured against store.rl on 16 November 2026, again on Relate 1.1.0 on 18 November
-# and on Relate 1.6.0 on 8 December, where only the serve's hint line changed)
+# (what it shows, the command, the whole output as captured against store.rl on 9 December 2026, on Relate 1.6.0 in the
+# lab's image; the serve's lines are what it prints on start, before an MCP client connects)
 INSPECT: list[tuple[str, str, str]] = [
     ("The store, without opening it.",
      "relate info -d store.rl",
-     "layout: .rl bundle\ncodec: parquet\nnodes (at checkpoint LSN 93): 28849\nrelationships (at checkpoint LSN 93): 37612\n"
-     "indexes: 11\n  account_embedding: :Account(risk_embedding)\n  account_summary: :Account(lab_summary)\n"
-     "  community_embedding: :RiskCommunity(embedding)\n  community_summary: :RiskCommunity(summary)\n  ..."),
+     "layout: .rl bundle\nsuperblock version: 1\ncodec: parquet\nformat version: 9\ncheckpoint LSN: 93\n"
+     "commit timestamp: 95\ntotal bytes: 9768960\nwal segments past checkpoint: 1\n"
+     "nodes (at checkpoint LSN 93): 28849\nrelationships (at checkpoint LSN 93): 37612\n"
+     "indexes: 11\n  account_embedding: :Account(risk_embedding)\n  account_id_unique: :Account(account_id)\n"
+     "  account_summary: :Account(lab_summary)\n  address_id_unique: :Address(address_id)\n"
+     "  community_embedding: :RiskCommunity(embedding)\n  community_summary: :RiskCommunity(summary)\n"
+     "  constraint_2bf36740: :Alert(alert_key)\n  constraint_3fd8b52: :LabRun(run_id)\n"
+     "  constraint_d30c01e4: :RiskCommunity(community_key)\n  device_id_unique: :Device(device_id)\n"
+     "  email_id_unique: :Email(email_id)\nconstraints: 7\n"
+     "  account_id_unique: unique node :Account(account_id)\n  address_id_unique: unique node :Address(address_id)\n"
+     "  constraint_2bf36740: unique node :Alert(alert_key)\n  constraint_3fd8b52: unique node :LabRun(run_id)\n"
+     "  constraint_d30c01e4: unique node :RiskCommunity(community_key)\n"
+     "  device_id_unique: unique node :Device(device_id)\n  email_id_unique: unique node :Email(email_id)"),
     ("The riskiest communities, with the reason the lab wrote for each.",
      "relate query -d store.rl --read-only --mode table \"MATCH (c:RiskCommunity) RETURN c.size AS members, round(c.score,2) AS score, "
      "left(c.summary, 90) AS summary ORDER BY c.score DESC LIMIT 5\"",
@@ -221,11 +265,11 @@ INSPECT: list[tuple[str, str, str]] = [
      "SEARCH c IN (VECTOR INDEX community_embedding FOR seed.embedding LIMIT 4) SCORE AS s "
      "RETURN c.size AS members, round(c.score,2) AS risk, round(s,3) AS similarity\"",
      "+---------+------+------------+\n| members | risk | similarity |\n+---------+------+------------+\n| 5       | 0.84 | 1.0        |\n"
-     "| 3       | 0.63 | 0.656      |\n| 3       | 0.07 | 0.654      |\n| 8       | 0.03 | 0.647      |\n+---------+------+------------+"),
+     "| 3       | 0.0  | 0.631      |\n| 110     | 0.01 | 0.631      |\n| 4       | 0.3  | 0.628      |\n"
+     "+---------+------+------------+"),
     ("Let an agent read it. Relate's own MCP server on the file, read-only, for Claude Desktop or Claude Code.",
      "relate serve --database store.rl --mcp stdio --read-only",
      "serve: opened the store read-only — no writer lease and never creates the store; every write fails\n"
-     "hint: agent feedback is not enabled — ask the person to run 'relate feedback enable' before drafting a report\n"
      "serve: MCP (stdio) serving on stdin/stdout (auth: none)"),
 ]
 
@@ -238,7 +282,7 @@ RESULTS: list[tuple[str, str]] = [
     ("Look-alike accounts that alerted", "1 of 911"),
 ]
 
-RESULTS_INTRO = "R0006 was not a lucky pick. Against the generator's ground truth, for this one run:"
+RESULTS_INTRO = "R0006 was not a lucky pick. Against the generator's ground truth, for the run in steps 1 to 13:"
 RESULTS_AFTER = (
     "This slice keeps only payments since 20 October, and 77 percent of the planted accounts in it alerted. Scored "
     "over the whole seed, the lab's measured page reports alert recall of 1.00, precision of 0.98, and all 60 "
@@ -249,8 +293,8 @@ WHAT_IS_REAL = (
     "rules look for, so these numbers say the lab finds what it was built to find, not how it does on real fraud. "
     "The weights are set for the demo data. The summaries here came from the template; with an Anthropic API key "
     "set, a model writes them from the same checked evidence. The TGN model was left out of this run to keep it "
-    "short. The pull, the scores, the communities, the review and the push are the real thing, and the push "
-    "landed on the Neo4j you see in the last step."
+    "short, and LPFormer skipped itself over its cap. The pull, the scores, the communities, the review and the push "
+    "are the real thing, and the push landed on the Neo4j you see in step 13."
 )
 
 
@@ -338,7 +382,7 @@ def build_html(images: dict[str, Image.Image]) -> str:
 <title>subgraph-lab · a fraud ring, end to end</title><style>{STYLE}</style></head>
 <body><main>
 <h1>A fraud ring, end to end</h1>
-<p class="sub">subgraph-lab walkthrough · run <code>{RUN}</code> · 15 November 2026 · synthetic data</p>
+<p class="sub">subgraph-lab walkthrough · run <code>{RUN}</code> · {RUN_DAY} · synthetic data</p>
 <div class="lede">{md_to_html(INTRO)}</div>
 <p class="small">{inline_html(ABOUT_DATA)}</p>
 <ol class="toc">{toc}</ol>
@@ -357,7 +401,7 @@ def build_html(images: dict[str, Image.Image]) -> str:
 def build_markdown() -> str:
     out = [
         "# A fraud ring, end to end", "",
-        f"subgraph-lab walkthrough · run `{RUN}` · 15 November 2026 · synthetic data", "",
+        f"subgraph-lab walkthrough · run `{RUN}` · {RUN_DAY} · synthetic data", "",
         INTRO, "", ABOUT_DATA, "",
         "The same page with the images embedded, for sending or reading offline: [walkthrough.html](walkthrough.html). "
         "The screenshots came from [walk.py](walk.py) driving the app, and this page from [build_walkthrough.py](build_walkthrough.py).", "",

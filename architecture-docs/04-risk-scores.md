@@ -8,7 +8,7 @@ flowchart TB
   subgraph factors["Risk factors · factors.yaml"]
     rule["A rule in Cypher<br/>seven accounts on one device"]
     fc["A forecast in Python<br/>outflow far above the account's own pattern"]
-    model["A model<br/>the TGN score"]
+    model["A model<br/>the TGN score, the LPFormer score"]
   end
   policy["Policy file<br/>weights · thresholds · how they add up"]
   account["Account score<br/>risk_score · risk_score_model · risk_score_rules · risk_factors"]
@@ -77,12 +77,17 @@ A factor is one entry in `lab/packs/fraud/factors/factors.yaml`. The file is ver
   kind: model
   source: examples/tgn
   weight: 0.05
+- id: lpformer
+  name: Link prediction score
+  kind: model
+  source: examples/lpformer
+  weight: 0.05
 ```
 
 - **Add an entry, re-run the recipe, and the new factor is in every score and every summary. No code change.**
 - **The weights and thresholds that ship are set for the demo data. On real data, the team that owns the review sets them.**
-- The MVP ships five rule factors, the velocity forecast and the TGN score. The entries above are the shipped file's,
-  each with a `description` left out here.
+- The file ships five rule factors, the velocity forecast, the TGN score and, since 9 December 2026, the LPFormer
+  score (decision 91). The entries above are the shipped file's, each with a `description` left out here.
 
 ## How the factors combine
 
@@ -96,8 +101,14 @@ score is `1 - Π(1 - wᵢ·sᵢ)` over the factors.** `risk_score_rules` is that
 - **An account alerts at or above `alert_threshold`, 0.6 as shipped.** The shipped weights are three tiers: 0.65 for
   the rules that alone are enough (new accounts sharing an identifier, money in and out within a day, payments just
   under 10,000), 0.20 for the rules that only support (a shared device is also a family's laptop; fan-in from new
-  accounts is rare), and 0.05 for the velocity forecast and the TGN score, which did not separate planted accounts
-  from the rest on the seed (run `run-20261113T082716Z-52f819`). The supporting and unproven factors together cannot reach 0.6.
+  accounts is rare), and 0.05 for the unproven ones. The velocity forecast and the TGN score did not separate planted
+  accounts from the rest on the seed (run `run-20261113T082716Z-52f819`), and the LPFormer score did not pick them out
+  on a search slice of it ([98](98-measured.md)). The supporting and unproven factors together cannot reach 0.6.
+- **The LPFormer factor acts as a flag.** Its example writes a row only for the top tenth of the accounts with a
+  candidate pair, and every written score is close to 1. So an account carries the factor at about its full weight
+  or not at all. Its evidence names up to five accounts the model predicts a link to, and that is all it writes: no
+  relationship is drawn. Over `LAB_LPFORMER_MAX_ACCOUNTS` accounts it is skipped with its reason
+  ([03](03-models-and-adapters.md)).
 - **A recipe can choose its factors.** `factors` in the recipe lists factor ids; unset means every factor in the file.
   A factor it does not list is reported `not chosen`, does not run, and counts nothing. An id the file does not have
   is an error that names it.

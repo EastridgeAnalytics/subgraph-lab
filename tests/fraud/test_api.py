@@ -474,22 +474,26 @@ def test_a_search_with_no_run_to_search_says_to_pull_first(client, data_dir):
 
 
 # ---- the models ------------------------------------------------------------------------------------------------
-def test_models_lists_the_four_models_and_every_factor(client):
+def test_models_lists_the_five_models_and_every_factor(client):
     body = client.get("/api/models").json()
     models = contract.ModelsList.model_validate(body)
-    assert [m.name for m in models.models if m.kind == "model"] == ["node2vec", "tgn", "communities", "velocity"]
+    assert [m.name for m in models.models if m.kind == "model"] == ["node2vec", "tgn", "lpformer", "communities",
+                                                                  "velocity"]
     factors = {m.name: m for m in models.models if m.kind == "factor"}
     file = yaml.safe_load((REPO / "lab" / "packs" / "fraud" / "factors" / "factors.yaml").read_text(encoding="utf-8"))
     assert set(factors) == {f["id"] for f in file}
     shared = factors["shared_device_5plus"]
     assert shared.code_path.endswith("factors/shared_device.cypher") and shared.factor.weight == 0.20
-    assert factors["tgn"].code_path == "examples/tgn"
+    assert factors["tgn"].code_path == "examples/tgn" and factors["lpformer"].code_path == "examples/lpformer"
+    lpformer = next(m for m in models.models if m.kind == "model" and m.name == "lpformer")
+    assert lpformer.code_path == "examples/lpformer" and "LAB_LPFORMER_MAX_ACCOUNTS" in lpformer.description
     assert models.factor_version and models.policy["alert_threshold"] == 0.6 and models.policy["community"]["min_size"] == 3
     assert all(m.code_path and m.description for m in models.models)
 
 
 @pytest.mark.parametrize("name, path, language, needle", [
     ("tgn", "examples/tgn/example.py", "python", "TGN"),
+    ("lpformer", "examples/lpformer/example.py", "python", "LPFormer"),
     ("communities", "examples/networkx/example.py", "python", "louvain"),
     ("shared_device_5plus", "lab/packs/fraud/factors/shared_device.cypher", "cypher", "MATCH"),
     ("velocity_anomaly", "lab/packs/fraud/scoring/velocity.py", "python", "def score"),
@@ -824,6 +828,23 @@ def test_the_code_route_follows_a_recipe_that_searches(client, data_dir):
     python = client.get(f"/api/runs/{run.id}/code").json()["python"]
     steps = [line.split("(")[0] for line in python.splitlines() if line.startswith(("run.", "examples"))]
     assert steps == ["run.pull", "run.first_pass", "run.search", "examples.tgn.run_model", "run.score", "run.preview_push"]
+    compile(python, "show_code", "exec")
+
+
+@pytest.mark.parametrize("models, trained", [
+    (["tgn"], ["tgn"]),
+    (["lpformer", "communities"], ["lpformer"]),
+    (["lpformer", "node2vec", "tgn"], ["tgn", "lpformer"]),  # the lab's order, not the recipe's
+    (["communities"], []),
+])
+def test_the_code_route_imports_and_runs_each_trained_model_the_recipe_lists(client, data_dir, models, trained):
+    run = Run.create(Recipe(models=models), data_dir=data_dir)
+    python = client.get(f"/api/runs/{run.id}/code").json()["python"]
+    lines = python.splitlines()
+    assert [line for line in lines if line.startswith("import examples.")] == [f"import examples.{m}" for m in trained]
+    calls = [line.split("  # ")[0] for line in lines if line.startswith("examples.")]
+    assert calls == [f"examples.{m}.run_model(run, current_slice(run))" for m in trained]
+    assert ("from lab.packs.fraud.slice.search import current_slice" in lines) == bool(trained)
     compile(python, "show_code", "exec")
 
 
