@@ -1,0 +1,424 @@
+{
+ "id": "20261209-tgn-image",
+ "kind": "tgn",
+ "what": "three fraud runs in the image after TGN took its size cap: the loop's search slice through the server's API and the walk's schema slice through the app, both with nothing unticked, and the walk's slice again with TGN unticked",
+ "measured_at": "2026-12-09",
+ "runs": [
+  "run-20261209T151147Z-e86f6f",
+  "run-20261209T151928Z-cd4ce6",
+  "run-20261209T153042Z-cf3816"
+ ],
+ "command": "by hand, not tools/measure.py: the search run is POST /api/runs with the recipe {pull: schema since 2026-08-15, search: the loop's text} and the default models, followed on GET /api/runs/{id} to the review, in the image built from the branch; the walks' runs are the ones tests/acceptance/a1_walk.py made in records 20261209-walk-tgncap-j (nothing unticked) and 20261209-walk-tgncap-k (--untick-tgn), each read from GET /api/runs/{id} after its push. The counts are the manifests'. The machine was busy with other work during all three.",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.6.0",
+  "image": "subgraph-lab:lpformer 4052966a78e2, python:3.12-slim-trixie, Docker Desktop"
+ },
+ "shown": {
+  "search slice: accounts scored": "871",
+  "search slice: the model step": "26 s",
+  "search slice: accounts TGN scored": "330",
+  "search slice: accounts LPFormer scored": "86",
+  "search slice: alerts": "69",
+  "search slice: communities": "30",
+  "walk's slice: accounts scored": "7,254",
+  "walk's slice: the model step": "0.59 s",
+  "walk's slice: accounts TGN scored": "0",
+  "walk's slice: accounts LPFormer scored": "0",
+  "walk's slice: alerts": "211",
+  "walk's slice: communities": "172",
+  "walk's slice: the model step's note": "The tgn model did not run: 7,254 accounts is more than its cap of 2,000. The lpformer model did not run: 7,254 accounts is more than its cap of 2,000.",
+  "walk's slice: rows pushed": "14,579 (7,325 created, 7,254 updated)",
+  "walk's slice, TGN unticked: the model step": "0.23 s",
+  "walk's slice, TGN unticked: alerts": "211",
+  "walk's slice, TGN unticked: communities": "172",
+  "walk's slice, TGN unticked: rows pushed": "14,579 (7,325 created, 7,254 updated)"
+ },
+ "values": {
+  "search": {
+   "pull": {
+    "seconds": 56.911233,
+    "counts": {
+     "nodes": 39293,
+     "relationships": 90605,
+     "constraints": 7
+    },
+    "note": "route relate, 56.1s"
+   },
+   "indexes": {
+    "seconds": 0.218111,
+    "counts": {
+     "indexes": 4,
+     "created": 4
+    },
+    "note": null
+   },
+   "first_pass": {
+    "seconds": 160.119305,
+    "counts": {
+     "accounts": 9932,
+     "embeddings": 9932,
+     "summaries": 9932,
+     "graph_nodes": 39293,
+     "graph_edges": 87429,
+     "embedding_dim": 64,
+     "write_batches": 1
+    },
+    "note": "160.1s"
+   },
+   "slice": {
+    "seconds": 0.685077,
+    "counts": {
+     "hits": 50,
+     "hops": 1,
+     "accounts": 871,
+     "nodes": 3450,
+     "relationships": 4640,
+     "memory_bytes": 5553948
+    },
+    "note": null
+   },
+   "models": {
+    "seconds": 25.917546,
+    "counts": {
+     "tgn_accounts": 330,
+     "lpformer_accounts": 86
+    },
+    "note": null
+   },
+   "score": {
+    "seconds": 14.622089,
+    "counts": {
+     "accounts": 871,
+     "alerts": 69,
+     "factors": 8,
+     "factors_ran": 8,
+     "factors_skipped": 0,
+     "factors_failed": 0,
+     "factors_not_chosen": 0,
+     "factor_rows": 1205,
+     "communities": 30,
+     "community_members": 809,
+     "largest": 57,
+     "by_identifier": 3,
+     "by_flow": 7,
+     "by_payment": 20,
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    },
+    "note": "factor version 6654c17974a5"
+   },
+   "communities": {
+    "seconds": 2.079709,
+    "counts": {
+     "communities": 30,
+     "community_members": 809,
+     "largest": 57,
+     "by_identifier": 3,
+     "by_flow": 7,
+     "by_payment": 20
+    },
+    "note": "2 under min_size 3"
+   },
+   "summaries": {
+    "seconds": 2.261919,
+    "counts": {
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    },
+    "note": "template only: no ANTHROPIC_API_KEY set"
+   },
+   "stage": {
+    "seconds": 0.153716,
+    "counts": {
+     "accounts": 871,
+     "communities": 30,
+     "members": 809,
+     "alerts": 69
+    },
+    "note": null
+   },
+   "review": {
+    "seconds": 3.834646,
+    "counts": {
+     "entities": 5,
+     "rows": 1848,
+     "new_alerts": 69,
+     "new_communities": 30,
+     "missing_remote_keys": 0,
+     "sampled": 871
+    },
+    "note": null
+   },
+   "push": {
+    "seconds": null,
+    "counts": {},
+    "note": null
+   }
+  },
+  "walk": {
+   "pull": {
+    "seconds": 31.145433,
+    "counts": {
+     "nodes": 28677,
+     "relationships": 30882,
+     "constraints": 4
+    },
+    "note": "route relate, 30.1s"
+   },
+   "indexes": {
+    "seconds": 0.168684,
+    "counts": {
+     "indexes": 4,
+     "created": 4
+    },
+    "note": null
+   },
+   "first_pass": {
+    "seconds": 204.524041,
+    "counts": {
+     "accounts": 7254,
+     "embeddings": 7254,
+     "summaries": 7254,
+     "graph_nodes": 28677,
+     "graph_edges": 30786,
+     "embedding_dim": 64,
+     "write_batches": 1
+    },
+    "note": "204.6s"
+   },
+   "slice": {
+    "seconds": null,
+    "counts": {},
+    "note": "the recipe does not ask for it"
+   },
+   "models": {
+    "seconds": 0.589005,
+    "counts": {
+     "tgn_accounts": 0,
+     "lpformer_accounts": 0
+    },
+    "note": "The tgn model did not run: 7,254 accounts is more than its cap of 2,000. The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
+   },
+   "score": {
+    "seconds": 54.393096,
+    "counts": {
+     "accounts": 7254,
+     "alerts": 211,
+     "factors": 8,
+     "factors_ran": 6,
+     "factors_skipped": 2,
+     "factors_failed": 0,
+     "factors_not_chosen": 0,
+     "factor_rows": 307,
+     "communities": 172,
+     "community_members": 6730,
+     "largest": 186,
+     "by_identifier": 53,
+     "by_flow": 0,
+     "by_payment": 119,
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    },
+    "note": "factor version 6654c17974a5; skipped tgn: The tgn model did not run: 7,254 accounts is more than its cap of 2,000.; skipped lpformer: The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
+   },
+   "communities": {
+    "seconds": 16.227513,
+    "counts": {
+     "communities": 172,
+     "community_members": 6730,
+     "largest": 186,
+     "by_identifier": 53,
+     "by_flow": 0,
+     "by_payment": 119
+    },
+    "note": "212 under min_size 3"
+   },
+   "summaries": {
+    "seconds": 14.442006,
+    "counts": {
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    },
+    "note": "template only: no ANTHROPIC_API_KEY set"
+   },
+   "stage": {
+    "seconds": 2.977673,
+    "counts": {
+     "accounts": 7254,
+     "communities": 172,
+     "members": 6730,
+     "alerts": 211
+    },
+    "note": null
+   },
+   "review": {
+    "seconds": 9.56273,
+    "counts": {
+     "entities": 5,
+     "rows": 14578,
+     "new_alerts": 211,
+     "new_communities": 172,
+     "missing_remote_keys": 0,
+     "sampled": 1000
+    },
+    "note": null
+   },
+   "push": {
+    "seconds": 89.333117,
+    "counts": {
+     "entities": 6,
+     "rows": 14579,
+     "created": 7325,
+     "updated": 7254,
+     "resumed": 0,
+     "reviewed": 1
+    },
+    "note": "route relate; review on record"
+   }
+  },
+  "walk_tgn_unticked": {
+   "pull": {
+    "seconds": 17.218375,
+    "counts": {
+     "nodes": 28677,
+     "relationships": 30882,
+     "constraints": 4
+    },
+    "note": "route relate, 16.8s"
+   },
+   "indexes": {
+    "seconds": 0.089079,
+    "counts": {
+     "indexes": 4,
+     "created": 4
+    },
+    "note": null
+   },
+   "first_pass": {
+    "seconds": 134.506024,
+    "counts": {
+     "accounts": 7254,
+     "embeddings": 7254,
+     "summaries": 7254,
+     "graph_nodes": 28677,
+     "graph_edges": 30786,
+     "embedding_dim": 64,
+     "write_batches": 1
+    },
+    "note": "134.5s"
+   },
+   "slice": {
+    "seconds": null,
+    "counts": {},
+    "note": "the recipe does not ask for it"
+   },
+   "models": {
+    "seconds": 0.229765,
+    "counts": {
+     "lpformer_accounts": 0
+    },
+    "note": "The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
+   },
+   "score": {
+    "seconds": 40.10449,
+    "counts": {
+     "accounts": 7254,
+     "alerts": 211,
+     "factors": 8,
+     "factors_ran": 6,
+     "factors_skipped": 2,
+     "factors_failed": 0,
+     "factors_not_chosen": 0,
+     "factor_rows": 307,
+     "communities": 172,
+     "community_members": 6730,
+     "largest": 186,
+     "by_identifier": 53,
+     "by_flow": 0,
+     "by_payment": 119,
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    },
+    "note": "factor version 6654c17974a5; skipped tgn: the tgn model was not selected for this run, so it wrote no output; skipped lpformer: The lpformer model did not run: 7,254 accounts is more than its cap of 2,000."
+   },
+   "communities": {
+    "seconds": 12.749017,
+    "counts": {
+     "communities": 172,
+     "community_members": 6730,
+     "largest": 186,
+     "by_identifier": 53,
+     "by_flow": 0,
+     "by_payment": 119
+    },
+    "note": "212 under min_size 3"
+   },
+   "summaries": {
+    "seconds": 6.87264,
+    "counts": {
+     "summaries": 70,
+     "from_api": 0,
+     "from_template": 70,
+     "failed_checks": 0,
+     "cached": 0
+    },
+    "note": "template only: no ANTHROPIC_API_KEY set"
+   },
+   "stage": {
+    "seconds": 1.60538,
+    "counts": {
+     "accounts": 7254,
+     "communities": 172,
+     "members": 6730,
+     "alerts": 211
+    },
+    "note": null
+   },
+   "review": {
+    "seconds": 5.840773,
+    "counts": {
+     "entities": 5,
+     "rows": 14578,
+     "new_alerts": 211,
+     "new_communities": 172,
+     "missing_remote_keys": 0,
+     "sampled": 1000
+    },
+    "note": null
+   },
+   "push": {
+    "seconds": 34.532913,
+    "counts": {
+     "entities": 6,
+     "rows": 14579,
+     "created": 7325,
+     "updated": 7254,
+     "resumed": 0,
+     "reviewed": 1
+    },
+    "note": "route relate; review on record"
+   }
+  }
+ }
+}

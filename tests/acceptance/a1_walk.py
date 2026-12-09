@@ -1,6 +1,6 @@
 """A1: from `docker compose up` to a reviewed push on the seed, timed.
 
-    uv run python tests/acceptance/a1_walk.py --dir CLONE --project P [--since 2026-10-20] [--record] [--down]
+    uv run python tests/acceptance/a1_walk.py --dir CLONE --project P [--since 2026-10-20] [--untick-tgn] [--record] [--down]
     uv run python tests/acceptance/a1_walk.py --base http://localhost:8000 [--since ...]     (a lab already up)
 
 With `--dir` it runs `docker compose -p P --profile local up -d --build` in that folder (a clean clone with its own
@@ -8,7 +8,8 @@ With `--dir` it runs `docker compose -p P --profile local up -d --build` in that
 does, clicking only what a new user would:
 
     Connect     test the bundled Neo4j, use it
-    Models      untick TGN unless --with-tgn (it trains on every account's payments: the slow step on 98)
+    Models      nothing: TGN and LPFormer stay ticked and skip themselves over their size caps. --untick-tgn
+                unticks TGN, as the walks before TGN had a cap did (9 December 2026, decision 92)
     Slice       by schema, payments since --since, Estimate, Run this slice
     Run         follow the steps until the run is done
     Review      read the delta, Push to the master graph, Confirm and push, wait for "Pushed"
@@ -54,7 +55,7 @@ def wait_healthy(base: str, limit: float = 900) -> float:
     raise TimeoutError(f"{base}/api/health did not answer ok within {limit:.0f} s")
 
 
-def walk(base: str, since: str, shots: Path | None, with_tgn: bool = False) -> dict[str, float]:
+def walk(base: str, since: str, shots: Path | None, untick_tgn: bool = False) -> dict[str, float]:
     from playwright.sync_api import expect, sync_playwright
 
     # The first check of a Neo4j that has just started can take seconds (12 s once, 18 November). A person waits for
@@ -82,7 +83,7 @@ def walk(base: str, since: str, shots: Path | None, with_tgn: bool = False) -> d
         page.get_by_role("link", name="Models").click()
         tgn = page.get_by_label("tgn", exact=True)
         tgn.wait_for()
-        if not with_tgn and tgn.is_checked():
+        if untick_tgn and tgn.is_checked():
             tgn.uncheck()
         shot("2-models")
         times["models"] = time.perf_counter() - t
@@ -125,7 +126,7 @@ def main() -> int:
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--shots", type=Path, help="a folder for a screenshot of each screen")
     ap.add_argument("--down", action="store_true")
-    ap.add_argument("--with-tgn", action="store_true", help="keep the TGN model ticked")
+    ap.add_argument("--untick-tgn", action="store_true", help="untick the TGN model on Models")
     a = ap.parse_args()
 
     base = a.base
@@ -141,7 +142,7 @@ def main() -> int:
     if a.shots:
         a.shots.mkdir(parents=True, exist_ok=True)
     try:
-        times |= walk(base, a.since, a.shots, a.with_tgn)
+        times |= walk(base, a.since, a.shots, a.untick_tgn)
         times["walk"] = sum(v for k, v in times.items() if k in ("connect", "models", "slice", "run", "review_and_push"))
         times["total"] = times["walk"] + times.get("compose_up", 0) + times.get("until_healthy", 0)
         print(json.dumps({k: round(v, 1) for k, v in times.items()}, indent=1))
@@ -151,8 +152,9 @@ def main() -> int:
             with urllib.request.urlopen(f"{base}/api/runs", timeout=10) as r:
                 runs = [m["run_id"] for m in json.loads(r.read())["runs"]][:1]
             shown = {f"{k.replace('_', ' ')} time": seconds(v) for k, v in times.items()}
-            write("walk", a.project, f"A1: compose up to a reviewed push, payments since {a.since}, {'with' if a.with_tgn else 'without'} TGN, by script", times,
-                  shown, runs)
+            models = "TGN unticked" if a.untick_tgn else "nothing unticked"
+            write("walk", a.project, f"A1: compose up to a reviewed push, payments since {a.since}, {models}, by script",
+                  times, shown, runs)
     finally:
         if a.dir and a.down:
             subprocess.run(["docker", "compose", "-p", a.project, "--profile", "local", "down", "-v"], cwd=a.dir,

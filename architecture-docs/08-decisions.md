@@ -408,8 +408,9 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
     `lpformer`, so the `Recipe`, `RunRequest`, `SliceRequest` and `EgressIn` schemas change, and the recipe's default
     list of models has it after `tgn`. **It is ticked by default and capped.** Over `LAB_LPFORMER_MAX_ACCOUNTS`
     accounts (2,000) the example builds nothing and writes one sentence, which the models step's note and the factor's
-    skip reason both carry, because its time grows faster than the slice ([98](98-measured.md)). TGN stays uncapped;
-    the check is one call (`lab/packs/fraud/model_cap.py`) another model can make. **It writes a score and its
+    skip reason both carry, because its time grows faster than the slice ([98](98-measured.md)). TGN stays uncapped
+    (until decision 92, the same day); the check is one call (`lab/packs/fraud/model_cap.py`) another model can
+    make. **It writes a score and its
     evidence, not relationships.** The `lpformer` factor is a model factor at 0.05, the unproven tier, so it can raise
     a score and cannot raise an alert alone. Its evidence names up to five accounts the model predicts a link to.
     Drawing those links on the master graph needs a new kind of write, its retract and a rule for how many to draw,
@@ -420,6 +421,18 @@ integration ([notes](reviews/next-action-integration-notes.md)). The merge made 
     runs a fraud run and a next-action run in separate threads. The lock lets one in at a time, around those two
     calls only. TBB would also do it, as a new native dependency. **The pages make no accuracy claim for it.** On the
     seed its score did not pick out the planted accounts, and [98](98-measured.md) says so.
+92. **TGN takes the same size cap as LPFormer, on 9 December 2026.** The owner decided it the day LPFormer merged. A
+    default run on the whole seed trained TGN on every account's payments. The model step took 16 minutes in one run
+    and was still going at 27 in another, so the README told a first-time user to untick it. Over
+    `LAB_TGN_MAX_ACCOUNTS` accounts (2,000) the example now trains nothing and writes one sentence, which the models
+    step's note and the `tgn` factor's skip reason both carry, as decision 91 set for LPFormer. Both models stay
+    ticked by default. **It changes what a default run does.** On a slice over the cap the `tgn` factor is skipped
+    where it used to score, so such a run's scores have no TGN part. The factor is at 0.05, the unproven tier, and
+    could not raise an alert alone. To train TGN on a bigger slice, raise the setting
+    ([07](07-what-runs-where.md)). **The cap is LPFormer's number, not one fitted to TGN.** At 2,047 accounts a call
+    took 37 seconds, less than half of LPFormer's time there ([98](98-measured.md)); one number for both keeps the
+    rule simple to say. The scripted walk for A1 no longer unticks anything, and `--untick-tgn` walks it the old
+    way. The fraud walkthrough's runs were made with TGN unticked, before the cap, and its page says so.
 
 ## Open
 

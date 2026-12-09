@@ -156,7 +156,7 @@ The lab starts by testing the master graph. Here that is the Neo4j bundled with 
 
 Every way of spotting risk is a **risk factor** in one YAML file: five rules in Cypher, a forecast in Python, and two graph models, TGN on timed payments and LPFormer on predicted links. Tick the ones this run uses. Each weight says how much that factor alone can say about an account.
 
-TGN is unticked to keep this run short. LPFormer stays ticked, as it is by default. It skips itself on a slice over its cap of 2,000 accounts, `LAB_LPFORMER_MAX_ACCOUNTS`, and this one is bigger, so the Run screen says it did not run. Step 14 shows it run on a smaller slice.
+TGN is unticked to keep this run short: the run was made before TGN had a size cap. Since 9 December 2026 both models can stay ticked, as they are by default. Each skips itself on a slice over its cap of 2,000 accounts, `LAB_TGN_MAX_ACCOUNTS` and `LAB_LPFORMER_MAX_ACCOUNTS`. This slice is bigger, so the Run screen says LPFormer did not run. Step 14 shows it run on a smaller slice.
 
 The rule that matters most for this ring is *new accounts sharing an identifier*. Its code is one click away. It is plain Cypher, and anyone can read it or change it.
 
@@ -320,4 +320,4 @@ R0006 was not a lucky pick. Against the generator's ground truth, for the run in
 
 This slice keeps only payments since 20 October, and 77 percent of the planted accounts in it alerted. Scored over the whole seed, the lab's measured page reports alert recall of 1.00, precision of 0.98, and all 60 planted rings found whole in a high-scoring community.
 
-**What is demo and what is real.** The data is synthetic, and the generator plants exactly the patterns the rules look for, so these numbers say the lab finds what it was built to find, not how it does on real fraud. The weights are set for the demo data. The summaries here came from the template; with an Anthropic API key set, a model writes them from the same checked evidence. The TGN model was left out of this run to keep it short, and LPFormer skipped itself over its cap. The pull, the scores, the communities, the review and the push are the real thing, and the push landed on the Neo4j you see in step 13.
+**What is demo and what is real.** The data is synthetic, and the generator plants exactly the patterns the rules look for, so these numbers say the lab finds what it was built to find, not how it does on real fraud. The weights are set for the demo data. The summaries here came from the template; with an Anthropic API key set, a model writes them from the same checked evidence. The TGN model was left out of this run to keep it short, and LPFormer skipped itself over its cap, as TGN now does too. The pull, the scores, the communities, the review and the push are the real thing, and the push landed on the Neo4j you see in step 13.

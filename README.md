@@ -21,9 +21,10 @@ docker compose --profile local up --build
 ```
 
 Open `http://localhost:8000`, then click Connect, Slice, Run, and Review and push. For a three-minute first run,
-untick TGN on Models and set Since to 20 October 2026 on Slice. With TGN on the whole graph, the model step alone
-took 16 minutes in one run and was still going at 27 in another. LPFormer can stay ticked: over 2,000 accounts it
-skips itself and says so, and on a search slice it ran in under a minute.
+set Since to 20 October 2026 on Slice. TGN and LPFormer can stay ticked: over 2,000 accounts each skips itself and
+says so. Slice by search to see both train; there the model step took a minute. To train TGN on the whole graph,
+raise `LAB_TGN_MAX_ACCOUNTS` in `.env`. There the model step alone took 16 minutes in one run and was still going
+at 27 in another.
 
 It needs Docker and 5.3 GB of disk. The first build took 14 minutes on a busy laptop. After it, a clean start to a
 reviewed push took about three. [Ports, settings and running against Aura](architecture-docs/07-what-runs-where.md).

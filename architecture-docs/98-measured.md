@@ -82,6 +82,7 @@ one account step. The whole pull scores every account in the store.
 | The whole run | 174 s | 1,178 s | `20261116-run-seed-loop`, `20261116-run-seed-whole` |
 
 - **The TGN example is the slow step.** It trains on every account's payments. On a search slice it takes seconds.
+  Since 9 December 2026 it skips itself over `LAB_TGN_MAX_ACCOUNTS` accounts ([TGN's size cap](#tgns-size-cap)).
 
 ## Scores against the planted truth
 
@@ -197,6 +198,51 @@ In the image, through the server's API as the app calls it, with LPFormer ticked
   UMAP, two threads at once finished every time. Without the lock the same probe aborted the process in CI's Linux
   image (decision 91).
 
+## TGN's size cap
+
+Measured on 9 December 2026 on the same Windows host, on the branch that gave TGN LPFormer's cap (decision 92). TGN's
+time by slice size, timed by hand: the example's `run_model` on the same search slices of the same pulled store as
+LPFormer's table above, one after another in one process. A call trains five epochs on one thread. Other work ran on
+the machine, the most during the two largest slices, so those two were timed again in a second process.
+
+| Accounts in the slice | Payments between them | Time | Accounts scored | Peak memory | Record |
+|---|---|---|---|---|---|
+| 204 | 292 | 0.6 s | 62 | 538 MB | `20261209-tgn-sizes` |
+| 521 | 976 | 3.0 s | 179 | 562 MB | `20261209-tgn-sizes` |
+| 842 | 1,958 | 6.9 s | 347 | 568 MB | `20261209-tgn-sizes` |
+| 979 | 2,426 | 11 s | 427 | 574 MB | `20261209-tgn-sizes` |
+| 1,506 | 4,541 | 24 s | 726 | 588 MB | `20261209-tgn-sizes` |
+| 2,047 | 7,227 | 37 s | 1,046 | 600 MB | `20261209-tgn-sizes` |
+| 2,945 | 12,725 | 107 s | 1,566 | 625 MB | `20261209-tgn-sizes` |
+| 4,078 | 20,481 | 288 s | 2,331 | 646 MB | `20261209-tgn-sizes` |
+| 2,945, timed again | 12,725 | 147 s | 1,566 | 595 MB | `20261209-tgn-sizes` |
+| 4,078, timed again | 20,481 | 274 s | 2,331 | 641 MB | `20261209-tgn-sizes` |
+
+- **At the shipped cap a call took well under a minute** on this laptop, less than half of LPFormer's time on the
+  same slice. The cap is LPFormer's number, kept for both so the rule is one sentence (decision 92).
+- **The time grows with the payments, and the payments grow faster than the accounts.** The whole seed is the far
+  end of that: the model step's row in [the loop on the seed](#the-loop-on-the-seed).
+- The two timings of the largest slices differ by more than a third on one of them. The machine was busy both
+  times, so read these rows as an order of size.
+
+In the image, with nothing unticked: the loop's search on a pull since 15 August, through the server's API and never
+pushed, and the walk's slice through the app (the first of the two walks of that morning, under A1 below).
+
+| What | The search slice | The walk's slice | Record |
+|---|---|---|---|
+| Accounts scored | 871 | 7,254 | `20261209-tgn-image` |
+| The model step | 26 s | 0.59 s | `20261209-tgn-image` |
+| Accounts TGN scored | 330 | 0 | `20261209-tgn-image` |
+| Accounts LPFormer scored | 86 | 0 | `20261209-tgn-image` |
+| Alerts | 69 | 211 | `20261209-tgn-image` |
+| Communities | 30 | 172 | `20261209-tgn-image` |
+
+- **Under the cap nothing changed.** The search slice gave the counts it gave before the cap, in the table under
+  [LPFormer on the seed](#lpformer-on-the-seed).
+- **Over the cap both models skip themselves, and the step says so in two sentences:** "The tgn model did not run:
+  7,254 accounts is more than its cap of 2,000. The lpformer model did not run: 7,254 accounts is more than its cap of
+  2,000." The `tgn` and `lpformer` factors are skipped with the same sentences as their reasons.
+
 ## The walk (A1)
 
 From a clean clone with its own `.env`, `docker compose --profile local up`, then the app in a headless browser:
@@ -238,13 +284,34 @@ rows as the 7 December walk's.
 | Review and push, to "Pushed to the master graph" | 27 s | `20261209-walk-lpformer-j` |
 | The walk, `compose up` aside | 168 s | `20261209-walk-lpformer-j` |
 
+Twice more on the morning of 9 December 2026, from a clean clone of the branch that capped TGN (decision 92), each from
+`compose up` under its own project, with the image's layers from cache. The first walk unticked nothing, as the README
+now says: TGN and LPFormer both skipped themselves over their caps. The second unticked TGN, as every walk before it
+did. Other work ran on the machine, more of it during the first walk. Every step took longer than the
+night before, some several times as long, the steps the cap does not touch included. Both pushed the same rows as the
+night's walk.
+
+| Part | Nothing unticked | TGN unticked | Record |
+|---|---|---|---|
+| `docker compose up --build`, the layers from cache | 114 s | 106 s | `20261209-walk-tgncap-j`, `20261209-walk-tgncap-k` |
+| Connect, Models, Slice and the estimate | 21 s, 1.5 s, 28 s | 16 s, 1.0 s, 14 s | `20261209-walk-tgncap-j`, `20261209-walk-tgncap-k` |
+| The run: pull, first pass, scoring, communities, summaries, review | 306 s | 205 s | `20261209-walk-tgncap-j`, `20261209-walk-tgncap-k` |
+| Of the run, the model step | 0.59 s | 0.23 s | `20261209-tgn-image` |
+| Review and push, to "Pushed to the master graph" | 102 s | 42 s | `20261209-walk-tgncap-j`, `20261209-walk-tgncap-k` |
+| The walk, `compose up` aside | 460 s | 279 s | `20261209-walk-tgncap-j`, `20261209-walk-tgncap-k` |
+| Alerts, and communities | 211, and 172 | 211, and 172 | `20261209-tgn-image` |
+
 - **A1 held on 16 November: under three minutes with the image built, and under ten with the first build.** On 7
   December, with both examples in the image and other work running on the machine, the walk took 191 s with the image
   built. The first build took 786 s in that run and 860 s with no cache, so a first run took about 16 to 18 minutes,
-  over A1's 15. On 9 December, with LPFormer ticked and skipped, the walk took 168 s with the image built. A run on a
-  quiet machine is still to measure. A person reads each screen, so their time is longer.
+  over A1's 15. On 9 December, with LPFormer ticked and skipped, the walk took 168 s with the image built. Later that
+  morning, on a busier machine, it took 460 s with nothing unticked and 279 s with TGN unticked. The model step was
+  under a second in both, so the difference between the two is the machine's, and neither is under A1's three
+  minutes. A run on a quiet machine is still to measure. A person reads each screen, so their time is longer.
   That is not measured yet.
-- With TGN ticked the run adds the TGN example's training on every account in the slice: the slow step above.
+- Until 9 December a run with TGN ticked added the TGN example's training on every account in the slice: the slow
+  step above. Since then TGN skips itself over its cap ([TGN's size cap](#tgns-size-cap)), and it trains on a
+  whole graph that size only when `LAB_TGN_MAX_ACCOUNTS` is raised.
 
 ## On Aura Free
 
@@ -356,5 +423,6 @@ Docker Desktop exporting and unpacking the image.
 | Pull from Aura at 1M relationships | Both of Aura Free's published limits are below it; it needs a larger instance | |
 | Cost per summary through the Anthropic API | Waiting for a key; every summary so far came from the template | |
 | How long a person takes to go from `docker compose up` to a reviewed push | The walk above is a script's clicks | |
+| The walk with nothing unticked, on a quiet machine | Both walks made after TGN took its cap ran on a busy laptop | |
 | LPFormer on a quiet machine, and its time by slice size in the image | The rows above are one busy laptop's, on the host | |
 | Why LPFormer's score did not pick out the planted accounts | One seed and one slice; nobody has looked at which pairs it ranks first | |

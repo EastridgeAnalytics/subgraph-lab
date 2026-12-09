@@ -487,6 +487,8 @@ def test_models_lists_the_five_models_and_every_factor(client):
     assert factors["tgn"].code_path == "examples/tgn" and factors["lpformer"].code_path == "examples/lpformer"
     lpformer = next(m for m in models.models if m.kind == "model" and m.name == "lpformer")
     assert lpformer.code_path == "examples/lpformer" and "LAB_LPFORMER_MAX_ACCOUNTS" in lpformer.description
+    tgn = next(m for m in models.models if m.kind == "model" and m.name == "tgn")
+    assert tgn.code_path == "examples/tgn" and "LAB_TGN_MAX_ACCOUNTS" in tgn.description
     assert models.factor_version and models.policy["alert_threshold"] == 0.6 and models.policy["community"]["min_size"] == 3
     assert all(m.code_path and m.description for m in models.models)
 

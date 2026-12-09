@@ -1,4 +1,5 @@
-"""Track 2c: the TGN example (page 03) on the fixture graph, and the `tgn` model factor it feeds (page 04).
+"""Track 2c: the TGN example (page 03) on the fixture graph, the size cap it checks first, and the `tgn` model factor
+it feeds (page 04).
 
 The fixture has 2,000 payments between 200 accounts. Its ordinary payments are random pairs, so there is nothing for
 a link predictor to learn there, and the planted rings (R1, R2) are a few dozen events. These tests check the
@@ -14,7 +15,6 @@ import runpy
 import shutil
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import polars as pl
 import pytest
@@ -24,15 +24,18 @@ from torch_geometric.data import TemporalData
 import lab
 from examples.tgn import example, run_model
 from lab.common.store import rows
+from lab.contracts.manifest import StepStatus
 from lab.packs.fraud.adapters import to_temporal
 from lab.packs.fraud.contracts.recipe import Recipe
 from lab.packs.fraud.run import Run
 from lab.packs.fraud.scoring import run_factors
+from lab.settings import reload_settings
 from tests.fraud.fixtures.make_fixture import R1, R2
 
 REPO = Path(__file__).resolve().parents[2]
 SCHEMA = {"key": pl.Utf8, "score": pl.Float64, "evidence": pl.Utf8}
 SLICE = R1 + R2 + [f"A{i:04d}" for i in range(1, 31)]  # 44 accounts, 76 payments between them
+ACCOUNTS = len(set(SLICE))  # what the size cap counts
 
 
 def model_file(run) -> pl.DataFrame:
@@ -80,6 +83,14 @@ def one_thread():
 def one_epoch(monkeypatch):
     """The tests that train again do it for one epoch: they check wiring and determinism, not learning."""
     monkeypatch.setattr(example, "EPOCHS", 1)
+
+
+@pytest.fixture
+def restore_settings(monkeypatch):
+    """Settings a test sets through the environment are forgotten when it ends."""
+    yield monkeypatch
+    monkeypatch.undo()
+    reload_settings()
 
 
 # ---- the example -----------------------------------------------------------------------------------------------
@@ -143,10 +154,11 @@ def test_the_same_seed_gives_the_same_scores(fixture_run, one_epoch):
     assert model_file(fixture_run).equals(first)  # exactly: CPU, one thread, one seed, the same event order
 
 
-def test_another_seed_gives_other_scores(fixture_run, one_epoch, monkeypatch):
+def test_another_seed_gives_other_scores(fixture_run, one_epoch, restore_settings):
     run_model(fixture_run, SLICE)
     first = model_file(fixture_run)
-    monkeypatch.setattr(example, "get_settings", lambda: SimpleNamespace(seed=7))
+    restore_settings.setenv("LAB_SEED", "7")
+    reload_settings()
     run_model(fixture_run, SLICE)
     other = model_file(fixture_run)
     assert other["key"].to_list() == first["key"].to_list()
@@ -172,6 +184,26 @@ def test_an_empty_slice_writes_an_empty_file_and_the_factor_still_runs(fixture_r
     assert status["tgn"].status == "ran" and status["tgn"].accounts == 0
 
 
+def test_over_the_cap_it_trains_nothing_and_says_why(fixture_run, one_epoch, restore_settings):
+    models = fixture_run.paths.artifacts / "models"
+    assert run_model(fixture_run, SLICE) > 0  # an earlier call's output, which must not outlive the cap
+    restore_settings.setenv("LAB_TGN_MAX_ACCOUNTS", str(ACCOUNTS - 1))
+    reload_settings()
+    with restore_settings.context() as m:
+        m.setattr(Run, "to_temporal", lambda *a, **k: pytest.fail("the events were built over the cap"))
+        assert run_model(fixture_run, SLICE) == 0
+    assert not (models / "tgn.parquet").exists()
+    assert (models / "tgn.skipped").read_text(encoding="utf-8") == (
+        f"The tgn model did not run: {ACCOUNTS} accounts is more than its cap of {ACCOUNTS - 1}.\n")
+    assert run_model(fixture_run) == 0  # no slice: every account in the store is counted
+    assert (models / "tgn.skipped").read_text(encoding="utf-8") == (
+        f"The tgn model did not run: 200 accounts is more than its cap of {ACCOUNTS - 1}.\n")
+    restore_settings.setenv("LAB_TGN_MAX_ACCOUNTS", str(ACCOUNTS))
+    reload_settings()
+    assert run_model(fixture_run, SLICE) > 0  # at the cap it runs, and the old reason is gone
+    assert not (models / "tgn.skipped").exists()
+
+
 def test_the_tgn_factor_ran(trained):
     run, count, _ = trained
     fr = run_factors(run)
@@ -189,6 +221,33 @@ def test_the_pipeline_models_step_finds_the_example_and_counts_its_accounts(fixt
     write_slice(fixture_run)  # the step passes `current_slice(run)` as the keys
     counts = _models(fixture_run)
     assert counts == {"tgn_accounts": model_file(fixture_run).height} and counts["tgn_accounts"] > 0
+    assert fixture_run.manifest.step("models").note is None  # under its cap, as shipped, it has nothing to say
+
+
+def test_over_the_cap_the_models_step_is_done_with_the_sentence_and_the_factor_skips_with_it(fixture_run,
+                                                                                              restore_settings):
+    """Both trained models over their caps: neither trains, the step is done, and its note is both sentences."""
+    from examples.lpformer import example as lpformer
+    from lab.packs.fraud.pipeline import _models
+
+    restore_settings.setenv("LAB_TGN_MAX_ACCOUNTS", str(ACCOUNTS - 1))
+    restore_settings.setenv("LAB_LPFORMER_MAX_ACCOUNTS", str(ACCOUNTS - 1))
+    reload_settings()
+    fixture_run.recipe = Recipe(models=["tgn", "lpformer"])
+    write_slice(fixture_run)  # the step passes `current_slice(run)`: one account over each cap
+    said = [f"The {name} model did not run: {ACCOUNTS} accounts is more than its cap of {ACCOUNTS - 1}."
+            for name in ("tgn", "lpformer")]
+    with restore_settings.context() as m:
+        m.setattr(example, "surprise", lambda *a, **k: pytest.fail("TGN trained over the cap"))
+        m.setattr(lpformer, "link_logits", lambda *a, **k: pytest.fail("LPFormer trained over the cap"))
+        counts = _models(fixture_run)
+    fixture_run.reload()
+    step = fixture_run.manifest.step("models")
+    assert counts == {"tgn_accounts": 0, "lpformer_accounts": 0}
+    assert step.status is StepStatus.DONE and step.counts == counts and step.note == " ".join(said)
+    status = {s.id: s for s in run_factors(fixture_run, SLICE).status}
+    assert (status["tgn"].status, status["tgn"].reason, status["tgn"].accounts) == ("skipped", said[0], 0)
+    assert (status["lpformer"].status, status["lpformer"].reason) == ("skipped", said[1])
 
 
 def predictable_stream(rounds: int) -> TemporalData:
@@ -230,3 +289,14 @@ def test_the_main_block_stages_risk_tgn_and_previews_the_push(fixture_run, monke
     query = "MATCH (a:Account) RETURN a.account_id AS k, a.risk_tgn AS v"
     staged = {r["k"]: r["v"] for r in rows(run.push_store(), query)}
     assert staged == pytest.approx(dict(zip(scored["key"], scored["score"], strict=True)))
+
+
+def test_the_main_block_over_the_cap_says_why_and_stages_nothing(fixture_run, monkeypatch, restore_settings):
+    run = fixture_run
+    write_slice(run)
+    restore_settings.setenv("LAB_TGN_MAX_ACCOUNTS", "10")
+    reload_settings()
+    monkeypatch.setattr(lab, "run", lambda *a, **k: run)
+    monkeypatch.setattr(Run, "stage", lambda *a, **k: pytest.fail("nothing is staged over the cap"))
+    with pytest.raises(SystemExit, match=f"did not run: {ACCOUNTS} accounts is more than its cap of 10"):
+        runpy.run_path(example.__file__, run_name="__main__")

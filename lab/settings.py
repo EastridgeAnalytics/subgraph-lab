@@ -92,8 +92,9 @@ class Settings(BaseSettings):
     evidence_top_members: int = Field(5, alias="LAB_EVIDENCE_TOP_MEMBERS")
     evidence_max_identifiers: int = Field(10, alias="LAB_EVIDENCE_MAX_IDENTIFIERS")
     evidence_max_ids: int = Field(10, alias="LAB_EVIDENCE_MAX_IDS")
-    # The LPFormer example's size cap: over this many accounts it builds no graph, writes no rows and says why. Its
-    # time by slice size is on page 98.
+    # The TGN and LPFormer examples' size caps: over this many accounts an example builds no graph, writes no rows
+    # and says why. Their times by slice size are on page 98.
+    tgn_max_accounts: int = Field(2_000, alias="LAB_TGN_MAX_ACCOUNTS")
     lpformer_max_accounts: int = Field(2_000, alias="LAB_LPFORMER_MAX_ACCOUNTS")
 
     # The factor and policy files (page 04)

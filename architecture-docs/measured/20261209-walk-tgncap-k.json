@@ -1,0 +1,41 @@
+{
+ "id": "20261209-walk-tgncap-k",
+ "kind": "walk",
+ "what": "A1: compose up to a reviewed push, payments since 2026-10-20, TGN unticked, by script",
+ "measured_at": "2026-12-09T15:34:53Z",
+ "runs": [
+  "run-20261209T153042Z-cf3816"
+ ],
+ "command": "tests/acceptance/a1_walk.py --dir CLONE --project tgncap-k --untick-tgn --record --shots SHOTS (a clean clone of the branch that capped TGN, with its own .env from .env.example, ports and image tag, and a compose network made by hand on a fixed subnet for this machine; other work ran on the machine)",
+ "machine": {
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "physical_cpus": 10,
+  "ram_gb": 63.7,
+  "python": "3.12.13",
+  "relate": "1.6.0"
+ },
+ "shown": {
+  "compose up time": "106 s",
+  "until healthy time": "0.2 s",
+  "connect time": "16 s",
+  "models time": "1.0 s",
+  "slice time": "14 s",
+  "run time": "205 s",
+  "review and push time": "42 s",
+  "walk time": "279 s",
+  "total time": "385 s"
+ },
+ "values": {
+  "compose_up": 106.375824799994,
+  "until_healthy": 0.15344330004882067,
+  "connect": 15.524984700023197,
+  "models": 1.0302148999180645,
+  "slice": 14.226459100027569,
+  "run": 205.33512899989728,
+  "review_and_push": 42.45544719998725,
+  "walk": 278.57223489985336,
+  "total": 385.1015029998962
+ }
+}

@@ -21,7 +21,7 @@ const FIRED: Column<Fired>[] = [
   { key: "accounts", header: "Accounts", align: "right", render: (r) => formatInt(r.accounts) },
   { key: "evidence_ids", header: "Evidence ids",
     render: (r) => (r.evidence_ids.length === 0 ? "none" : (
-      <span className="break-all text-xs">
+      <span className="text-xs [overflow-wrap:anywhere]">
         {r.evidence_ids.slice(0, 3).join(", ")}{r.evidence_ids.length > 3 ? ` and ${r.evidence_ids.length - 3} more` : ""}
       </span>)) },
 ];

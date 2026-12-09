@@ -12,7 +12,7 @@ this example run the same one.
 | Example | Taken from | Gives | Runs on | Test |
 |---|---|---|---|---|
 | `node2vec/` | PyTorch Geometric's `examples/node2vec.py` | An embedding per account; the first pass runs it on every pull | Any graph: `embed` takes anything with an edge index and a node count. Its ending stages the fraud example's accounts | `tests/fraud/test_first_pass.py` |
-| `tgn/` | PyTorch Geometric's `examples/tgn.py` | A temporal score per account, registered as the `tgn` factor | The fraud example's graph | `tests/fraud/test_tgn.py` |
+| `tgn/` | PyTorch Geometric's `examples/tgn.py` | A temporal score per account, registered as the `tgn` factor. Over `LAB_TGN_MAX_ACCOUNTS` accounts it trains nothing and says why | The fraud example's graph | `tests/fraud/test_tgn.py` |
 | `lpformer/` | PyTorch Geometric's `examples/lpformer.py` | A link-prediction score per account, with the accounts it is predicted to link to as its evidence, registered as the `lpformer` factor. Over `LAB_LPFORMER_MAX_ACCOUNTS` accounts it writes nothing and says why | The fraud example's graph | `tests/fraud/test_lpformer.py` |
 | `velocity/` | Nixtla's statsforecast quick start | A forecast per account, registered as the `velocity_anomaly` factor | The fraud example's graph | `tests/fraud/test_velocity.py` |
 | `networkx/` | NetworkX's `louvain_communities` and `simple_cycles`, on the lab's own community and cycle code | Communities and money cycles | The fraud example's graph | `tests/fraud/test_networkx_example.py` |

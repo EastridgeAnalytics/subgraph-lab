@@ -72,6 +72,11 @@ first posted in October 2023.
 - **It did not pick out the planted accounts on the seed** ([98](98-measured.md)). It is here to show a recent PyG
   model running on a Neo4j subgraph and landing in the score.
 
+**TGN has the same size cap since 9 December 2026** (decision 92). Over `LAB_TGN_MAX_ACCOUNTS` accounts, 2,000 as
+shipped, it trains nothing and the Run screen says why. Both models stay ticked by default, so a run on a big slice
+skips them and a run on a search slice trains them. TGN's time grows with the payments in the slice
+([98](98-measured.md)). To train it on a bigger slice, raise the setting ([07](07-what-runs-where.md)).
+
 ## The libraries
 
 Licences read on PyPI on 12 November 2026 unless marked.

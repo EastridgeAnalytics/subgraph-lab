@@ -339,8 +339,8 @@ def timeline(run: RunView, as_of: str | None = None) -> Timeline:
 MODELS: dict[str, tuple[str, str]] = {
     "node2vec": ("Embeds every node from its neighbours (PyG's Node2Vec). The embeddings feed search and similar accounts.",
                  "examples/node2vec"),
-    "tgn": ("Scores each account from its timed payment events (PyG's TGN example). Lands as the tgn risk factor.",
-            "examples/tgn"),
+    "tgn": ("Scores each account from its timed payment events (PyG's TGN example). Lands as the tgn risk factor. It "
+            "does not run on more than LAB_TGN_MAX_ACCOUNTS accounts.", "examples/tgn"),
     "lpformer": ("Learns from the payments which accounts link (PyG's LPFormer example) and scores each account by its "
                  "strongest predicted link to an account two hops away that it never paid. Lands as the lpformer risk "
                  "factor. It does not run on more than LAB_LPFORMER_MAX_ACCOUNTS accounts.", "examples/lpformer"),
@@ -415,7 +415,7 @@ _STEP_CODE = {
     "review": ("run.preview_push()", "the dry run and the delta; nothing is sent"),
 }
 _MODEL_CODE = {  # the models step: one line per trained model the recipe lists
-    "tgn": "the TGN scores",
+    "tgn": "the TGN scores, or none over LAB_TGN_MAX_ACCOUNTS accounts",
     "lpformer": "the LPFormer scores, or none over LAB_LPFORMER_MAX_ACCOUNTS accounts",
 }
 

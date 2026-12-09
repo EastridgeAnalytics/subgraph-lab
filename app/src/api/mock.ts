@@ -301,7 +301,7 @@ export const mockModels: T.ModelsList = {
     { name: "node2vec", kind: "model", code_path: "examples/node2vec",
       description: "Embeds every node from its neighbours (PyG's Node2Vec). The embeddings feed search and similar accounts." },
     { name: "tgn", kind: "model", code_path: "examples/tgn",
-      description: "Scores each account from its timed payment events (PyG's TGN example). Lands as the tgn risk factor." },
+      description: "Scores each account from its timed payment events (PyG's TGN example). Lands as the tgn risk factor. It does not run on more than LAB_TGN_MAX_ACCOUNTS accounts." },
     { name: "lpformer", kind: "model", code_path: "examples/lpformer",
       description: "Learns from the payments which accounts link (PyG's LPFormer example) and scores each account by its strongest predicted link to an account two hops away that it never paid. Lands as the lpformer risk factor. It does not run on more than LAB_LPFORMER_MAX_ACCOUNTS accounts." },
     { name: "communities", kind: "model", code_path: "examples/networkx",

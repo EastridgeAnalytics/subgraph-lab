@@ -109,6 +109,9 @@ score is `1 - Π(1 - wᵢ·sᵢ)` over the factors.** `risk_score_rules` is that
   or not at all. Its evidence names up to five accounts the model predicts a link to, and that is all it writes: no
   relationship is drawn. Over `LAB_LPFORMER_MAX_ACCOUNTS` accounts it is skipped with its reason
   ([03](03-models-and-adapters.md)).
+- **The TGN factor is skipped the same way.** Over `LAB_TGN_MAX_ACCOUNTS` accounts its example trains nothing, and
+  the factor's status is skipped with the example's sentence as the reason (decision 92). The scores of such a run
+  have no TGN part.
 - **A recipe can choose its factors.** `factors` in the recipe lists factor ids; unset means every factor in the file.
   A factor it does not list is reported `not chosen`, does not run, and counts nothing. An id the file does not have
   is an error that names it.

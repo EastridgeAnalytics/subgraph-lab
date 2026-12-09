@@ -7,7 +7,8 @@ are PyG's with their last lines folded, and `step` holds the lines PyG writes ou
 test(). After the last epoch the events are replayed in time order and each outgoing payment is scored by
 how surprised the model was (one minus its predicted link probability). An account's score is the rank of
 its mean surprise over the most recent part of the window: "more surprising than this share of the scored
-accounts". The ending hands the scores to `run.stage(df)` and `run.push()`.
+accounts". Over `LAB_TGN_MAX_ACCOUNTS` accounts it trains nothing and says why. The ending hands the scores
+to `run.stage(df)` and `run.push()`.
 
     uv run python -m examples.tgn.example
 """
@@ -18,6 +19,7 @@ from torch_geometric.nn import TransformerConv
 from torch_geometric.nn.models.tgn import IdentityMessage, LastAggregator, LastNeighborLoader, TGNMemory
 
 from lab.common import canonical_json, get_logger
+from lab.packs.fraud.model_cap import over_cap
 from lab.settings import get_settings
 
 log = get_logger("examples.tgn")
@@ -38,8 +40,7 @@ class GraphAttentionEmbedding(torch.nn.Module):
                                     edge_dim=msg_dim + time_enc.out_channels)
 
     def forward(self, x, last_update, edge_index, t, msg):
-        rel_t = last_update[edge_index[0]] - t
-        edge_attr = torch.cat([self.time_enc(rel_t.to(x.dtype)), msg], dim=-1)
+        edge_attr = torch.cat([self.time_enc((last_update[edge_index[0]] - t).to(x.dtype)), msg], dim=-1)
         return self.conv(x, edge_index, edge_attr)
 
 
@@ -79,8 +80,8 @@ def surprise(data, num_nodes: int, seed: int) -> torch.Tensor:
         return out
 
     for epoch in range(1, EPOCHS + 1):
-        memory.train(), gnn.train(), link_pred.train()
-        memory.reset_state(), neighbor_loader.reset_state()  # a fresh memory and an empty graph
+        # training mode, then a fresh memory and an empty graph
+        memory.train(), gnn.train(), link_pred.train(), memory.reset_state(), neighbor_loader.reset_state()
         total_loss = 0.0
         for batch in TemporalDataLoader(data, BATCH_SIZE, neg_sampling_ratio=1.0):
             optimizer.zero_grad()
@@ -92,8 +93,7 @@ def surprise(data, num_nodes: int, seed: int) -> torch.Tensor:
             total_loss += loss.item() * batch.num_events
         log.info("tgn epoch %d: loss %.4f", epoch, total_loss / data.num_events)
 
-    memory.eval(), gnn.eval(), link_pred.eval()
-    memory.reset_state(), neighbor_loader.reset_state()
+    memory.eval(), gnn.eval(), link_pred.eval(), memory.reset_state(), neighbor_loader.reset_state()
     with torch.no_grad():  # PyG's test(); the replay keeps one number per event: 1 - the predicted probability
         return torch.cat([step(b)[0] for b in TemporalDataLoader(data, BATCH_SIZE)]).neg().sigmoid().view(-1)
 
@@ -103,21 +103,23 @@ def run_model(run, keys: list[str] | None = None) -> int:
 
     The score is the mid-rank percentile of the account's mean surprise: in (0, 1), and ties share a rank. An
     account with no outgoing payment in the latest `RECENT` of the window has no row: the model had no say.
+    Over `LAB_TGN_MAX_ACCOUNTS` accounts nothing is built: the file is removed, `tgn.skipped` says why, and
+    the count is 0.
     """
-    graph = run.to_temporal(keys=keys)
-    data = graph.data
+    if over_cap(run, keys, "tgn", get_settings().tgn_max_accounts):
+        return 0
+    g = run.to_temporal(keys=keys)
     threads = torch.get_num_threads()
     torch.set_num_threads(1)  # floats added in parallel have no fixed order, so a seed alone would not repeat
     try:
-        s = surprise(data, len(graph.keys), get_settings().seed) if data.num_events else torch.empty(0)
+        s = surprise(g.data, len(g.keys), get_settings().seed) if g.data.num_events else torch.empty(0)
     finally:
         torch.set_num_threads(threads)
-    events = pl.DataFrame({"src": data.src.numpy(), "t": data.t.numpy(), "s": s.numpy()})
+    events = pl.DataFrame({"src": g.data.src.numpy(), "t": g.data.t.numpy(), "s": s.numpy()})
     recent = pl.col("t") >= pl.col("t").min() + (1 - RECENT) * (pl.col("t").max() - pl.col("t").min())
     mean = events.filter(recent).group_by("src").agg(n=pl.len(), mean=pl.col("s").mean())
     scores = pl.DataFrame({
-        "key": [graph.keys[i] for i in mean["src"]],
-        "score": (mean["mean"].rank("average") - 0.5) / mean.height,
+        "key": [g.keys[i] for i in mean["src"]], "score": (mean["mean"].rank("average") - 0.5) / mean.height,
         "evidence": [canonical_json({"events": n, "mean_surprise": round(m, 4)})
                      for n, m in zip(mean["n"], mean["mean"], strict=True)],
     }, schema={"key": pl.Utf8, "score": pl.Float64, "evidence": pl.Utf8}).sort("key")
@@ -132,7 +134,9 @@ if __name__ == "__main__":
     from lab.packs.fraud.slice.search import current_slice
 
     run = lab.run()
-    run_model(run, current_slice(run))
-    df = pl.read_parquet(run.paths.artifacts / "models" / "tgn.parquet")
+    path = run.paths.artifacts / "models" / "tgn.parquet"
+    if not run_model(run, current_slice(run)) and not path.exists():
+        raise SystemExit(path.with_suffix(".skipped").read_text(encoding="utf-8"))
+    df = pl.read_parquet(path)
     run.stage(df.select(pl.col("key").alias(run.recipe.graph.account_key), pl.col("score").alias("risk_tgn")))
     print(run.push())

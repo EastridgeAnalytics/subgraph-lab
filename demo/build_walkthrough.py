@@ -80,9 +80,10 @@ STEPS: list[tuple[str, str, list[tuple[str, str]]]] = [
      "Every way of spotting risk is a **risk factor** in one YAML file: five rules in Cypher, a forecast in Python, "
      "and two graph models, TGN on timed payments and LPFormer on predicted links. Tick the ones this run uses. Each "
      "weight says how much that factor alone can say about an account.\n\n"
-     "TGN is unticked to keep this run short. LPFormer stays ticked, as it is by default. It skips itself on a slice "
-     "over its cap of 2,000 accounts, `LAB_LPFORMER_MAX_ACCOUNTS`, and this one is bigger, so the Run screen says it "
-     "did not run. Step 14 shows it run on a smaller slice.\n\n"
+     "TGN is unticked to keep this run short: the run was made before TGN had a size cap. Since 9 December 2026 "
+     "both models can stay ticked, as they are by default. Each skips itself on a slice over its cap of 2,000 "
+     "accounts, `LAB_TGN_MAX_ACCOUNTS` and `LAB_LPFORMER_MAX_ACCOUNTS`. This slice is bigger, so the Run screen "
+     "says LPFormer did not run. Step 14 shows it run on a smaller slice.\n\n"
      "The rule that matters most for this ring is *new accounts sharing an identifier*. Its code is one click away. "
      "It is plain Cypher, and anyone can read it or change it.",
      [("models", "Models: the models, then the factors with their kind and weight. TGN is unticked; LPFormer stays "
@@ -293,7 +294,8 @@ WHAT_IS_REAL = (
     "rules look for, so these numbers say the lab finds what it was built to find, not how it does on real fraud. "
     "The weights are set for the demo data. The summaries here came from the template; with an Anthropic API key "
     "set, a model writes them from the same checked evidence. The TGN model was left out of this run to keep it "
-    "short, and LPFormer skipped itself over its cap. The pull, the scores, the communities, the review and the push "
+    "short, and LPFormer skipped itself over its cap, as TGN now does too. The pull, the scores, the communities, "
+    "the review and the push "
     "are the real thing, and the push landed on the Neo4j you see in step 13."
 )
 
