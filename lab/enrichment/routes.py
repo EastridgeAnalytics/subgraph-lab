@@ -9,14 +9,15 @@ from fastapi import FastAPI
 
 from lab.api.errors import as_api_error
 from lab.contracts.api import PushRequest, PushResult
-from lab.enrichment import pipeline, slice as enrich_slice
+from lab.enrichment import pipeline
+from lab.enrichment import slice as enrich_slice
 from lab.enrichment.contracts import (
     EnrichManifest,
     EnrichResults,
     EnrichReview,
     EnrichRunRequest,
-    EnrichRunStarted,
     EnrichRunsList,
+    EnrichRunStarted,
     EnrichSchemaInfo,
     EnrichSliceEstimate,
     EnrichSliceRequest,

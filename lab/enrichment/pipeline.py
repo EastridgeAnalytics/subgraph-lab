@@ -1,7 +1,6 @@
 """End-to-end General Enrichment pipeline: pull into Relate -> enrich with GDS -> stage -> dry-run review -> human push."""
 from __future__ import annotations
 
-import json
 import threading
 import time
 from collections import defaultdict
@@ -24,13 +23,12 @@ from lab.enrichment.contracts import (
     EnrichResults,
     EnrichReview,
     EnrichRunRequest,
-    EnrichRunStarted,
     EnrichRunsList,
+    EnrichRunStarted,
     EnrichRunSummary,
 )
 from lab.enrichment.run import EnrichmentRun, list_enrichment_runs
 from lab.enrichment.slice import ExtractedNode, ExtractedRel, fetch_subgraph
-from lab.roundtrip.indexes import unique_constraint
 from lab.roundtrip.loader import load_rows
 from lab.roundtrip.queries import ident
 from lab.settings import get_settings

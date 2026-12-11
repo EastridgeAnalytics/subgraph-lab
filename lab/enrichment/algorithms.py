@@ -69,6 +69,7 @@ def _compute_embeddings(
     if pairs and n >= 3:
         try:
             import torch
+
             from lab.mapping.embed import embed
 
             src = [u for u, _ in pairs] + [v for _, v in pairs]

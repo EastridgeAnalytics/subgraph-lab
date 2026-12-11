@@ -25,7 +25,7 @@ from pathlib import Path
 from lab.api.view import read_manifest
 from lab.common.log import get_logger
 from lab.common.relate_cli import relate_bin, relate_cli, relate_env
-from lab.common.store import list_runs, run_paths
+from lab.common.store import run_paths
 from lab.contracts.manifest import StepStatus, now_iso
 from lab.settings import Settings, get_settings
 
