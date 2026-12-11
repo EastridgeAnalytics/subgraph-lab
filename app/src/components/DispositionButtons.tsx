@@ -33,9 +33,15 @@ export function DispositionButtons({ subject, value, by, staged = true, saving =
   onChoose: (d: Disposition) => void;
 }) {
   const off = saving || Boolean(disabledReason);
+  const activeStyle: Record<Disposition, string> = {
+    confirmed: "bg-[#dc2626] text-white",
+    false_positive: "bg-[#059669] text-white",
+    needs_more: "bg-[#e8a317] text-[#08223b]",
+  };
   return (
     <div className="space-y-1.5">
-      <div role="group" aria-label={`Decision for ${subject}`} className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={`Decision for ${subject}`}
+        className="inline-flex flex-nowrap items-center gap-0.5 rounded-[10px] border border-[#e2e8f0] bg-[#f5f7fa] p-0.5">
         {DECISIONS.map((d) => {
           const pressed = value === d.id;
           return (
@@ -43,22 +49,22 @@ export function DispositionButtons({ subject, value, by, staged = true, saving =
               aria-label={`Mark ${subject} as ${d.label.toLowerCase()}`} title={disabledReason ?? undefined}
               onClick={() => onChoose(d.id)}
               className={cx(
-                "whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium",
-                "disabled:cursor-not-allowed disabled:opacity-50",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600",
+                "whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150",
+                "disabled:cursor-not-allowed disabled:opacity-45",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08223b]",
                 pressed
-                  ? "border-indigo-600 bg-indigo-600 text-white"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:hover:bg-white")}>
+                  ? activeStyle[d.id]
+                  : "bg-transparent text-[#526277] hover:bg-white/80 hover:text-[#0b1826] disabled:hover:bg-transparent")}>
               {pressed ? "✓ " : ""}{d.label}
             </button>
           );
         })}
       </div>
-      {saving && <p role="status" className="text-xs text-slate-600">Saving…</p>}
-      {error && <p role="alert" className="text-xs font-medium text-red-800">Not saved: {error}</p>}
+      {saving && <p role="status" className="text-xs text-[#526277]">Saving…</p>}
+      {error && <p role="alert" className="text-xs font-semibold text-red-700">Not saved: {error}</p>}
       {!saving && value && (
-        <p className="text-xs text-slate-600">
-          <span className="font-medium text-slate-800">{decisionLabel(value)}{by ? ` by ${by}` : ""}.</span>{" "}
+        <p className="text-xs text-[#526277]">
+          <span className="font-semibold text-[#08223b]">{decisionLabel(value)}{by ? ` by ${by}` : ""}.</span>{" "}
           {staged ? "Staged: it will travel with the next push." : "Recorded, but not staged: it will not travel with the next push."}
         </p>
       )}

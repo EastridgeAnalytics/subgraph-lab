@@ -1,12 +1,11 @@
-// Slice (pages 02 and 06): choose the part of the graph the models work on, in one of three ways, and see its size
-// and memory before anything runs. The one decision: run this slice. Estimate comes first, and Run stays off until
-// there is an estimate for what is on screen now, and off again when that estimate is over the cap.
+// Slice (pages 02 and 06): choose the part of the graph the models work on (schema, Cypher, or search),
+// and see its size and memory before anything runs.
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { PullSpec, Recipe, SearchSpec, SliceEstimate } from "../api/types";
 import { errorMessage, formatInt, formatMB } from "../components/format";
-import { Button, Card, Field, Notice, Page, Stat, Table, Tabs, type Column } from "../components/ui";
+import { Button, Card, cx, Field, Notice, Page, Stat, Table, Tabs, type Column } from "../components/ui";
 import { stableJson, useRecipe, useRunId } from "../state/run";
 
 type Mode = "schema" | "cypher" | "search";
@@ -16,21 +15,17 @@ const TABS = [
   { id: "search", label: "By search" },
 ];
 
-// The documented defaults for a search slice (page 02; LAB_SEARCH_K and LAB_SEARCH_HOPS on page 07), shown as the
-// starting values. Clearing a field sends nothing, and then the lab uses its own setting. A hop is one account-to-account
-// step, by a payment or by a shared identifier (decision 41), so the default is 1.
 const DEFAULT_K = 50;
 const DEFAULT_HOPS = 1;
 
-// An example that runs on the bundled seed: October's payments with both accounts.
 const EXAMPLE_QUERY = `MATCH (a:Account)-[t:TX]->(b:Account)
 WHERE t.ts >= datetime('2026-10-01T00:00:00Z')
 RETURN a, t, b`;
 
 interface Fields {
-  labels: string; types: string; since: string; until: string; // by schema
-  query: string; // by Cypher
-  text: string; account: string; k: string; hops: string; // by search
+  labels: string; types: string; since: string; until: string;
+  query: string;
+  text: string; account: string; k: string; hops: string;
 }
 
 function fieldsFrom(r: Recipe): Fields {
@@ -55,8 +50,6 @@ function count(s: string, min: number): { value: number | null; error: string | 
     : { value: null, error: `Use a whole number, ${min} or more.` };
 }
 
-// The recipe this screen is showing: the context's recipe with its pull and search replaced by the fields.
-// A search slice runs inside a broad slice, so in that mode the pull is the by-schema one.
 function draftOf(base: Recipe, mode: Mode, f: Fields): Recipe {
   const params = base.pull.params && Object.keys(base.pull.params).length ? { params: base.pull.params } : {};
   const pull: PullSpec = mode === "cypher"
@@ -70,9 +63,23 @@ function draftOf(base: Recipe, mode: Mode, f: Fields): Recipe {
 
 const FOUND_BY = { vector: "Vector", fulltext: "Full text" } as const;
 const HIT_COLUMNS: Column<SliceEstimate["hits"][number]>[] = [
-  { key: "key", header: "Account key" },
-  { key: "rrf", header: "Fused score", align: "right", render: (h) => h.rrf.toFixed(4) },
-  { key: "found_by", header: "Found by", render: (h) => h.found_by.map((s) => FOUND_BY[s]).join(", ") },
+  { key: "key", header: "Account key", render: (h) => <code className="font-mono font-semibold text-[#08223b]">{h.key}</code> },
+  { key: "rrf", header: "Fused score", align: "right", render: (h) => <span className="font-mono">{h.rrf.toFixed(4)}</span> },
+  {
+    key: "found_by", header: "Found by",
+    render: (h) => (
+      <div className="flex flex-wrap gap-1.5">
+        {h.found_by.map((s) => (
+          <span key={s} className={cx(
+            "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+            s === "vector" ? "bg-[#e8eef6] text-[#08223b]" : "bg-[#fdf6e7] text-[#8a5b08]",
+          )}>
+            {FOUND_BY[s]}
+          </span>
+        ))}
+      </div>
+    ),
+  },
 ];
 
 const TRIM = {
@@ -84,18 +91,16 @@ const TRIM = {
 export default function Slice() {
   const navigate = useNavigate();
   const [recipe, setRecipe] = useRecipe();
-  const [, setRunId] = useRunId();
+  const [runId, setRunId] = useRunId();
 
   const [mode, setMode] = useState<Mode>(() => (recipe.search ? "search" : recipe.pull.mode));
   const [fields, setFields] = useState<Fields>(() => fieldsFrom(recipe));
   const set = (patch: Partial<Fields>) => setFields((f) => ({ ...f, ...patch }));
 
-  // The recipe on screen, kept in the run context so other screens and "Show code" see it.
   const draft = useMemo(() => draftOf(recipe, mode, fields), [recipe, mode, fields]);
   const key = stableJson(draft);
   useEffect(() => { setRecipe((prev) => draftOf(prev, mode, fields)); }, [mode, fields, setRecipe]);
 
-  // An estimate or an error counts only for the recipe it was made for; edit anything and it is gone.
   const [done, setDone] = useState<{ key: string; value: SliceEstimate } | null>(null);
   const [problem, setProblem] = useState<{ key: string; title: string; text: string } | null>(null);
   const [estimating, setEstimating] = useState(false);
@@ -137,58 +142,80 @@ export default function Slice() {
     }
   };
 
+  const pctCap = estimate ? Number(((estimate.nodes / Math.max(1, estimate.cap)) * 100).toFixed(1)) : 0;
+
   return (
-    <Page title="Slice" purpose="Choose the part of the graph the models work on. You see its size and memory before anything runs.">
-      <Card title="How to slice">
-        <Tabs tabs={TABS} value={mode} onChange={(m) => setMode(m as Mode)} label="Slice mode">
+    <Page
+      title="Slice"
+      purpose="Choose the part of the graph the models work on. You see its size and memory before anything runs."
+      actions={
+        <>
+          <Button size="sm" onClick={() => navigate("/models")}>Models &amp; factors</Button>
+          {runId && (
+            <Button variant="primary" size="sm" onClick={() => navigate(`/run?run=${encodeURIComponent(runId)}`)}>
+              Inspect active run &rarr;
+            </Button>
+          )}
+        </>
+      }
+    >
+      <Card title="How to slice" tone="surface">
+        <Tabs tabs={TABS} value={mode} onChange={(m) => setMode(m as Mode)} label="Slice mode" variant="pill">
           {mode === "schema" && (
             <div className="space-y-4">
-              <p className="text-sm text-slate-600">A whole period, every account in it. Leave a field empty and it means everything in the mapping.</p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <p className="text-sm text-[#526277]">A whole period, every account in it. Leave a field empty and it means everything in the mapping.</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Labels" value={fields.labels} onChange={(e) => set({ labels: e.target.value })}
-                  placeholder="Account, Device" hint="Comma separated. Empty means every label in the mapping." />
+                  placeholder="Account, Device" hint="Comma separated." />
                 <Field label="Relationship types" value={fields.types} onChange={(e) => set({ types: e.target.value })}
-                  placeholder="TX, USES_DEVICE" hint="Comma separated. Empty means every type in the mapping." />
+                  placeholder="TX, USES_DEVICE" hint="Comma separated." />
                 <Field label="Since" type="date" value={fields.since} onChange={(e) => set({ since: e.target.value })}
-                  hint="Payments from this day on. Empty means no start." />
+                  hint="Payments from this day on." />
                 <Field label="Until" type="date" value={fields.until} onChange={(e) => set({ until: e.target.value })}
-                  hint="Payments up to this day. Empty means no end." />
+                  hint="Payments up to this day." />
               </div>
             </div>
           )}
 
           {mode === "cypher" && (
             <div className="space-y-4">
-              <p className="text-sm text-slate-600">You already know the shape. The query runs on the master graph and must return nodes and relationships, or paths.</p>
-              <Field as="textarea" label="Cypher query" rows={6} value={fields.query} spellCheck={false}
-                onChange={(e) => set({ query: e.target.value })} className="font-mono"
+              <p className="text-sm text-[#526277]">You already know the shape. The query runs on the master graph and must return nodes and relationships, or paths.</p>
+              <Field as="textarea" label="Cypher query" rows={5} value={fields.query} spellCheck={false}
+                onChange={(e) => set({ query: e.target.value })} className="font-mono text-[13px]"
                 hint="The example pulls October's payments with both accounts. Replace it with your own." />
-              <Button onClick={() => set({ query: EXAMPLE_QUERY })} disabled={fields.query === EXAMPLE_QUERY}>Use the example</Button>
+              <Button size="sm" onClick={() => set({ query: EXAMPLE_QUERY })} disabled={fields.query === EXAMPLE_QUERY}>Use the example</Button>
             </div>
           )}
 
           {mode === "search" && (
             <div className="space-y-4">
-              <Notice kind="info" title="Search needs the first pass">
-                Search looks inside a store that has had the first pass: an embedding on every node and a summary on every
-                account. A run does it right after the pull. If it has not run yet, slice by schema first. The search runs
-                inside a broad slice, which is the By schema tab (everything in the mapping unless you narrowed it).
-              </Notice>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Search text" value={fields.text} onChange={(e) => set({ text: e.target.value })}
-                  placeholder="accounts moving money in a ring" hint="A sentence. Vector search finds it by meaning, full text by words." />
+                <div className="sm:col-span-2">
+                  <Field label="Search text" value={fields.text} onChange={(e) => set({ text: e.target.value })}
+                    placeholder="money in and out within a day across new accounts"
+                    hint="A sentence. Relate runs vector search by meaning and full-text search by words in one statement." />
+                </div>
                 <Field label="Account key" value={fields.account} onChange={(e) => set({ account: e.target.value })}
                   placeholder="A0011" hint="Or an account already flagged. Give text, a key, or both." />
-                <Field label="Hits to keep (k)" type="number" min={1} step={1} value={fields.k} error={kCheck.error}
-                  onChange={(e) => set({ k: e.target.value })} hint={`Default ${DEFAULT_K}. Empty uses the lab's setting.`} />
-                <Field label="Account steps out from each hit (h)" type="number" min={0} step={1} value={fields.hops} error={hopsCheck.error}
-                  onChange={(e) => set({ hops: e.target.value })} hint={`Default ${DEFAULT_HOPS}. A step is a payment or a shared identifier.`} />
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Hits to keep (k)" type="number" min={1} step={1} value={fields.k} error={kCheck.error}
+                    onChange={(e) => set({ k: e.target.value })} hint={`Default ${DEFAULT_K}.`} />
+                  <Field label="Account steps out from each hit (h)" type="number" min={0} step={1} value={fields.hops} error={hopsCheck.error}
+                    onChange={(e) => set({ hops: e.target.value })} hint={`Default ${DEFAULT_HOPS}. A step is a payment or a shared identifier.`} />
+                </div>
               </div>
+              <details className="text-xs text-[#526277]">
+                <summary className="w-fit cursor-pointer font-semibold text-[#08223b]">Search needs the first pass</summary>
+                <p className="mt-1 max-w-[68ch]">
+                  Search looks inside a store that has had the first pass (an embedding on every node and a summary on every account).
+                  If it has not run yet, slice by schema first.
+                </p>
+              </details>
             </div>
           )}
         </Tabs>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
+        <div className="flex flex-wrap items-center gap-3 border-t border-[#e2e8f0] pt-4">
           <Button variant={estimate ? "secondary" : "primary"} onClick={doEstimate} busy={estimating}
             disabled={missing !== null || running}>
             Estimate
@@ -197,14 +224,15 @@ export default function Slice() {
             disabled={runHint !== null || estimating}>
             Run this slice
           </Button>
-          {runHint && <span className="text-sm text-slate-500">{runHint}</span>}
+          {runHint && <span className="text-[13px] text-[#526277]">{runHint}</span>}
         </div>
 
         {shownProblem && <Notice kind="error" title={shownProblem.title}>{shownProblem.text}</Notice>}
       </Card>
 
       {estimate && (
-        <Card title="Estimate" description="What this slice will be, before anything is pulled or run.">
+        <Card title="Estimate" description="What this slice will be, before anything is pulled or run."
+          actions={runId ? <Button variant="primary" size="sm" onClick={() => navigate(`/run?run=${encodeURIComponent(runId)}`)}>Inspect completed run &rarr;</Button> : undefined}>
           {estimate.over_cap && (
             <Notice kind="warning" title="Over the cap">
               This slice is {formatInt(estimate.nodes)} nodes and the lab will not run one over {formatInt(estimate.cap)}.{" "}
@@ -212,19 +240,21 @@ export default function Slice() {
             </Notice>
           )}
           {estimate.note && <Notice kind="info">{estimate.note}</Notice>}
+
+          <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+            {estimate.hops != null && <Stat label="Hops" value={estimate.hops} hint={estimate.mode === "search" ? `${formatInt(estimate.hits.length)} hybrid hits` : undefined} />}
+            <Stat label="Nodes" value={formatInt(estimate.nodes)} meter={pctCap} hint={`The cap is ${formatInt(estimate.cap)} (${pctCap}%)`} />
+            <Stat label="Relationships" value={formatInt(estimate.relationships)} />
+            <Stat label="Memory" value={formatMB(estimate.memory_bytes)} accent="emerald" />
+          </div>
+
           {estimate.mode === "search" && (
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-slate-800">Hits</h3>
+              <h3 className="text-sm font-semibold text-[#08223b]">Hits</h3>
               <Table columns={HIT_COLUMNS} rows={estimate.hits} rowKey={(h) => h.key} caption="Search hits"
                 empty="No hits. Try a different sentence or account key." />
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {estimate.hops != null && <Stat label="Hops" value={estimate.hops} />}
-            <Stat label="Nodes" value={formatInt(estimate.nodes)} hint={`The cap is ${formatInt(estimate.cap)}`} />
-            <Stat label="Relationships" value={formatInt(estimate.relationships)} />
-            <Stat label="Memory" value={formatMB(estimate.memory_bytes)} />
-          </div>
         </Card>
       )}
     </Page>

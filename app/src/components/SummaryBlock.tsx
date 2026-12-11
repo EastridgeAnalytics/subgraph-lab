@@ -22,7 +22,7 @@ const SOURCES: Record<Summary["source"], { badge: string; said: (model?: string 
 /** Who wrote a summary, as a small badge: "Source: api", "Source: agent" or "Source: template". */
 export function SourceBadge({ source }: { source: string }) {
   return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-semibold text-[#059669]">
       Source: {source}
     </span>
   );
@@ -78,12 +78,12 @@ export function SummaryBlock({ summary }: { summary: Summary | null | undefined 
 
       {Object.keys(summary.checks).length > 0 && (
         <div>
-          <h3 className="text-sm font-medium text-slate-800">Checks on the written text</h3>
-          <ul className="mt-1 space-y-0.5 text-sm">
+          <h3 className="text-xs font-semibold text-[#526277]">Checks on the written text</h3>
+          <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
             {Object.entries(summary.checks).map(([k, ok]) => (
-              <li key={k} className={ok ? "text-slate-700" : "font-medium text-red-800"}>
+              <li key={k} className={ok ? "text-[#059669]" : "text-[#dc2626]"}>
                 <span aria-hidden="true">{ok ? "✓" : "✗"} </span>
-                {CHECKS[k] ?? humanize(k)}: <span className="font-medium">{ok ? "passed" : "failed"}</span>
+                {CHECKS[k] ?? humanize(k)}: <span>{ok ? "passed" : "failed"}</span>
               </li>
             ))}
           </ul>

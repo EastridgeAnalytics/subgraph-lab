@@ -1,8 +1,4 @@
-// Run (page 06): one bar per step with live counts. The screen follows one run (`?run=`, the run context's, or the
-// lab's newest; RunRef.tsx), asks the lab for its manifest about once a second while the run is going, and stops when
-// it is done or failed. A failed step says what failed and offers Resume. A fallback is always shown, with its step,
-// route and reason.
-// This screen never writes to the master graph: a push that stopped is resumed on Review and push, not here.
+// Run & models (page 06): live step progress with model spotlight cards and top-level actions.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
@@ -12,8 +8,6 @@ import { ProgressBar, type ProgressTone } from "../components/Progress";
 import { NoRunNotice, PickedNotice, useRunRef } from "../components/RunRef";
 import { Button, Card, cx, Notice, Page } from "../components/ui";
 
-// The order the lab runs its steps in (STEP_ORDER in lab/contracts/manifest.py). The manifest lists them in this
-// order too, but a step missing from it still gets its row, so the screen never shows fewer than the lab runs.
 export const STEP_ORDER = [
   "pull", "indexes", "first_pass", "slice", "models", "score", "communities", "summaries", "stage", "review", "push",
 ] as const;
@@ -42,7 +36,6 @@ const humanize = (key: string) => {
 };
 export const stepTitle = (name: string) => STEP_TITLES[name] ?? humanize(name);
 
-/** "0.4 s", "12 s", "2 min 05 s", "1 h 03 min". Under a tenth of a second it says so rather than "0.0 s". */
 export function formatDuration(ms: number): string {
   if (ms < 100) return "under 0.1 s";
   if (ms < 10_000) return `${(ms / 1000).toFixed(1)} s`;
@@ -53,7 +46,6 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }
 
-/** How long a step took, or has taken so far while it runs. Null when the manifest has no start for it. */
 function elapsedMs(step: Step, now: number): number | null {
   if (!step.started_at) return null;
   const start = Date.parse(step.started_at);
@@ -65,14 +57,13 @@ const STATUS_LABEL: Record<StepStatus, string> = {
   pending: "Waiting", running: "Running", done: "Done", failed: "Failed", skipped: "Skipped",
 };
 const DOT: Record<StepStatus, string> = {
-  pending: "bg-slate-300", running: "bg-indigo-600", done: "bg-emerald-600", failed: "bg-red-600", skipped: "bg-slate-400",
+  pending: "bg-slate-300", running: "bg-[#08223b]", done: "bg-[#059669]", failed: "bg-[#dc2626]", skipped: "bg-slate-400",
 };
 const BAR: Record<StepStatus, { value: number | null; tone: ProgressTone }> = {
   pending: { value: 0, tone: "slate" }, running: { value: null, tone: "indigo" }, done: { value: 1, tone: "green" },
   failed: { value: 1, tone: "red" }, skipped: { value: 0, tone: "slate" },
 };
 
-/** The steps to show: every step in STEP_ORDER (a pending one when the manifest has none), then any extra the lab added. */
 function stepsOf(m: RunManifest): Step[] {
   const known: Step[] = STEP_ORDER.map((name) => m.steps.find((s) => s.name === name) ?? { name, status: "pending", counts: {} });
   const extra = m.steps.filter((s) => !(STEP_ORDER as readonly string[]).includes(s.name));
@@ -90,32 +81,35 @@ function StepRow({ step, run, fallback, now, resume }: {
   const counts = Object.entries(step.counts);
   const route = run.routes[step.name];
   const failed = step.status === "failed";
+  const featured = step.name === "models";
+
   return (
-    <li className="space-y-2 py-4">
-      <div className="grid grid-cols-1 items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_minmax(0,10rem)]">
+    <li className={cx("space-y-2 py-3.5", featured && "-mx-3 rounded-xl bg-[#fdf6e7] px-3")}>
+      <div className="grid grid-cols-1 items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_minmax(0,8rem)]">
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className={cx("h-2.5 w-2.5 shrink-0 rounded-full", DOT[step.status])} />
-          <span className="font-medium text-slate-900">{title}</span>
+          <span className="font-semibold text-[#08223b]">{title}</span>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex-1"><ProgressBar label={title} value={bar.value} tone={bar.tone} valueText={label} /></div>
-          <span className={cx("w-16 shrink-0 text-sm", failed ? "font-medium text-red-800" : "text-slate-600")}>{label}</span>
+          <span className={cx("w-16 shrink-0 text-[13px] font-semibold",
+            failed ? "text-[#dc2626]" : step.status === "done" ? "text-[#059669]" : "text-[#526277]")}>{label}</span>
         </div>
-        <div className="text-sm text-slate-600 md:text-right">{took === null ? "" : formatDuration(took)}</div>
+        <div className="text-[13px] tabular-nums text-[#526277] md:text-right">{took === null ? "" : formatDuration(took)}</div>
       </div>
 
       {(counts.length > 0 || route) && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 pl-[1.125rem] text-sm text-slate-600">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 pl-[1.125rem] text-[13px] text-[#526277]">
           {counts.map(([k, v]) => (
-            <span key={k}>{humanize(k)} <span className="font-medium text-slate-900">{formatInt(v)}</span></span>
+            <span key={k}>{humanize(k)} <strong className="text-[#08223b]">{formatInt(v)}</strong></span>
           ))}
-          {route && <span>Route <span className="font-medium text-slate-900">{ROUTE_NAMES[route]}{fallback?.route === route ? " (fallback)" : ""}</span></span>}
+          {route && <span>Route <strong className="text-[#08223b]">{ROUTE_NAMES[route]}{fallback?.route === route ? " (fallback)" : ""}</strong></span>}
         </p>
       )}
       {step.status === "pending" && step.name === "push" && (
-        <p className="pl-[1.125rem] text-sm text-slate-600">Nothing is sent until you confirm on Review and push.</p>
+        <p className="pl-[1.125rem] text-[13px] text-[#526277]">Nothing is sent until you confirm on Review and push.</p>
       )}
-      {!failed && step.note && <p className="pl-[1.125rem] text-sm text-slate-600">{step.note}</p>}
+      {!failed && step.note && <p className="pl-[1.125rem] text-xs text-[#526277]">{step.note}</p>}
       {failed && (
         <div className="pl-[1.125rem]">
           <Notice kind="error" title={`${title} failed`}>
@@ -132,10 +126,9 @@ export default function Run() {
   const navigate = useNavigate();
   const { runId, invalid, picked, withRun } = useRunRef();
 
-  // What the lab last said, and the last error, each with the run it is about: switch runs and the old ones go away.
   const [seen, setSeen] = useState<{ id: string; manifest: RunManifest } | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string; status: number | null } | null>(null);
-  const [round, setRound] = useState(0); // bumped to start polling again (after Resume, after an error)
+  const [round, setRound] = useState(0);
   const [resuming, setResuming] = useState(false);
   const resumeBusy = useRef(false);
   const [resumeProblem, setResumeProblem] = useState<string | null>(null);
@@ -152,7 +145,7 @@ export default function Run() {
         setProblem(null);
         if (IN_PROGRESS.includes(manifest.status)) timer = setTimeout(poll, POLL_MS);
       } catch (e) {
-        if (live) setProblem({ id: runId, text: errorMessage(e), status: errorStatus(e) }); // polling stops; "Try again" starts it
+        if (live) setProblem({ id: runId, text: errorMessage(e), status: errorStatus(e) });
       }
     };
     void poll();
@@ -174,7 +167,6 @@ export default function Run() {
 
   const purpose = "One bar per step, with live counts. A step that fails says what failed and offers to resume.";
   if (!runId) return <Page title="Run" purpose={purpose}><NoRunNotice screen="/run" invalid={invalid} /></Page>;
-  // A 404 for this run: the lab does not hold it. That replaces the load error and anything shown before it.
   if (problem?.id === runId && problem.status === 404) {
     return <Page title="Run" purpose={purpose}><NoRunNotice screen="/run" gone={runId} /></Page>;
   }
@@ -185,29 +177,84 @@ export default function Run() {
   const doneCount = steps.filter((s) => s.status === "done").length;
   const now = Date.now();
 
-  // A push that stopped is resumed where it was confirmed. Resume here is for the steps before it.
   const resumeFor = (step: Step) => step.name === "push"
     ? <Button onClick={() => navigate(withRun("/review"))}>Open Review and push</Button>
     : <Button variant="primary" busy={resuming} onClick={onResume}>Resume</Button>;
   const failedStep = steps.find((s) => s.status === "failed");
 
+  const modelCounts = manifest?.steps.find((s) => s.name === "models")?.counts ?? {};
+  const scoreCounts = manifest?.steps.find((s) => s.name === "score")?.counts ?? {};
+  const commCounts = manifest?.steps.find((s) => s.name === "communities")?.counts ?? {};
+  const tgn = modelCounts.tgn_accounts;
+  const lpformer = modelCounts.lpformer_accounts;
+  const communitiesN = commCounts.communities ?? scoreCounts.communities;
+  const alertsN = scoreCounts.alerts;
+  const accountsN = scoreCounts.accounts;
+
   return (
-    <Page title="Run" purpose={purpose}>
+    <Page
+      title="Run"
+      purpose={purpose}
+      actions={manifest ? (
+        <>
+          <Button size="sm" onClick={() => navigate("/models")}>Configure models</Button>
+          {manifest.status === "done" && (
+            <>
+              <Button variant="primary" onClick={() => navigate(withRun("/results"))}>See the results</Button>
+              <Button onClick={() => navigate(withRun("/review"))}>Review and push</Button>
+            </>
+          )}
+        </>
+      ) : undefined}
+    >
       {picked && <PickedNotice screen="/run" runId={runId} />}
       {error && (
         <Notice kind="error" title="The lab did not answer for this run">
           <p>{error}</p>
-          <div className="mt-3"><Button onClick={() => setRound((r) => r + 1)}>Try again</Button></div>
+          <div className="mt-3"><Button size="sm" onClick={() => setRound((r) => r + 1)}>Try again</Button></div>
         </Notice>
       )}
-      {!manifest && !error && <p role="status" className="text-sm text-slate-600">Loading run {runId}…</p>}
+      {!manifest && !error && <p role="status" className="text-sm text-[#526277]">Loading run {runId}...</p>}
 
       {manifest && (
         <>
-          <p role="status" className="text-sm text-slate-600">
-            Run <code className="text-slate-900">{manifest.run_id}</code>{" · "}
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#f0d49a] bg-[#fdf6e7] p-4">
+              <p className="font-display text-[15px] font-bold text-[#08223b]">TGN (PyG)</p>
+              <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums text-[#08223b]">
+                {typeof tgn === "number" ? `${formatInt(tgn)} accounts` : "—"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#526277]">Temporal graph network on timed payments</p>
+            </div>
+            <div className="rounded-2xl border border-[#f0d49a] bg-[#fdf6e7] p-4">
+              <p className="font-display text-[15px] font-bold text-[#08223b]">LPFormer (PyG)</p>
+              <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums text-[#08223b]">
+                {typeof lpformer === "number" ? `${formatInt(lpformer)} accounts` : "—"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#526277]">Link prediction across 2-hop payment paths</p>
+            </div>
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4">
+              <p className="font-display text-[15px] font-bold text-[#08223b]">Communities</p>
+              <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums text-[#08223b]">
+                {typeof communitiesN === "number" ? `${formatInt(communitiesN)} rings` : "—"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#526277]">Seeded Louvain &amp; shared identifiers</p>
+            </div>
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4">
+              <p className="font-display text-[15px] font-bold text-[#08223b]">Alerts</p>
+              <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums text-[#08223b]">
+                {typeof alertsN === "number" ? `${formatInt(alertsN)} alerts` : "—"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#526277]">
+                {typeof accountsN === "number" ? `${formatInt(accountsN)} accounts scored` : "Noisy-or risk policy"}
+              </p>
+            </div>
+          </div>
+
+          <p role="status" className="text-sm text-[#526277]">
+            Run <code className="font-mono text-[#08223b]">{manifest.run_id}</code>{" · "}
             {formatInt(doneCount)} of {formatInt(steps.length)} steps done{" · "}
-            <span className="font-medium text-slate-900">{STATUS_LABEL[manifest.status]}</span>
+            <strong className="text-[#08223b]">{STATUS_LABEL[manifest.status]}</strong>
           </p>
 
           {manifest.fallbacks.map((f, i) => (
@@ -225,7 +272,7 @@ export default function Run() {
           {resumeProblem && <Notice kind="error" title="The run did not resume">{resumeProblem}</Notice>}
 
           <Card title="Steps">
-            <ol aria-label="Steps" className="-my-4 divide-y divide-slate-100">
+            <ol aria-label="Steps" className="-my-3 divide-y divide-[#e2e8f0]">
               {steps.map((s) => (
                 <StepRow key={s.name} step={s} run={manifest} now={now}
                   fallback={manifest.fallbacks.find((f) => f.step === s.name)}
@@ -233,13 +280,6 @@ export default function Run() {
               ))}
             </ol>
           </Card>
-
-          {manifest.status === "done" && (
-            <div className="flex flex-wrap gap-3">
-              <Button variant="primary" onClick={() => navigate(withRun("/results"))}>See the results</Button>
-              <Button onClick={() => navigate(withRun("/review"))}>Review and push</Button>
-            </div>
-          )}
         </>
       )}
     </Page>

@@ -42,7 +42,8 @@ test("it opens with one sentence that uses the delta's numbers, before the delta
   expect(summary).toHaveTextContent(SENTENCE);
   expect(summary).toHaveTextContent(`Run ${DONE}`);
   expect(summary).toHaveTextContent("Master graph: http://localhost:17474");
-  for (const later of ["What changes", "The plan", "Push to the master graph"]) {
+  expect(within(summary).getByRole("button", { name: "Push to the master graph" })).toBeInTheDocument();
+  for (const later of ["The plan", "What changes"]) {
     const region = screen.getByRole("region", { name: later });
     expect(summary.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }
@@ -60,9 +61,10 @@ test("the delta shows as numbers, and the score changes as bars with their count
   await loaded();
   const expected: [string, string][] = [
     ["New alerts", "12"], ["New communities", "7"], ["Accounts scored", "96"], ["Vectors", "412"], ["Dispositions", "4"],
-    ["Data to send", "2.5 MB"],
+    ["Deletions", "0"],
   ];
   for (const [label, value] of expected) expect(stat(label)).toHaveTextContent(value);
+  expect(stat("Deletions")).toHaveTextContent("2.5 MB");
 
   const table = screen.getByRole("table", { name: "Accounts by how far their score moved" });
   const rows = within(table).getAllByRole("row").slice(1).map((r) => r.textContent);
@@ -295,7 +297,7 @@ test("when an agent asked for the push, a notice near the top says when, and tha
   await loaded();
   const notice = askNotice()!;
   expect(notice).toHaveTextContent("It asked at 2026-12-01 09:30 UTC. Nothing has been sent.");
-  expect(notice).toHaveTextContent("The push waits for you to read the review and confirm it below.");
+  expect(notice).toHaveTextContent("The push waits for you to read the review and confirm it above.");
   const summary = screen.getByRole("region", { name: "What this push will do" });
   expect(summary.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(notice.compareDocumentPosition(screen.getByRole("region", { name: "What changes" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -78,6 +78,7 @@ export const api = {
   code: (id: string) => call<T.ShowCode>("GET", `/api/runs/${id}/code`),
 
   // The next action example (routes under /api/next-action).
+  naSliceEstimate: (b: T.NaSliceRequest) => call<T.NaSliceEstimate>("POST", "/api/next-action/slice/estimate", b),
   naRuns: () => call<T.NextActionRunsList>("GET", "/api/next-action/runs"),
   naStart: () => call<T.NextActionRunStarted>("POST", "/api/next-action/runs", { spec: { source: "neo4j" } }),
   naRun: (id: string) => call<T.RunManifest>("GET", `/api/next-action/runs/${encodeURIComponent(id)}`),
@@ -90,4 +91,15 @@ export const api = {
   naReview: (id: string) => call<T.NextActionReview>("GET", `/api/next-action/runs/${encodeURIComponent(id)}/review`),
   naPush: (id: string, confirm: boolean) =>
     call<T.PushResult>("POST", `/api/next-action/runs/${encodeURIComponent(id)}/push`, { confirm }),
+
+  // General Enrichment (routes under /api/enrichment).
+  enrichSchema: () => call<T.EnrichSchemaInfo>("GET", "/api/enrichment/schema"),
+  enrichSliceEstimate: (b: T.EnrichSliceRequest) => call<T.EnrichSliceEstimate>("POST", "/api/enrichment/slice/estimate", b),
+  enrichRuns: () => call<T.EnrichRunsList>("GET", "/api/enrichment/runs"),
+  enrichStart: (b: T.EnrichRunRequest) => call<T.EnrichRunStarted>("POST", "/api/enrichment/runs", b),
+  enrichRun: (id: string) => call<T.EnrichManifest>("GET", `/api/enrichment/runs/${encodeURIComponent(id)}`),
+  enrichResults: (id: string) => call<T.EnrichResults>("GET", `/api/enrichment/runs/${encodeURIComponent(id)}/results`),
+  enrichReview: (id: string) => call<T.EnrichReview>("GET", `/api/enrichment/runs/${encodeURIComponent(id)}/review`),
+  enrichPush: (id: string, confirm: boolean) =>
+    call<T.PushResult>("POST", `/api/enrichment/runs/${encodeURIComponent(id)}/push`, { confirm }),
 };

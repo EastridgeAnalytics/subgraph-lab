@@ -97,7 +97,7 @@ export default function Connect() {
           <legend className="text-sm font-medium text-slate-800">Where is the graph?</legend>
           <label className="flex items-start gap-3">
             <input type="radio" name="connection" checked={choice === "bundled"} onChange={() => edit(setChoice)("bundled")}
-              className="mt-1 accent-indigo-600" />
+              className="mt-1 accent-[#08223b]" />
             <span>
               <span className="block text-sm font-medium text-slate-800">The bundled Neo4j</span>
               <span className="block text-sm text-slate-500">The lab's own settings, the .env file. By default that is the Neo4j that comes with the lab.</span>
@@ -105,7 +105,7 @@ export default function Connect() {
           </label>
           <label className="flex items-start gap-3">
             <input type="radio" name="connection" checked={choice === "aura"} onChange={() => edit(setChoice)("aura")}
-              className="mt-1 accent-indigo-600" />
+              className="mt-1 accent-[#08223b]" />
             <span>
               <span className="block text-sm font-medium text-slate-800">My own Neo4j or Aura</span>
               <span className="block text-sm text-slate-500">Paste its address and password.</span>

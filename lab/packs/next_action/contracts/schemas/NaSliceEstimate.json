@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "NaSliceHit": {
+      "properties": {
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "device": {
+          "default": "",
+          "title": "Device",
+          "type": "string"
+        },
+        "found_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Found By",
+          "type": "array"
+        },
+        "issue": {
+          "default": "",
+          "title": "Issue",
+          "type": "string"
+        },
+        "outcome": {
+          "default": "",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "rrf": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rrf"
+        }
+      },
+      "required": [
+        "conversation_id"
+      ],
+      "title": "NaSliceHit",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "cap": {
+      "title": "Cap",
+      "type": "integer"
+    },
+    "conversations": {
+      "title": "Conversations",
+      "type": "integer"
+    },
+    "hits": {
+      "items": {
+        "$ref": "#/$defs/NaSliceHit"
+      },
+      "title": "Hits",
+      "type": "array"
+    },
+    "hops": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hops"
+    },
+    "memory_bytes": {
+      "title": "Memory Bytes",
+      "type": "integer"
+    },
+    "mode": {
+      "enum": [
+        "schema",
+        "cypher",
+        "search"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "nodes": {
+      "title": "Nodes",
+      "type": "integer"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "over_cap": {
+      "title": "Over Cap",
+      "type": "boolean"
+    },
+    "relationships": {
+      "title": "Relationships",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "mode",
+    "conversations",
+    "nodes",
+    "relationships",
+    "memory_bytes",
+    "over_cap",
+    "cap"
+  ],
+  "title": "NaSliceEstimate",
+  "type": "object"
+}

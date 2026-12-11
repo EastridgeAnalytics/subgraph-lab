@@ -81,7 +81,8 @@ test("Estimate in search mode shows the hits, which list found them, the hops, t
   const hits = within(panel).getByRole("table", { name: "Search hits" });
   const row = within(hits).getByText("A0011").closest("tr")!;
   expect(within(row).getByText("0.0328")).toBeInTheDocument();
-  expect(within(row).getByText("Vector, Full text")).toBeInTheDocument();
+  expect(within(row).getByText("Vector")).toBeInTheDocument();
+  expect(within(row).getByText("Full text")).toBeInTheDocument();
   expect(within(panel).getByText("Hops")).toBeInTheDocument();
   expect(within(panel).getByText("1", { selector: "dd" })).toBeInTheDocument();
   expect(within(panel).getByText("412")).toBeInTheDocument();
@@ -131,7 +132,7 @@ test("Run this slice starts the run with the recipe on screen, stores the run id
   fireEvent.click(runButton());
 
   expect(await screen.findByRole("list", { name: "Steps" })).toBeInTheDocument(); // navigated to /run, which is built now (2e)
-  expect(screen.getByRole("link", { name: "Run" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Run & models" })).toHaveAttribute("aria-current", "page");
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/run?run=run-20261112T090000Z-mock01")); // the Run screen names it
   expect(start).toHaveBeenCalledTimes(1);
   const recipe = start.mock.calls[0][0];

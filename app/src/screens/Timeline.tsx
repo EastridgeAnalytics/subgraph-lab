@@ -199,7 +199,7 @@ function Slider({ runId, full }: { runId: string; full: Full }) {
         <input id={sliderId} type="range" min={0} max={last} step={1} value={index} disabled={last < 1}
           aria-valuetext={fmt(LONG, draftDay)} aria-describedby={statusId}
           onChange={onSlide} onPointerUp={onRelease}
-          className="block w-full accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" />
+          className="block w-full accent-[#08223b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08223b]" />
         <div className="flex justify-between text-sm text-slate-600">
           <span>{fmt(MEDIUM, days[0])}</span>
           <span>{fmt(MEDIUM, days[last])}</span>

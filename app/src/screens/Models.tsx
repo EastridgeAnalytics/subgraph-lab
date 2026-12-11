@@ -24,9 +24,9 @@ import { Button, Card, Notice, Page, Stat, Table, cx, type Column } from "../com
 import { useRecipe } from "../state/run";
 
 const FACTOR_FILE = "lab/packs/fraud/factors/factors.yaml";
-const INPUT = "block w-24 rounded-md border bg-white px-2 py-1 text-right text-sm tabular-nums text-slate-900 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600";
-const CHECKBOX = "h-4 w-4 rounded border-slate-300 text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
+const INPUT = "block w-24 rounded-lg border bg-white px-2 py-1 text-right text-sm tabular-nums text-[#0b1826] " +
+  "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#08223b]";
+const CHECKBOX = "h-4 w-4 rounded border-[#cbd5e1] accent-[#08223b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08223b]";
 
 // ---- what the policy says, read defensively: it is a free-form object in the contract ----------------------------------
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

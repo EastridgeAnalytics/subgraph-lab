@@ -110,7 +110,7 @@ export function BarChart({ bars, label, formatValue = formatInt, formatTick = fo
           const x = PAD.left + i * band + (band - barW) / 2;
           return h === 0 ? null : (
             <path key={b.key} data-bar={b.key} data-muted={b.muted ? "true" : undefined} d={barPath(x, baseline - h, barW, h)}
-              className={b.muted ? (hover === b.key ? "fill-slate-300" : "fill-slate-200") : (hover === b.key ? "fill-indigo-800" : "fill-indigo-600")} />
+              className={b.muted ? (hover === b.key ? "fill-slate-300" : "fill-slate-200") : (hover === b.key ? "fill-[#e8a317]" : "fill-[#08223b]")} />
           );
         })}
 

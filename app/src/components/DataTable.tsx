@@ -77,22 +77,22 @@ export function DataTable<Row extends object>({ columns, rows, rowKey, caption, 
   const align = (c: DataColumn<Row>) => (c.align === "right" ? "text-right" : "text-left");
 
   return (
-    <div className="space-y-2">
-      <div className="overflow-x-auto rounded-md border border-slate-200">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
+    <div className="space-y-2.5">
+      <div className="overflow-x-auto rounded-xl border border-[#e2e8f0] bg-white">
+        <table className="min-w-full divide-y divide-[#e2e8f0] text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-slate-50">
+          <thead className="bg-[#f5f7fa]">
             <tr>
               {columns.map((c) => {
                 const on = sort?.key === c.key;
                 return (
-                  <th key={c.key} scope="col" className={cx("px-4 py-2 font-medium text-slate-700", align(c))}
+                  <th key={c.key} scope="col" className={cx("px-4 py-3 text-[13px] font-semibold text-[#526277]", align(c))}
                     aria-sort={c.sortValue ? (on ? (sort!.dir === "asc" ? "ascending" : "descending") : "none") : undefined}>
                     {c.sortValue ? (
                       <button type="button" onClick={() => choose(c)}
-                        className="inline-flex items-center gap-1 rounded font-medium hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                        className="inline-flex items-center gap-1 rounded font-semibold hover:text-[#08223b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08223b]">
                         {c.header}
-                        <span aria-hidden="true" className={on ? "text-indigo-700" : "text-slate-400"}>
+                        <span aria-hidden="true" className={on ? "text-[#08223b]" : "text-slate-400"}>
                           {on ? (sort!.dir === "asc" ? "▲" : "▼") : "↕"}
                         </span>
                       </button>
@@ -102,25 +102,25 @@ export function DataTable<Row extends object>({ columns, rows, rowKey, caption, 
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-[#e2e8f0] bg-white">
             {visible.length === 0 ? (
-              <tr><td colSpan={columns.length} className="px-4 py-6 text-center text-slate-500">{empty}</td></tr>
+              <tr><td colSpan={columns.length} className="px-4 py-6 text-center text-[#526277]">{empty}</td></tr>
             ) : visible.map((row, i) => (
-              <tr key={rowKey(row, first + i)} className="align-top">
-                {columns.map((c) => <td key={c.key} className={cx("px-4 py-2 text-slate-800", align(c))}>{cell(row, c)}</td>)}
+              <tr key={rowKey(row, first + i)} className="align-middle transition-[background-color] duration-100 hover:bg-[#f5f7fa]/70">
+                {columns.map((c) => <td key={c.key} className={cx("px-4 py-3 text-[#0b1826]", align(c))}>{cell(row, c)}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {footer && sorted.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#526277]">
           <p role="status">Showing {first + 1} to {first + visible.length} of {sorted.length} {noun}</p>
           {pages > 1 && (
             <nav aria-label={`Pages of ${caption}`} className="flex items-center gap-2">
-              <Button onClick={() => setPage(at - 1)} disabled={at === 0}>Previous</Button>
-              <span>Page {at + 1} of {pages}</span>
-              <Button onClick={() => setPage(at + 1)} disabled={at >= pages - 1}>Next</Button>
+              <Button size="sm" onClick={() => setPage(at - 1)} disabled={at === 0}>Previous</Button>
+              <span className="tabular-nums">Page {at + 1} of {pages}</span>
+              <Button size="sm" onClick={() => setPage(at + 1)} disabled={at >= pages - 1}>Next</Button>
             </nav>
           )}
         </div>

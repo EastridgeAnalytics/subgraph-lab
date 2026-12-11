@@ -1,0 +1,47 @@
+{
+  "properties": {
+    "conversation_id": {
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "device": {
+      "default": "",
+      "title": "Device",
+      "type": "string"
+    },
+    "found_by": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Found By",
+      "type": "array"
+    },
+    "issue": {
+      "default": "",
+      "title": "Issue",
+      "type": "string"
+    },
+    "outcome": {
+      "default": "",
+      "title": "Outcome",
+      "type": "string"
+    },
+    "rrf": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rrf"
+    }
+  },
+  "required": [
+    "conversation_id"
+  ],
+  "title": "NaSliceHit",
+  "type": "object"
+}

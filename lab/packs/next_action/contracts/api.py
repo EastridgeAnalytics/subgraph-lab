@@ -239,6 +239,41 @@ class NaConversationDetail(BaseModel):
     replay_path: str | None
 
 
+class NaSliceRequest(BaseModel):
+    mode: Literal["schema", "cypher", "search"] = "schema"
+    labels: list[str] = Field(default_factory=list)
+    family: str | None = None
+    outcome: Literal["all", "defeat", "resolved"] | None = None
+    since: str | None = None
+    until: str | None = None
+    query: str | None = None
+    text: str | None = None
+    k: int | None = 50
+    hops: int | None = 1
+
+
+class NaSliceHit(BaseModel):
+    conversation_id: str
+    issue: str = ""
+    device: str = ""
+    outcome: str = ""
+    rrf: float | None = None
+    found_by: list[str] = Field(default_factory=list)
+
+
+class NaSliceEstimate(BaseModel):
+    mode: Literal["schema", "cypher", "search"]
+    conversations: int
+    nodes: int
+    relationships: int
+    memory_bytes: int
+    over_cap: bool
+    cap: int
+    hops: int | None = None
+    hits: list[NaSliceHit] = Field(default_factory=list)
+    note: str | None = None
+
+
 # method, path, request model, response model
 NEXT_ACTION_ROUTES: list[tuple[str, str, str | None, str]] = [
     ("POST", "/api/next-action/runs", "NextActionRunIn", "NextActionRunOut"),
@@ -248,6 +283,7 @@ NEXT_ACTION_ROUTES: list[tuple[str, str, str | None, str]] = [
     ("GET", "/api/next-action/runs/{run_id}/review", None, "NextActionReview"),
     ("POST", "/api/next-action/runs/{run_id}/push", "PushRequest", "PushResult"),
     # the screen's (app/src/screens/NextAction.tsx), read from the run's stores and artifacts, never the master graph
+    ("POST", "/api/next-action/slice/estimate", "NaSliceRequest", "NaSliceEstimate"),
     ("GET", "/api/next-action/runs", None, "NextActionRunsList"),
     ("GET", "/api/next-action/runs/{run_id}/map/points", None, "NaMapPoints"),
     ("GET", "/api/next-action/runs/{run_id}/map/tree", None, "NaMapTree"),

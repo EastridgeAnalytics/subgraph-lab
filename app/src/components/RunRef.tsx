@@ -86,7 +86,7 @@ const STATE: Record<StepStatus, string> = {
   done: "Finished", running: "Running", failed: "Failed", pending: "Waiting", skipped: "Skipped",
 };
 const SHOWN = 10; // runs in the list; the lab may hold many more
-const linkClass = "font-medium text-indigo-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
+const linkClass = "font-semibold text-[#08223b] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08223b]";
 
 /** "finished 2026-11-12 09:21 UTC", or when it started for a run that has not finished. */
 const whenOf = (run: RunManifest) =>

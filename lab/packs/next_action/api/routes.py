@@ -17,6 +17,8 @@ from lab.packs.next_action.contracts.api import (
     NaConversations,
     NaMapPoints,
     NaMapTree,
+    NaSliceEstimate,
+    NaSliceRequest,
     NextActionMapIn,
     NextActionMapOut,
     NextActionRecommendIn,
@@ -72,6 +74,11 @@ def register(app: FastAPI, state: Any) -> None:
         return ops.push(run_id, body.confirm)
 
     # The screen's reads (app/src/screens/NextAction.tsx): no tool, nothing written, never the master graph.
+    @app.post("/api/next-action/slice/estimate", response_model=NaSliceEstimate, tags=["next-action"])
+    @_guarded
+    def next_action_slice_estimate(body: NaSliceRequest) -> NaSliceEstimate:
+        return ops.slice_estimate(body)
+
     @app.get("/api/next-action/runs", response_model=NextActionRunsList, tags=["next-action"])
     @_guarded
     def next_action_runs() -> NextActionRunsList:

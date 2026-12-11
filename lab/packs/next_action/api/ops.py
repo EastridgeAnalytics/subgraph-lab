@@ -196,3 +196,9 @@ def conversation(run_id: str, conversation_id: str):
     from lab.packs.next_action.api import screen
 
     return built(lambda: screen.conversation(load_run(run_id), conversation_id))
+
+
+def slice_estimate(request):
+    from lab.packs.next_action.api import slice as na_slice
+
+    return built(lambda: na_slice.estimate(request))

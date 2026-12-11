@@ -38,13 +38,15 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/40" aria-hidden="true" onClick={() => cancel.current()} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5">
+      <div className="absolute inset-0 bg-[#08182a]/55 backdrop-blur-[3px]" aria-hidden="true" onClick={() => cancel.current()} />
       <div ref={panelRef} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId}
-        className="relative max-h-full w-full max-w-lg space-y-4 overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-xl">
-        <h2 id={titleId} className="text-lg font-semibold text-slate-900">{title}</h2>
-        <div id={bodyId} className="space-y-3 text-sm text-slate-700">{children}</div>
-        <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+        className="relative max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-2xl">
+        <div className="space-y-3 p-6">
+          <h2 id={titleId} className="font-display text-xl font-bold tracking-[-0.02em] text-[#08223b]">{title}</h2>
+          <div id={bodyId} className="space-y-3 text-sm text-[#0b1826]">{children}</div>
+        </div>
+        <div className="flex justify-end gap-2.5 border-t border-[#e2e8f0] bg-[#f5f7fa] px-6 py-4">
           <Button ref={cancelRef} onClick={onCancel}>{cancelLabel}</Button>
           <Button variant="primary" onClick={onConfirm}>{confirmLabel}</Button>
         </div>

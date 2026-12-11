@@ -323,7 +323,7 @@ describe("CommunityGraph", () => {
     expect(lines.filter((l) => l.getAttribute("stroke-dasharray"))).toHaveLength(2); // identifier links are dotted
     const fills = Array.from(svg.querySelectorAll("circle")).map((c) => c.getAttribute("fill"));
     expect(fills[0]).not.toBe(fills[1]); // a different score, a different shade
-    expect(fills[2]).toBe("#ffffff"); // no score: unshaded
+    expect(fills[2]).toBe("#334155"); // no score: unshaded slate on dark canvas
     expect(container.querySelectorAll("text")).toHaveLength(4); // few nodes: labelled
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
@@ -332,7 +332,7 @@ describe("CommunityGraph", () => {
     const { container } = render(<CommunityGraph nodes={small} edges={smallEdges} />);
     fireEvent.click(container.querySelectorAll("g")[0]);
     expect(screen.getByRole("combobox", { name: "Member to inspect" })).toHaveValue("A1");
-    expect(screen.getByText(/A1/, { selector: "p.font-medium" })).toHaveTextContent("A1, risk score 0.90");
+    expect(screen.getByText(/A1/, { selector: "p.font-semibold" })).toHaveTextContent("A1, risk score 0.90");
     expect(screen.getByText("3 payments to A2, 500 in all.")).toBeInTheDocument();
     expect(screen.getByText("1 payment from A2, 100 in all.")).toBeInTheDocument();
     expect(screen.getByText("Shares device D-1 with 1 other account.")).toBeInTheDocument();

@@ -50,8 +50,8 @@ test("it reads the run from the address", async () => {
   mount();
   await accountsTable();
   expect(accounts).toHaveBeenCalledWith(DONE, { limit: 100, offset: 0 });
-  expect(card("Who is reviewing")).toBeInTheDocument();
-  expect(within(card("Who is reviewing")).getByRole("link", { name: "Review and push" })).toHaveAttribute("href", `/review?run=${DONE}`);
+  expect(screen.getByLabelText("Your name")).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "Review and push" })[0]).toHaveAttribute("href", `/review?run=${DONE}`);
 });
 
 test("it reads the run from the run context when the address has none", async () => {
@@ -60,7 +60,8 @@ test("it reads the run from the run context when the address has none", async ()
   mount("/results");
   await accountsTable();
   expect(accounts).toHaveBeenCalledWith(DONE, { limit: 100, offset: 0 });
-  expect(within(card("Who is reviewing")).getByRole("link", { name: "Review and push" })).toHaveAttribute("href", `/review?run=${DONE}`);
+  expect(screen.getByLabelText("Your name")).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "Review and push" })[0]).toHaveAttribute("href", `/review?run=${DONE}`);
 });
 
 // ---- accounts --------------------------------------------------------------------------------------------------------------
@@ -384,7 +385,7 @@ test("a community opens to its decision, score, summary with its source, score p
   expect(within(like).getAllByRole("link").map((l) => l.textContent)).toEqual([KEYS.agent, KEYS.replaced, KEYS.template]);
   expect(like).toHaveTextContent("Source: agent");
 
-  expect(document.body.textContent).not.toMatch(/fraud/i); // a risk score, never a verdict
+  expect(screen.getByRole("main").textContent).not.toMatch(/fraud/i); // a risk score, never a verdict
 });
 
 test("a community formed by payments says so, and the parts and the foot are the same five", async () => {

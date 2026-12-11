@@ -243,8 +243,8 @@ test("a finished run offers Results first and Review second, and keeps following
   mount(`/run?run=${mockRunIds.partialPush}`);
   const results = await screen.findByRole("button", { name: "See the results" });
   const review = screen.getByRole("button", { name: "Review and push" });
-  expect(results.className).toContain("bg-indigo-600"); // the primary one
-  expect(review.className).not.toContain("bg-indigo-600");
+  expect(results.className).toContain("bg-[#08223b]"); // the primary one
+  expect(review.className).not.toContain("bg-[#08223b]");
   fireEvent.click(results);
   expect(where()).toBe(`/results?run=${mockRunIds.partialPush}`);
 });

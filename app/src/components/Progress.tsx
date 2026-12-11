@@ -5,7 +5,7 @@ import { cx } from "./ui";
 export type ProgressTone = "indigo" | "green" | "red" | "slate";
 
 const FILL: Record<ProgressTone, string> = {
-  indigo: "bg-indigo-600", green: "bg-emerald-600", red: "bg-red-600", slate: "bg-slate-400",
+  indigo: "bg-[#08223b]", green: "bg-[#059669]", red: "bg-[#dc2626]", slate: "bg-slate-400",
 };
 
 /** `label` names what is progressing (read by screen readers); `valueText` says where it stands in words. */

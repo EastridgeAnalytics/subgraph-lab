@@ -53,8 +53,8 @@ export function ScoreParts({ parts, weights, combine, score, name = "Score parts
   const agrees = score === undefined || Math.abs(result - score) <= MATCH;
 
   const tag = formed === undefined ? null : (
-    <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-      <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-900">
+    <p className="flex flex-wrap items-center gap-2 text-sm text-[#526277]">
+      <span className="rounded-full border border-[#f0d49a] bg-[#fdf6e7] px-2.5 py-0.5 text-xs font-semibold text-[#8a5b08]">
         {formed >= 0.5 ? "Formed by a shared identifier" : "Formed by payments"}
       </span>
       <span>How this community formed. It is not one of the parts and adds nothing to the score.</span>
@@ -73,19 +73,19 @@ export function ScoreParts({ parts, weights, combine, score, name = "Score parts
           const times = typeof w !== "number" ? undefined : noisy ? w : totalWeight > 0 ? w / totalWeight : undefined;
           const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
           return (
-            <li key={key} className="grid grid-cols-1 gap-1 sm:grid-cols-[14rem_1fr_9rem] sm:items-center sm:gap-4">
-              <div>
-                <p className="text-sm font-medium text-slate-900">{humanize(key)}</p>
-                {MEANING[key] && <p className="text-xs text-slate-500">{MEANING[key]}</p>}
+            <li key={key} className="space-y-1.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[13.5px] font-semibold text-[#08223b]">{humanize(key)}</p>
+                <p className="text-sm tabular-nums text-[#526277]">
+                  <span className="font-bold text-[#08223b]">{formatScore(value)}</span>
+                  {times !== undefined && <span className="text-xs text-[#526277]"> × {formatScore(times)} = {formatScore(value * times)}</span>}
+                </p>
               </div>
               <div role="meter" aria-label={humanize(key)} aria-valuemin={0} aria-valuemax={1} aria-valuenow={value}
-                aria-valuetext={formatScore(value)} className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-r bg-indigo-600" style={{ width: `${pct}%` }} />
+                aria-valuetext={formatScore(value)} className="h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
+                <div className="h-full rounded-full bg-[#dc2626]" style={{ width: `${pct}%` }} />
               </div>
-              <p className="text-sm tabular-nums text-slate-700 sm:text-right">
-                <span className="font-semibold text-slate-900">{formatScore(value)}</span>
-                {times !== undefined && <span className="text-slate-500"> × {formatScore(times)} = {formatScore(value * times)}</span>}
-              </p>
+              {MEANING[key] && <p className="text-xs text-[#526277]">{MEANING[key]}</p>}
             </li>
           );
         })}

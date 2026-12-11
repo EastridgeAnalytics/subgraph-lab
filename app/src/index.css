@@ -1,1 +1,62 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f5f7fa;
+  --surface-2: #edf1f7;
+  --navy: #08223b;
+  --navy-hover: #12385c;
+  --ink: #0b1826;
+  --muted: #526277;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --gold: #e8a317;
+  --gold-soft: #fdf6e7;
+  --gold-text: #8a5b08;
+  --gold-line: #f0d49a;
+  --emerald: #059669;
+  --emerald-soft: #ecfdf5;
+  --crimson: #dc2626;
+  --crimson-soft: #fef2f2;
+  --stage-dark: #0b1826;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+h1, h2, .font-display {
+  font-family: var(--font-display);
+}
+
+.ring-stage-dark {
+  background-color: var(--stage-dark);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes pulseFlow {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+.flow-edge {
+  stroke-dasharray: 7 4;
+  animation: pulseFlow 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-edge {
+    animation: none;
+  }
+}

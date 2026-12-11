@@ -34,6 +34,7 @@ from lab.api.worker import Worker
 from lab.common.log import get_logger
 from lab.contracts.api import ConnectResult, ConnectTest, Health, RunsList, RunStarted
 from lab.contracts.manifest import RunManifest
+from lab.enrichment import routes as enrichment_routes
 from lab.packs import default_routes, register_routes
 
 log = get_logger("api.app")
@@ -148,6 +149,9 @@ def create_app(*, state: ops.LabState | None = None, supervise: bool = True, app
 
     # ---- the default pack's routes on one run -------------------------------------------------------------------
     app.router.routes.extend(one_run)
+
+    # ---- general enrichment routes (always available on any connected graph) -------------------------------------
+    enrichment_routes.register(app)
 
     # ---- every other pack's routes, only when LAB_PACKS names it (decision 57); none by default ----------------
     register_routes(app, state)

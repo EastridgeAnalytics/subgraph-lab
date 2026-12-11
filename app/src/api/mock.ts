@@ -1,6 +1,7 @@
 // Mock answers for the app's tests and for working on screens without the lab running. Shapes follow types.ts.
 // Screen builders add the routes their screen needs; an unknown route throws so a missing mock is loud.
 import type * as T from "./types";
+import { mockEnrichmentAnswer } from "./mockEnrichment";
 import { mockNextActionAnswer } from "./mockNextAction";
 
 const RUN = "run-20261112T090000Z-mock01";
@@ -68,6 +69,7 @@ export async function mockHandler(method: string, path: string, body?: unknown):
   if (method === "GET" && p === "/api/runs") return { runs: [mockData.run] };
   if (method === "GET" && p === `/api/runs/${RUN}`) return mockData.run;
   if (method === "GET" && /^\/api\/runs\/[^/]+\/timeline$/.test(p)) return mockTimelineAnswer(path);
+  if (p.startsWith("/api/enrichment")) return mockEnrichmentAnswer(method, path, body);
   if (p.startsWith("/api/next-action")) return mockNextActionAnswer(method, path, body);
   const added = mockRunsAnswer(method, p, body);
   if (added !== undefined) return added;

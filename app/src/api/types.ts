@@ -168,3 +168,218 @@ export interface NaConversationDetail {
   outcome: string; defeat: boolean; quality: number; logged: NaLoggedTurn[]; logged_path: string;
   replay: NaReplay | null; replay_path: string | null;
 }
+export interface NaSliceRequest {
+  mode: "schema" | "cypher" | "search";
+  labels?: string[];
+  family?: string | null;
+  outcome?: "all" | "defeat" | "resolved" | null;
+  since?: string | null;
+  until?: string | null;
+  query?: string | null;
+  text?: string | null;
+  k?: number | null;
+  hops?: number | null;
+}
+export interface NaSliceHit {
+  conversation_id: string;
+  issue: string;
+  device: string;
+  outcome: string;
+  rrf?: number | null;
+  found_by?: string[];
+}
+export interface NaSliceEstimate {
+  mode: "schema" | "cypher" | "search";
+  conversations: number;
+  nodes: number;
+  relationships: number;
+  memory_bytes: number;
+  over_cap: boolean;
+  cap: number;
+  hops?: number | null;
+  hits: NaSliceHit[];
+  note?: string | null;
+}
+
+// ---- General Enrichment (/api/enrichment) ------------------------------------------------------------------------
+export type EnrichAlgorithmId = "pagerank" | "louvain" | "betweenness" | "wcc" | "degree" | "triangles" | "node2vec";
+export type EnrichSliceMode = "cypher" | "search";
+
+export interface EnrichAlgorithmInfo {
+  id: EnrichAlgorithmId;
+  name: string;
+  group: "centrality" | "community" | "embedding";
+  properties: string[];
+  description: string;
+}
+
+export interface EnrichPreset {
+  id: string;
+  title: string;
+  mode: EnrichSliceMode;
+  description: string;
+  query?: string | null;
+  text?: string | null;
+  search_label?: string | null;
+  k: number;
+  hops: number;
+}
+
+export interface EnrichIndexInfo {
+  name: string;
+  type: string;
+  labels: string[];
+  properties: string[];
+}
+
+export interface EnrichSchemaInfo {
+  labels: string[];
+  relationship_types: string[];
+  label_keys: Record<string, string>;
+  vector_indexes: EnrichIndexInfo[];
+  fulltext_indexes: EnrichIndexInfo[];
+  presets: EnrichPreset[];
+  algorithms: EnrichAlgorithmInfo[];
+}
+
+export interface EnrichSliceRequest {
+  mode: EnrichSliceMode;
+  query?: string | null;
+  text?: string | null;
+  search_label?: string | null;
+  k?: number;
+  hops?: number;
+}
+
+export interface EnrichSampleNode {
+  label: string;
+  key_prop?: string | null;
+  key_value?: string | number | null;
+  preview: string;
+  score?: number | null;
+  found_by: string[];
+}
+
+export interface EnrichLabelCount {
+  label: string;
+  count: number;
+  key_prop?: string | null;
+  writable: boolean;
+}
+
+export interface EnrichSliceEstimate {
+  mode: EnrichSliceMode;
+  nodes: number;
+  relationships: number;
+  memory_bytes: number;
+  over_cap: boolean;
+  cap: number;
+  hops?: number | null;
+  labels: EnrichLabelCount[];
+  keyed_labels: Record<string, string>;
+  unkeyed_labels: string[];
+  sample_nodes: EnrichSampleNode[];
+  note?: string | null;
+}
+
+export interface EnrichRunRequest {
+  slice: EnrichSliceRequest;
+  algorithms: EnrichAlgorithmId[];
+  prefix: string;
+  target_labels?: string[];
+  embedding_dim?: number;
+}
+
+export interface EnrichRunStarted {
+  run_id: string;
+  status: StepStatus;
+}
+
+export interface EnrichRunSummary {
+  run_id: string;
+  status: StepStatus;
+  created_at: string;
+  finished_at?: string | null;
+  mode: EnrichSliceMode;
+  algorithms: string[];
+  prefix: string;
+  nodes: number;
+  relationships: number;
+  pushed: boolean;
+}
+
+export interface EnrichRunsList {
+  runs: EnrichRunSummary[];
+}
+
+export interface EnrichManifest extends RunManifest {
+  pack: string;
+  prefix: string;
+  mode: EnrichSliceMode;
+  algorithms: string[];
+  label_keys: Record<string, string>;
+}
+
+export interface EnrichNodeRow {
+  node_id: string;
+  label: string;
+  key_prop: string;
+  key_value: string | number;
+  pagerank?: number | null;
+  community?: number | null;
+  betweenness?: number | null;
+  component?: number | null;
+  degree?: number | null;
+  degree_centrality?: number | null;
+  triangles?: number | null;
+  clustering?: number | null;
+  embedding_dim?: number | null;
+  embedding_preview?: string | null;
+}
+
+export interface EnrichCommunitySummary {
+  community: number;
+  size: number;
+  top_label: string;
+  mean_pagerank?: number | null;
+  top_node: string;
+}
+
+export interface EnrichResults {
+  run_id: string;
+  prefix: string;
+  algorithms: string[];
+  total_nodes: number;
+  total_relationships: number;
+  enriched_nodes: number;
+  communities_count?: number | null;
+  components_count?: number | null;
+  max_pagerank?: number | null;
+  embedding_dim?: number | null;
+  label_keys: Record<string, string>;
+  communities: EnrichCommunitySummary[];
+  nodes: EnrichNodeRow[];
+  graph_nodes: GraphNode[];
+  graph_edges: GraphEdge[];
+}
+
+export interface EnrichCheckQuery {
+  name: string;
+  description: string;
+  cypher: string;
+}
+
+export interface EnrichReview {
+  run_id: string;
+  prefix: string;
+  algorithms: string[];
+  label_keys: Record<string, string>;
+  plan: PushEntity[];
+  plan_text: string;
+  staged: Record<string, number>;
+  missing_on_master: Record<string, number>;
+  conflicts: Record<string, number>;
+  constraints_to_create: string[];
+  push_requested_at?: string | null;
+  check_queries: EnrichCheckQuery[];
+}

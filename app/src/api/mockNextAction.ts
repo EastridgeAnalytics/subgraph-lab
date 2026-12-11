@@ -281,6 +281,42 @@ function pushed(id: string): T.PushResult {
 
 export async function mockNextActionAnswer(method: string, path: string, body?: unknown): Promise<unknown> {
   const [p, query = ""] = path.split("?");
+  if (method === "POST" && p === "/api/next-action/slice/estimate") {
+    const req = (body as T.NaSliceRequest | undefined) ?? { mode: "schema" };
+    const mode = req.mode ?? "schema";
+    const isSearch = mode === "search";
+    const filtered = isSearch && req.text
+      ? mockNaPoints.filter((pt) => pt.defeat || pt.issue.toLowerCase().includes(req.text!.toLowerCase().split(/\s+/)[0] ?? ""))
+      : req.outcome === "defeat"
+        ? mockNaPoints.filter((pt) => pt.defeat)
+        : req.outcome === "resolved"
+          ? mockNaPoints.filter((pt) => pt.outcome === "resolved")
+          : mockNaPoints;
+    const convs = filtered.length;
+    const nodes = isSearch ? convs * 6 : convs * 7;
+    const rels = isSearch ? convs * 12 : convs * 14;
+    return {
+      mode,
+      conversations: convs,
+      nodes,
+      relationships: rels,
+      memory_bytes: Math.round((nodes * 320 + rels * 96)),
+      over_cap: nodes > 200_000,
+      cap: 200_000,
+      hops: isSearch ? (req.hops ?? 1) : null,
+      hits: filtered.slice(0, 8).map((pt, i) => ({
+        conversation_id: pt.conversation_id,
+        issue: pt.issue,
+        device: `${PRODUCTS[i % PRODUCTS.length].product} · ${PRODUCTS[i % PRODUCTS.length].family}`,
+        outcome: pt.outcome,
+        rrf: isSearch ? Number((0.034 - i * 0.0021).toFixed(4)) : null,
+        found_by: isSearch ? (i % 3 === 2 ? ["vector"] : ["vector", "fulltext"]) : [],
+      })),
+      note: isSearch
+        ? `Matched ${convs} conversations with ${req.hops ?? 1}-hop context.`
+        : `Matched ${convs} conversations across ${(req.labels?.length ?? 9)} labels.`,
+    } satisfies T.NaSliceEstimate;
+  }
   if (method === "GET" && p === "/api/next-action/runs") {
     const summary = (id: string): T.NextActionRunSummary => {
       const m = manifest(id);

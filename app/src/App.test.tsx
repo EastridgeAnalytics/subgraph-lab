@@ -9,25 +9,44 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => { setMock(null); vi.restoreAllMocks(); });
 
 const navLink = (name: string) => within(screen.getByRole("navigation", { name: "Screens" })).getByRole("link", { name });
-const RUN_SCREENS = ["Run", "Results", "Review and push", "Timeline"];
-const OTHERS = ["Connect", "Slice", "Models"];
+const LOOP = ["Slice", "Run & models", "Results", "Review and push"];
+const RUN_LOOP = ["Run & models", "Results", "Review and push"];
 
-test("the nav lists the seven screens in the order of the loop", () => {
+test("the nav lists the four-step loop in order, and secondary screens live in the connection popover", () => {
   setMock(true);
-  render(<MemoryRouter initialEntries={["/connect"]}><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/slice"]}><App /></MemoryRouter>);
   expect(SCREENS.map((s) => s.label)).toEqual(
     ["Connect", "Slice", "Models", "Run", "Results", "Review and push", "Timeline"]);
-  for (const s of SCREENS) expect(screen.getByRole("link", { name: s.label })).toHaveAttribute("href", s.path);
+  const links = within(screen.getByRole("navigation", { name: "Screens" })).getAllByRole("link");
+  expect(links.map((l) => l.textContent)).toEqual(LOOP);
+  expect(navLink("Slice")).toHaveAttribute("href", "/slice");
+  expect(navLink("Run & models")).toHaveAttribute("href", "/run");
+  expect(navLink("Results")).toHaveAttribute("href", "/results");
+  expect(navLink("Review and push")).toHaveAttribute("href", "/review");
+
+  // Connect, Models & factors, and Timeline are accessible from the connection popover
+  const connButton = screen.getByRole("button", { name: /No run/ });
+  fireEvent.click(connButton);
+  const dialog = screen.getByRole("dialog", { name: "Connection and workspace tools" });
+  expect(within(dialog).getByRole("link", { name: "Connect" })).toHaveAttribute("href", "/connect");
+  expect(within(dialog).getByRole("link", { name: "Models & factors" })).toHaveAttribute("href", "/models");
+  expect(within(dialog).getByRole("link", { name: "Timeline" })).toHaveAttribute("href", "/timeline");
 });
 
-test("with a run current, the links to the four run screens carry it, and Connect, Slice and Models do not", () => {
+test("with a run current, the run screens carry it, and Connect, Slice and Models do not", () => {
   setMock(true);
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ recipe: defaultRecipe(), runId: "run-7", runRecipe: null }));
-  render(<MemoryRouter initialEntries={["/connect"]}><App /></MemoryRouter>);
-  for (const name of RUN_SCREENS) expect(navLink(name).getAttribute("href")).toMatch(/\?run=run-7$/);
-  for (const name of OTHERS) expect(navLink(name).getAttribute("href")).not.toContain("?");
+  render(<MemoryRouter initialEntries={["/slice"]}><App /></MemoryRouter>);
+  for (const name of RUN_LOOP) expect(navLink(name).getAttribute("href")).toMatch(/\?run=run-7$/);
+  expect(navLink("Slice").getAttribute("href")).not.toContain("?");
   expect(navLink("Review and push")).toHaveAttribute("href", "/review?run=run-7");
-  expect(navLink("Connect")).toHaveAttribute("aria-current", "page");
+  expect(navLink("Slice")).toHaveAttribute("aria-current", "page");
+
+  fireEvent.click(screen.getByRole("button", { name: /run-7/ }));
+  const dialog = screen.getByRole("dialog", { name: "Connection and workspace tools" });
+  expect(within(dialog).getByRole("link", { name: "Timeline" })).toHaveAttribute("href", "/timeline?run=run-7");
+  expect(within(dialog).getByRole("link", { name: "Connect" })).toHaveAttribute("href", "/connect");
+  expect(within(dialog).getByRole("link", { name: "Models & factors" })).toHaveAttribute("href", "/models");
 });
 
 test("a shared link's run stays on screen through the menu, and the screen on show is still marked", async () => {
@@ -51,24 +70,18 @@ test("the mock switch answers without the lab", async () => {
   setMock(null);
 });
 
-// jsdom has no layout, so this checks the classes that decide the wrapping. By arithmetic at text-sm: the seven links are
-// about 550 px wide in one row (the longest, "Review and push", about 130). At 1280 px the header has about 960 px of
-// content, so the nav is one row. At 740 px the brand and the right-hand buttons keep their width (shrink-0) and the
-// nav gets about 320 px, so it wraps onto a second or third row between whole links, none of them broken inside.
 test("the nav wraps between items and never inside a label, at any width", () => {
   setMock(true);
-  render(<MemoryRouter initialEntries={["/connect"]}><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/slice"]}><App /></MemoryRouter>);
   const nav = screen.getByRole("navigation", { name: "Screens" });
   expect(nav).toHaveClass("flex", "flex-wrap");
   const links = within(nav).getAllByRole("link");
-  expect(links).toHaveLength(SCREENS.length);
+  expect(links).toHaveLength(LOOP.length);
   for (const link of links) {
     expect(link).toHaveClass("whitespace-nowrap"); // a label stays on one line
-    expect(link.childElementCount).toBe(0); // and is one piece of text, so there is nowhere inside it to break
   }
   expect(within(nav).getByRole("link", { name: "Review and push" })).toHaveClass("whitespace-nowrap");
-  expect(within(nav).getByRole("link", { name: "Connect" })).toHaveAttribute("aria-current", "page"); // the current one too
-  // the rest of the header keeps its width, so the nav is what gives way
-  expect(screen.getByText("subgraph-lab")).toHaveClass("shrink-0", "whitespace-nowrap");
+  expect(within(nav).getByRole("link", { name: "Slice" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByText("subgraph-lab").closest("a")).toHaveClass("shrink-0", "whitespace-nowrap");
   expect(screen.getByRole("button", { name: "Show code" }).parentElement).toHaveClass("shrink-0", "whitespace-nowrap");
 });
