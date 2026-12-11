@@ -325,6 +325,7 @@ export interface EnrichNodeRow {
   label: string;
   key_prop: string;
   key_value: string | number;
+  props_preview?: string;
   pagerank?: number | null;
   community?: number | null;
   betweenness?: number | null;

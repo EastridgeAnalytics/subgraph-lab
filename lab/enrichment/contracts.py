@@ -215,6 +215,7 @@ class EnrichNodeRow(BaseModel):
     label: str
     key_prop: str
     key_value: str | int
+    props_preview: str = ""
     pagerank: float | None = None
     community: int | None = None
     betweenness: float | None = None

@@ -26,6 +26,7 @@ test("Slice supports Cypher and vector/text search modes, algorithm selection, p
   const startSpy = vi.spyOn(api, "enrichStart");
   mountStep("slice");
   expect(await screen.findByRole("heading", { level: 1, name: "General enrichment" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Inspect completed run/i })).not.toBeInTheDocument();
 
   const runBtn = screen.getByRole("button", { name: "Run enrichment" });
   expect(runBtn).toBeDisabled();
@@ -65,6 +66,7 @@ test("Results shows the midnight subgraph preview with Bridgr upgrade ribbon, co
   expect(screen.getByRole("link", { name: "www.bridgr-platform.com" })).toHaveAttribute("href", "https://www.bridgr-platform.com");
   const table = screen.getByRole("table", { name: "Enriched nodes and GDS properties" });
   expect(within(table).getByText("A0001287")).toBeInTheDocument();
+  expect(within(table).getAllByText(/ring: ring_1/).length).toBeGreaterThan(0);
   expect(within(table).getByText("0.08420")).toBeInTheDocument();
 
   // Filter by Community #1
@@ -95,4 +97,12 @@ test("Review and push enforces two-click confirmation with Cancel focused and se
 test("enrichPushSentence formats singular and plural counts cleanly", () => {
   expect(enrichPushSentence([{ entity: "Account", kind: "node", total: 1, created: 0, updated: 1, skipped: 0, batches: 1, landed: false }], "gds_"))
     .toBe("This push updates 1 node across 1 label with gds_* properties, and deletes nothing.");
+});
+
+test("opening /enrichment?step=slice without ?run= fetches runs once and does not loop", async () => {
+  const runsSpy = vi.spyOn(api, "enrichRuns");
+  mountStep("slice", null);
+  expect(await screen.findByRole("heading", { level: 1, name: "General enrichment" })).toBeInTheDocument();
+  await new Promise((r) => setTimeout(r, 300));
+  expect(runsSpy).toHaveBeenCalledTimes(1);
 });

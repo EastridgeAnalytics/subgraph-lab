@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from lab.api.app import create_app
 from lab.api.ops import LabState
+from lab.api.relate_server import current_run_id, current_run_store
 from lab.api.worker import Worker
 from lab.enrichment.algorithms import run_algorithms
 from lab.enrichment.contracts import ALL_ALGORITHMS, EnrichRunRequest, EnrichSliceRequest, check_prefix
@@ -63,3 +64,19 @@ def test_dynamic_writeback_spec_and_push_confirmation_guard(data_dir):
     assert client.post(f"/api/enrichment/runs/{run.id}/push", json={"confirm": "yes"}).status_code == 422
     refused = client.post(f"/api/enrichment/runs/{run.id}/push", json={"confirm": False})
     assert refused.status_code == 400 and "Nothing was sent" in refused.json()["detail"]
+
+
+def test_relate_server_picks_newest_pulled_enrichment_store(data_dir):
+    req = EnrichRunRequest(
+        slice=EnrichSliceRequest(mode="cypher", query="MATCH (a)-[r]->(b) RETURN a, r, b"),
+        algorithms=["pagerank"],
+        prefix="gds_",
+    )
+    enr = EnrichmentRun.create(req, data_dir=data_dir, run_id="run-20261211T150000Z-enrnew")
+    enr.paths.store.mkdir()
+    enr.manifest.finish("pull")
+    enr.save()
+
+    assert current_run_id(data_dir) == enr.id
+    found = current_run_store(data_dir)
+    assert found is not None and found[0] == enr.id and found[1] == enr.paths.store

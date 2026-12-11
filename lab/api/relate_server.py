@@ -71,16 +71,34 @@ def relate_version() -> tuple[bool, str]:
     return True, _version
 
 
-def current_run_id(data_dir: Path | None = None) -> str | None:
-    """The newest run whose pull is done, or None."""
-    for run_id in list_runs(data_dir):  # newest first
+def current_run_store(data_dir: Path | None = None) -> tuple[str, Path] | None:
+    """The newest pulled `(run_id, store_path)` across the lab's run folders (`runs`, `enrichment/runs`, `next_action/runs`), or None."""
+    base = Path(data_dir or get_settings().data_dir)
+    roots = (base / "runs", base / "enrichment" / "runs", base / "next_action" / "runs")
+    candidates: list[tuple[str, Path, Path]] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for entry in root.iterdir():
+            manifest_path = entry / "manifest.json"
+            if manifest_path.exists():
+                candidates.append((entry.name, manifest_path, entry / "store"))
+    # Every run_id begins with `run-YYYYMMDDTHHMMSSZ-xxxxxx`, so reverse-lexicographical order is chronological newest-first.
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    for run_id, manifest_path, store_path in candidates:
         try:
-            manifest = read_manifest(run_paths(run_id, data_dir).manifest)
+            manifest = read_manifest(manifest_path)
         except Exception:  # noqa: BLE001 (a manifest being rewritten; the next look finds it)
             continue
-        if manifest.step("pull").status is StepStatus.DONE and run_paths(run_id, data_dir).store.exists():
-            return run_id
+        if manifest.step("pull").status is StepStatus.DONE and store_path.exists():
+            return run_id, store_path
     return None
+
+
+def current_run_id(data_dir: Path | None = None) -> str | None:
+    """The newest run whose pull is done, or None."""
+    found = current_run_store(data_dir)
+    return found[0] if found else None
 
 
 class RelateServer:
@@ -138,7 +156,9 @@ class RelateServer:
         """Serve the current run's store: start, restart on a newer run, or restart a server that died."""
         with self._lock:
             settings = get_settings()
-            run_id = current_run_id(settings.data_dir)
+            found = current_run_store(settings.data_dir)
+            run_id = found[0] if found else None
+            store_path = found[1] if found else None
             alive = self._proc is not None and self._proc.poll() is None
             if alive and self._serving and self._serving["run_id"] == run_id:
                 return
@@ -147,11 +167,11 @@ class RelateServer:
                 self._serving = None
             elif self._proc is not None:
                 self._note_exit()
-            if run_id is None:
+            if run_id is None or store_path is None:
                 return
             if self._attempt and self._attempt[0] == run_id and time.monotonic() - self._attempt[1] < self._retry:
                 return  # it failed a moment ago; the same attempt would fail the same way
-            self._launch(run_id, settings)
+            self._launch(run_id, settings, store_path=store_path)
 
     # ---- the process ------------------------------------------------------------------------------------------
     def command(self, store: Path, settings: Settings | None = None) -> list[str]:
@@ -160,9 +180,9 @@ class RelateServer:
         return [relate_bin(s), "serve", "--database", str(store), "--read-only=live", "--host", s.relate_host,
                 "--bolt", str(p["bolt"]), "--http", str(p["http"]), "--mcp", str(p["mcp"]), "--auth", "none"]
 
-    def _launch(self, run_id: str, settings: Settings) -> None:
+    def _launch(self, run_id: str, settings: Settings, store_path: Path | None = None) -> None:
         self._attempt = (run_id, time.monotonic())
-        store = run_paths(run_id, settings.data_dir).store.resolve()
+        store = (store_path or run_paths(run_id, settings.data_dir).store).resolve()
         try:
             cmd = self.command(store, settings)
         except FileNotFoundError as e:

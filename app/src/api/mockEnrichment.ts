@@ -87,10 +87,10 @@ export const mockEnrichResults: T.EnrichResults = {
     { community: 2, size: 28, top_label: "Account", mean_pagerank: 0.0149, top_node: "A0001723" },
   ],
   nodes: [
-    { node_id: "n1", label: "Account", key_prop: "account_id", key_value: "A0001287", pagerank: 0.0842, community: 0, betweenness: 0.241, component: 0, degree: 14, degree_centrality: 0.095, triangles: 6, clustering: 0.48, embedding_dim: 32, embedding_preview: "[0.214, -0.109, 0.342, 0.088, ...]" },
-    { node_id: "n2", label: "Account", key_prop: "account_id", key_value: "A0000897", pagerank: 0.0615, community: 0, betweenness: 0.184, component: 0, degree: 11, degree_centrality: 0.075, triangles: 4, clustering: 0.42, embedding_dim: 32, embedding_preview: "[0.198, -0.095, 0.311, 0.062, ...]" },
-    { node_id: "n3", label: "Account", key_prop: "account_id", key_value: "A0001723", pagerank: 0.0521, community: 1, betweenness: 0.122, component: 0, degree: 9, degree_centrality: 0.061, triangles: 3, clustering: 0.36, embedding_dim: 32, embedding_preview: "[-0.145, 0.278, -0.044, 0.191, ...]" },
-    { node_id: "n4", label: "Device", key_prop: "device_id", key_value: "D0000896", pagerank: 0.0478, community: 0, betweenness: 0.195, component: 0, degree: 8, degree_centrality: 0.054, triangles: 2, clustering: 0.29, embedding_dim: 32, embedding_preview: "[0.221, -0.118, 0.329, 0.077, ...]" },
+    { node_id: "n1", label: "Account", key_prop: "account_id", key_value: "A0001287", props_preview: "ring: ring_1 · country: US", pagerank: 0.0842, community: 0, betweenness: 0.241, component: 0, degree: 14, degree_centrality: 0.095, triangles: 6, clustering: 0.48, embedding_dim: 32, embedding_preview: "[0.214, -0.109, 0.342, 0.088, ...]" },
+    { node_id: "n2", label: "Account", key_prop: "account_id", key_value: "A0000897", props_preview: "ring: ring_1 · country: US", pagerank: 0.0615, community: 0, betweenness: 0.184, component: 0, degree: 11, degree_centrality: 0.075, triangles: 4, clustering: 0.42, embedding_dim: 32, embedding_preview: "[0.198, -0.095, 0.311, 0.062, ...]" },
+    { node_id: "n3", label: "Account", key_prop: "account_id", key_value: "A0001723", props_preview: "ring: none · country: GB", pagerank: 0.0521, community: 1, betweenness: 0.122, component: 0, degree: 9, degree_centrality: 0.061, triangles: 3, clustering: 0.36, embedding_dim: 32, embedding_preview: "[-0.145, 0.278, -0.044, 0.191, ...]" },
+    { node_id: "n4", label: "Device", key_prop: "device_id", key_value: "D0000896", props_preview: "os: iOS", pagerank: 0.0478, community: 0, betweenness: 0.195, component: 0, degree: 8, degree_centrality: 0.054, triangles: 2, clustering: 0.29, embedding_dim: 32, embedding_preview: "[0.221, -0.118, 0.329, 0.077, ...]" },
   ],
   graph_nodes: [
     { id: "n1", label: "Account", props: { display_key: "A0001287", pagerank: 0.0842, community: 0, betweenness: 0.241, component: 0, degree: 14, triangles: 6 } },

@@ -118,7 +118,7 @@ def _discover_in_session(session) -> EnrichSchemaInfo:
     except Exception:  # noqa: BLE001
         pass
 
-    presets = _build_presets(set(labels), set(rel_types))
+    presets = _build_presets(session, set(labels), set(rel_types), label_keys)
     return EnrichSchemaInfo(
         labels=labels,
         relationship_types=rel_types,
@@ -129,8 +129,38 @@ def _discover_in_session(session) -> EnrichSchemaInfo:
     )
 
 
-def _build_presets(labels: set[str], rel_types: set[str]) -> list[EnrichPreset]:
+def _build_presets(session, labels: set[str], rel_types: set[str], label_keys: dict[str, str]) -> list[EnrichPreset]:
     out: list[EnrichPreset] = []
+    # 1. Explorer Lab / person-account-device fraud-ring schema (TRANSFER, OWNS, USES, LIVES_AT, PAYS)
+    if {"Account", "Person"} <= labels and "TRANSFER" in rel_types and "OWNS" in rel_types:
+        out.append(
+            EnrichPreset(
+                id="transfers-and-owners",
+                title="High-value transfers & owners (>= $1,000)",
+                mode="cypher",
+                description="Transfers of $1,000+ with both accounts, their owners, and linked devices/addresses.",
+                query=(
+                    "MATCH money = (:Account)-[t:TRANSFER]->(:Account)\n"
+                    "WHERE t.amount >= 1000\n"
+                    "RETURN money AS path\n"
+                    "UNION\n"
+                    "MATCH (:Account)-[t:TRANSFER]-(acct:Account)\n"
+                    "WHERE t.amount >= 1000\n"
+                    "MATCH path = (acct)<-[:OWNS]-(:Person)-[:USES|LIVES_AT]->()\n"
+                    "RETURN path"
+                ),
+            )
+        )
+        out.append(
+            EnrichPreset(
+                id="all-transfers-network",
+                title="Full transfer & identity graph",
+                mode="cypher",
+                description="All accounts, transfers, owners, devices, addresses, and merchant payments.",
+                query="MATCH p = (a)-[r:TRANSFER|OWNS|USES|LIVES_AT|PAYS]->(b)\nRETURN p\nLIMIT 1200",
+            )
+        )
+    # 2. Subgraph-lab fraud bank schema (Account & TX)
     if "Account" in labels and "TX" in rel_types:
         out.append(
             EnrichPreset(
@@ -155,6 +185,7 @@ def _build_presets(labels: set[str], rel_types: set[str]) -> list[EnrichPreset]:
                 ),
             )
         )
+    # 3. Help-desk support schema (Conversation & Asset)
     if "Conversation" in labels and "Asset" in labels:
         out.append(
             EnrichPreset(
@@ -169,6 +200,40 @@ def _build_presets(labels: set[str], rel_types: set[str]) -> list[EnrichPreset]:
                 ),
             )
         )
+    # 4. Generic live-schema Cypher preset when none of the known domain patterns matched
+    if not any(p.mode == "cypher" for p in out):
+        customer_labels = sorted(lbl for lbl in labels if lbl not in _OWN_MARKERS)
+        try:
+            top = _read(
+                session,
+                "MATCH (a)-[r]->(b) RETURN labels(a)[0] AS s, type(r) AS t, labels(b)[0] AS e, count(*) AS n "
+                "ORDER BY n DESC LIMIT 1",
+            )
+        except Exception:  # noqa: BLE001
+            top = []
+        if top and top[0].get("s") and top[0].get("t") and top[0].get("e"):
+            s_lbl, r_t, e_lbl = top[0]["s"], top[0]["t"], top[0]["e"]
+            out.append(
+                EnrichPreset(
+                    id="top-pattern",
+                    title=f"{s_lbl} -> {r_t} -> {e_lbl}",
+                    mode="cypher",
+                    description=f"Pull connected {s_lbl} and {e_lbl} nodes via {r_t}.",
+                    query=f"MATCH (a:{ident(s_lbl)})-[r:{ident(r_t)}]->(b:{ident(e_lbl)})\nRETURN a, r, b\nLIMIT 500",
+                )
+            )
+        elif customer_labels:
+            out.append(
+                EnrichPreset(
+                    id="generic-sample",
+                    title="Connected subgraph sample",
+                    mode="cypher",
+                    description="Pull a sample of connected nodes and relationships from the graph.",
+                    query="MATCH (a)-[r]->(b)\nRETURN a, r, b\nLIMIT 500",
+                )
+            )
+
+    # 5. Search presets tailored to actual sample keys on the connected graph
     if "Conversation" in labels:
         out.append(
             EnrichPreset(
@@ -182,30 +247,47 @@ def _build_presets(labels: set[str], rel_types: set[str]) -> list[EnrichPreset]:
                 hops=1,
             )
         )
-    if "Account" in labels:
+    elif "Person" in labels and "Person" in label_keys:
+        sample_txt = _sample_search_token(session, "Person", label_keys["Person"]) or "per_"
+        out.append(
+            EnrichPreset(
+                id="search-people",
+                title="Search: people & 1-hop links",
+                mode="search",
+                description="Match people by ID, name, or attributes and expand 1 hop to accounts, devices, and addresses.",
+                text=sample_txt,
+                search_label="Person",
+                k=35,
+                hops=1,
+            )
+        )
+    elif "Account" in labels and "Account" in label_keys:
+        sample_txt = _sample_search_token(session, "Account", label_keys["Account"]) or "acc_"
         out.append(
             EnrichPreset(
                 id="search-accounts",
-                title="Search: flagged accounts",
+                title="Search: accounts & 1-hop links",
                 mode="search",
-                description="Match accounts by ID or attributes and pull their 1-hop payment neighborhood.",
-                text="A000",
+                description="Match accounts by ID or attributes and pull their 1-hop neighborhood.",
+                text=sample_txt,
                 search_label="Account",
                 k=35,
                 hops=1,
             )
         )
-    if not out:
-        out.append(
-            EnrichPreset(
-                id="generic-sample",
-                title="Connected subgraph sample",
-                mode="cypher",
-                description="Pull a sample of connected nodes and relationships from the graph.",
-                query="MATCH (a)-[r]->(b)\nRETURN a, r, b\nLIMIT 400",
-            )
-        )
     return out
+
+
+def _sample_search_token(session, label: str, key_prop: str) -> str:
+    try:
+        rows = _read(session, f"MATCH (n:{ident(label)}) RETURN n.{ident(key_prop)} AS k LIMIT 1")
+        if rows and rows[0].get("k") is not None:
+            s = str(rows[0]["k"])
+            m = re.match(r"^([A-Za-z]+_?|[A-Za-z0-9]{1,4})", s)
+            return m.group(1) if m else s[:4]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
 
 
 def schema_info(settings: Settings | None = None) -> EnrichSchemaInfo:

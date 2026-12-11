@@ -12,7 +12,7 @@ import type {
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DataTable, type DataColumn } from "../components/DataTable";
 import { EnrichmentGraph } from "../components/EnrichmentGraph";
-import { errorMessage, formatInt, formatMB } from "../components/format";
+import { errorMessage, errorStatus, formatInt, formatMB } from "../components/format";
 import { ProgressBar, type ProgressTone } from "../components/Progress";
 import { formatWhen } from "../components/score";
 import { Button, Card, cx, Field, Notice, Page, Stat, Table, type Column } from "../components/ui";
@@ -25,9 +25,9 @@ const PREFIX_RE = /^[a-z][a-z0-9_]{0,20}_$/;
 const POLL_MS = 900;
 const IN_PROGRESS: readonly StepStatus[] = ["pending", "running"];
 
-const DEFAULT_CYPHER = `MATCH (a:Account)-[t:TX]->(b:Account)
-RETURN a, t, b
-LIMIT 600`;
+const DEFAULT_CYPHER = `MATCH (a)-[r]->(b)
+RETURN a, r, b
+LIMIT 500`;
 
 const DEFAULT_ALGORITHMS: EnrichAlgorithmId[] = [
   "pagerank", "louvain", "betweenness", "wcc", "degree", "triangles", "node2vec",
@@ -114,23 +114,21 @@ function CheckQueryBlock({ item }: { item: EnrichCheckQuery }) {
 // ---- STEP 1: SLICE & CONFIGURE GDS --------------------------------------------------------------------------
 function EnrichmentSlice({
   schema,
-  hasRun,
   starting,
   onStart,
-  onInspectRun,
 }: {
   schema: EnrichSchemaInfo | null;
-  hasRun: boolean;
   starting: boolean;
   onStart: (payload: {
     mode: EnrichSliceMode; query: string; text: string; searchLabel: string;
     k: number; hops: number; algorithms: EnrichAlgorithmId[]; prefix: string; embeddingDim: number;
   }) => void;
-  onInspectRun: () => void;
 }) {
   const [mode, setMode] = useState<EnrichSliceMode>("cypher");
   const [query, setQuery] = useState(DEFAULT_CYPHER);
-  const [text, setText] = useState("restarts on its own or asked for a person");
+  const [userEditedQuery, setUserEditedQuery] = useState(false);
+  const [text, setText] = useState("");
+  const [userEditedText, setUserEditedText] = useState(false);
   const [searchLabel, setSearchLabel] = useState("All labels");
   const [k, setK] = useState("40");
   const [hops, setHops] = useState("1");
@@ -145,21 +143,30 @@ function EnrichmentSlice({
   const presets = schema?.presets ?? [];
   const algos = schema?.algorithms?.length ? schema.algorithms : FALLBACK_ALGOS;
 
-  // Apply first Cypher preset automatically when schema loads if query is still untouched
+  // Seed default Cypher & search text from the live schema's presets as soon as schema arrives (unless user already typed!)
   const seededPreset = useRef(false);
   useEffect(() => {
     if (!seededPreset.current && presets.length > 0) {
       seededPreset.current = true;
       const firstCypher = presets.find((p) => p.mode === "cypher");
-      if (firstCypher?.query) setQuery(firstCypher.query);
+      if (firstCypher?.query && !userEditedQuery) setQuery(firstCypher.query);
+      const firstSearch = presets.find((p) => p.mode === "search");
+      if (firstSearch?.text && !userEditedText) {
+        setText(firstSearch.text);
+        setSearchLabel(firstSearch.search_label || "All labels");
+      }
     }
-  }, [presets]);
+  }, [presets, userEditedQuery, userEditedText]);
 
   const applyPreset = (p: EnrichPreset) => {
     setMode(p.mode);
-    if (p.mode === "cypher" && p.query) setQuery(p.query);
+    if (p.mode === "cypher" && p.query) {
+      setQuery(p.query);
+      setUserEditedQuery(true);
+    }
     if (p.mode === "search") {
       if (p.text) setText(p.text);
+      setUserEditedText(true);
       setSearchLabel(p.search_label || "All labels");
       setK(String(p.k || 40));
       setHops(String(p.hops ?? 1));
@@ -204,11 +211,23 @@ function EnrichmentSlice({
   const writableCount = estimate ? Object.keys(estimate.keyed_labels).length : 0;
   const runHint = missingSlice
     ?? prefixError
-    ?? (algorithms.length === 0 ? "Select at least one GDS algorithm to compute." : null)
-    ?? (!estimate ? "Estimate first. Run unlocks once you have seen the slice size." : null)
+    ?? (algorithms.length === 0 ? "Select at least one GDS algorithm below." : null)
+    ?? (!estimate ? "Step 1: Click Estimate to preview the returned nodes and merge keys." : null)
     ?? (estimate?.over_cap ? "Slice is over the safety cap. Narrow the query first." : null)
     ?? (estimate && estimate.nodes === 0 ? "The slice matched 0 nodes." : null)
     ?? (estimate && writableCount === 0 ? "No keyed labels found in this slice to merge back onto Neo4j." : null);
+
+  const triggerRun = () => onStart({
+    mode,
+    query,
+    text,
+    searchLabel,
+    k: Number(k) || 40,
+    hops: Number(hops) || 1,
+    algorithms,
+    prefix: normPrefix || "gds_",
+    embeddingDim: Number(embeddingDim) || 32,
+  });
 
   const sampleColumns: Column<EnrichSampleNode>[] = useMemo(() => {
     const cols: Column<EnrichSampleNode>[] = [
@@ -250,10 +269,9 @@ function EnrichmentSlice({
   return (
     <Page
       title="General enrichment"
-      purpose="Pull any subgraph from Neo4j by Cypher or search into a local Relate file, run Python GDS algorithms, and write the enriched properties back."
-      actions={hasRun ? <Button variant="primary" onClick={onInspectRun}>Inspect completed run &rarr;</Button> : undefined}
+      purpose="Paste any Cypher query or search to preview the subgraph, pull it into a local Relate store, run Python GDS algorithms, and write the enriched properties back to Neo4j."
     >
-      {/* Card 1: Slice selector (Cypher or Vector / Text search) */}
+      {/* Card 1: Slice selector + immediate Estimate & Run enrichment buttons right beneath the query */}
       <section className="rounded-2xl border border-[#e2e8f0] bg-[#f5f7fa] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <strong className="font-display text-base font-bold text-[#08223b]">
@@ -266,7 +284,12 @@ function EnrichmentSlice({
                 type="button"
                 role="tab"
                 aria-selected={mode === id}
-                onClick={() => { setMode(id); setEstimate(null); setProblem(null); }}
+                onClick={() => {
+                  setMode(id);
+                  if (id === "search" && !text.trim()) setText("acc_");
+                  setEstimate(null);
+                  setProblem(null);
+                }}
                 className={cx(
                   "rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-[background-color,color] duration-150",
                   mode === id ? "bg-[#08223b] text-white" : "text-[#526277] hover:text-[#0b1826]",
@@ -300,16 +323,16 @@ function EnrichmentSlice({
             <Field
               as="textarea"
               label="Cypher query"
-              rows={4}
+              rows={6}
               value={query}
               spellCheck={false}
-              onChange={(e) => { setQuery(e.target.value); setEstimate(null); }}
+              onChange={(e) => { setQuery(e.target.value); setUserEditedQuery(true); setEstimate(null); }}
               className="font-mono text-[13px]"
-              hint="Runs strictly read-only on Neo4j. Return nodes, relationships, or paths to pull into Relate."
+              hint="Runs strictly read-only on Neo4j. Return nodes, relationships, or paths (including UNION queries) to pull into Relate."
             />
             {schema && Object.keys(schema.label_keys).length > 0 && (
               <p className="text-xs text-[#526277]">
-                Keyed labels ready for write-back:{" "}
+                Keyed labels on Neo4j:{" "}
                 <span className="font-mono text-[#08223b]">
                   {Object.entries(schema.label_keys)
                     .filter(([l]) => !["LabRun", "NextActionRun", "NextActionSeed", "EnrichmentRun", "Alert", "RiskCommunity", "MapCluster", "ReplayStep"].includes(l))
@@ -326,8 +349,8 @@ function EnrichmentSlice({
               <Field
                 label="Search text"
                 value={text}
-                onChange={(e) => { setText(e.target.value); setEstimate(null); }}
-                placeholder="restarts on its own, or an account id prefix like A000"
+                onChange={(e) => { setText(e.target.value); setUserEditedText(true); setEstimate(null); }}
+                placeholder="Type an ID prefix, name, or keyword..."
                 hint={schema && (schema.vector_indexes.length > 0 || schema.fulltext_indexes.length > 0)
                   ? `Detected ${schema.vector_indexes.length} vector and ${schema.fulltext_indexes.length} full-text indexes on Neo4j.`
                   : "Matches node properties and 1-hop context read-only on Neo4j, then expands the neighborhood."}
@@ -371,11 +394,88 @@ function EnrichmentSlice({
             </div>
           </div>
         )}
+
+        {/* Primary workflow buttons placed directly beneath the query box */}
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[#e2e8f0] pt-4">
+          <Button
+            variant={estimate ? "secondary" : "primary"}
+            busy={estimating}
+            disabled={missingSlice !== null || starting}
+            onClick={doEstimate}
+          >
+            Estimate
+          </Button>
+          <Button
+            variant={estimate && runHint === null ? "primary" : "secondary"}
+            busy={starting}
+            disabled={runHint !== null || estimating}
+            onClick={triggerRun}
+          >
+            Run enrichment
+          </Button>
+          {runHint ? (
+            <span className="text-[13px] text-[#526277]">{runHint}</span>
+          ) : (
+            <span className="text-[13px] font-semibold text-[#059669]">
+              Ready: pull {formatInt(estimate!.nodes)} nodes into Relate and run {algorithms.length} GDS algorithms ({normPrefix}*).
+            </span>
+          )}
+        </div>
+
+        {problem && <div className="mt-4"><Notice kind="error" title="The estimate did not come back">{problem}</Notice></div>}
       </section>
+
+      {/* Immediate Estimate Preview directly underneath the query card */}
+      {estimate && (
+        <Card
+          title="Estimate"
+          description={estimate.note ?? "Preview of your subgraph before pulling into Relate."}
+        >
+          {estimate.over_cap && (
+            <Notice kind="warning" title="Over the cap">
+              This slice is {formatInt(estimate.nodes)} nodes and the lab will not run one over {formatInt(estimate.cap)}.
+              Tighten your query or lower k/hops, then estimate again.
+            </Notice>
+          )}
+          {estimate.unkeyed_labels.length > 0 && (
+            <Notice kind="info" title="Labels without a unique key">
+              {estimate.unkeyed_labels.join(", ")} will participate in graph structure during GDS computation, while only keyed labels are written back to Neo4j.
+            </Notice>
+          )}
+
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <Stat label="Nodes in slice" value={formatInt(estimate.nodes)} meter={pctCap} hint={`${pctCap}% of ${formatInt(estimate.cap)} cap`} />
+            <Stat label="Relationships" value={formatInt(estimate.relationships)} />
+            <Stat label="Writable labels" value={formatInt(writableCount)} hint={Object.keys(estimate.keyed_labels).join(", ") || "None"} />
+            <Stat label="Estimated memory" value={formatMB(estimate.memory_bytes)} accent="emerald" hint="Local Relate footprint" />
+          </div>
+
+          {estimate.labels.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {estimate.labels.map((l) => (
+                <span key={l.label} className={cx(
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold",
+                  l.writable ? "border-[#cbd5e1] bg-[#f5f7fa] text-[#08223b]" : "border-[#e2e8f0] bg-white text-[#526277]",
+                )}>
+                  <span>:{l.label}</span>
+                  <span className="tabular-nums text-[#526277]">{formatInt(l.count)}</span>
+                  {l.key_prop && <code className="font-mono text-[11px] text-[#059669]">({l.key_prop})</code>}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-[#08223b]">Sample nodes returned by your query</h3>
+            <Table columns={sampleColumns} rows={estimate.sample_nodes} rowKey={(n, i) => `${n.label}-${String(n.key_value ?? i)}-${i}`}
+              caption="Sample sliced nodes" empty="No nodes returned by this slice." />
+          </div>
+        </Card>
+      )}
 
       {/* Card 2: GDS Algorithms & Write-back Prefix */}
       <Card
-        title="2. Choose GDS algorithms to compute"
+        title="2. GDS algorithms & write-back properties"
         description="Runs locally on the pulled Relate subgraph using NetworkX and PyTorch Geometric, with no Neo4j GDS plugin required."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -446,99 +546,7 @@ function EnrichmentSlice({
             </Field>
           )}
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 border-t border-[#e2e8f0] pt-4">
-          <Button
-            variant={estimate ? "secondary" : "primary"}
-            busy={estimating}
-            disabled={missingSlice !== null || starting}
-            onClick={doEstimate}
-          >
-            Estimate
-          </Button>
-          <Button
-            variant={estimate && runHint === null ? "primary" : "secondary"}
-            busy={starting}
-            disabled={runHint !== null || estimating}
-            onClick={() => onStart({
-              mode,
-              query,
-              text,
-              searchLabel,
-              k: Number(k) || 40,
-              hops: Number(hops) || 1,
-              algorithms,
-              prefix: normPrefix || "gds_",
-              embeddingDim: Number(embeddingDim) || 32,
-            })}
-          >
-            Run enrichment
-          </Button>
-          {runHint ? (
-            <span className="text-[13px] text-[#526277]">{runHint}</span>
-          ) : (
-            <span className="text-[13px] font-medium text-[#059669]">
-              Ready: {algorithms.length} algorithms will stage {normPrefix}* properties on {plural(writableCount, "label")}.
-            </span>
-          )}
-        </div>
-
-        {problem && <Notice kind="error" title="The estimate did not come back">{problem}</Notice>}
       </Card>
-
-      {/* Card 3: Estimate result */}
-      {estimate ? (
-        <Card
-          title="Estimate"
-          description={estimate.note ?? "Size of this subgraph before anything is pulled or computed."}
-          actions={hasRun ? <Button variant="primary" size="sm" onClick={onInspectRun}>Inspect completed run &rarr;</Button> : undefined}
-        >
-          {estimate.over_cap && (
-            <Notice kind="warning" title="Over the cap">
-              This slice is {formatInt(estimate.nodes)} nodes and the lab will not run one over {formatInt(estimate.cap)}.
-              Tighten your query or lower k/hops, then estimate again.
-            </Notice>
-          )}
-          {estimate.unkeyed_labels.length > 0 && (
-            <Notice kind="info" title="Labels without a unique key">
-              {estimate.unkeyed_labels.join(", ")} will participate in graph structure during GDS computation, while only keyed labels are written back to Neo4j.
-            </Notice>
-          )}
-
-          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-            <Stat label="Nodes in slice" value={formatInt(estimate.nodes)} meter={pctCap} hint={`${pctCap}% of ${formatInt(estimate.cap)} cap`} />
-            <Stat label="Relationships" value={formatInt(estimate.relationships)} />
-            <Stat label="Writable labels" value={formatInt(writableCount)} hint={Object.keys(estimate.keyed_labels).join(", ") || "None"} />
-            <Stat label="Estimated memory" value={formatMB(estimate.memory_bytes)} accent="emerald" hint="Local Relate footprint" />
-          </div>
-
-          {estimate.labels.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {estimate.labels.map((l) => (
-                <span key={l.label} className={cx(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold",
-                  l.writable ? "border-[#cbd5e1] bg-[#f5f7fa] text-[#08223b]" : "border-[#e2e8f0] bg-white text-[#526277]",
-                )}>
-                  <span>:{l.label}</span>
-                  <span className="tabular-nums text-[#526277]">{formatInt(l.count)}</span>
-                  {l.key_prop && <code className="font-mono text-[11px] text-[#059669]">({l.key_prop})</code>}
-                </span>
-              ))}
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-[#08223b]">Sample nodes in this slice</h3>
-            <Table columns={sampleColumns} rows={estimate.sample_nodes} rowKey={(n, i) => `${n.label}-${String(n.key_value ?? i)}-${i}`}
-              caption="Sample sliced nodes" empty="No nodes returned by this slice." />
-          </div>
-        </Card>
-      ) : (
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white px-6 py-8 text-center">
-          <p className="font-semibold text-[#08223b]">Click Estimate to preview your subgraph and verify merge keys before pulling.</p>
-          <p className="mt-1 text-sm text-[#526277]">Read-only against Neo4j. Nothing is written until you confirm on Review and push.</p>
-        </div>
-      )}
     </Page>
   );
 }
@@ -600,7 +608,15 @@ function EnrichmentResultsView({ runId, onReview }: { runId: string; onReview: (
 
   const columns: DataColumn<EnrichNodeRow>[] = useMemo(() => {
     const cols: DataColumn<EnrichNodeRow>[] = [
-      { key: "key_value", header: "Node key", sortValue: (r) => String(r.key_value), render: (r) => <code className="font-mono font-semibold text-[#08223b]">{String(r.key_value)}</code> },
+      {
+        key: "key_value", header: "Node", sortValue: (r) => String(r.key_value),
+        render: (r) => (
+          <div>
+            <code className="font-mono font-semibold text-[#08223b]">{String(r.key_value)}</code>
+            {r.props_preview && <p className="mt-0.5 text-xs text-[#526277]">{r.props_preview}</p>}
+          </div>
+        ),
+      },
       { key: "label", header: "Label", sortValue: (r) => r.label, render: (r) => <span className="rounded-full bg-[#e8eef6] px-2.5 py-0.5 text-xs font-semibold text-[#08223b]">{r.label}</span> },
     ];
     if (algos.has("pagerank")) {
@@ -714,7 +730,7 @@ function EnrichmentResultsView({ runId, onReview }: { runId: string; onReview: (
       {/* Enriched Nodes Table */}
       <Card
         title="Enriched nodes"
-        description={`Computed ${data.prefix}* properties ready to write back to Neo4j.`}
+        description={`Computed ${data.prefix}* properties (and original node properties) ready to write back to Neo4j.`}
         actions={
           labels.length > 1 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -923,17 +939,23 @@ export default function Enrichment() {
 
   const chooseRun = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set("run", id); return n; });
 
+  // Sync valid runId to localStorage, or clear stale runId when no runs exist
   useEffect(() => {
-    if (!runId) return;
-    setEnrichRunId(runId);
-    if (fromAddress !== runId) {
-      setParams((p) => { const n = new URLSearchParams(p); n.set("run", runId); return n; }, { replace: true });
+    if (runId) {
+      setEnrichRunId(runId);
+      if (fromAddress !== runId && step !== "slice") {
+        setParams((p) => { const n = new URLSearchParams(p); n.set("run", runId); return n; }, { replace: true });
+      }
+    } else if (runs.data && runs.data.runs.length === 0) {
+      setEnrichRunId(null);
     }
-  }, [runId, fromAddress, setParams]);
+  }, [runId, fromAddress, step, runs.data, setParams]);
 
   const [seen, setSeen] = useState<{ id: string; manifest: EnrichManifest } | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const [round, setRound] = useState(0);
+  const setParamsRef = useRef(setParams);
+  setParamsRef.current = setParams;
 
   useEffect(() => {
     if (!runId) return;
@@ -946,14 +968,31 @@ export default function Enrichment() {
         setSeen({ id: runId, manifest });
         setProblem(null);
         if (IN_PROGRESS.includes(manifest.status)) timer = setTimeout(poll, POLL_MS);
-        else reloadRuns();
       } catch (e) {
-        if (live) setProblem({ id: runId, text: errorMessage(e) });
+        if (!live) return;
+        // If a stale ?run= in the URL or localStorage no longer exists (404), drop it cleanly instead of trapping the screen
+        if (errorStatus(e) === 404) {
+          setEnrichRunId(null);
+          setParamsRef.current((p) => { const n = new URLSearchParams(p); n.delete("run"); return n; }, { replace: true });
+          reloadRuns();
+          return;
+        }
+        setProblem({ id: runId, text: errorMessage(e) });
       }
     };
     void poll();
     return () => { live = false; clearTimeout(timer); };
   }, [runId, round, reloadRuns]);
+
+  // Reload the runs dropdown only when the active run transitions status (e.g. running -> done), never in a loop
+  const listedFor = useRef<{ id: string; status: StepStatus } | null>(null);
+  const seenStatus = seen && seen.id === runId ? seen.manifest.status : null;
+  useEffect(() => {
+    if (!runId || !seenStatus) return;
+    const last = listedFor.current;
+    listedFor.current = { id: runId, status: seenStatus };
+    if (last && last.id === runId && last.status !== seenStatus) reloadRuns();
+  }, [runId, seenStatus, reloadRuns]);
 
   const [starting, setStarting] = useState(false);
   const [startProblem, setStartProblem] = useState<string | null>(null);
@@ -1000,10 +1039,8 @@ export default function Enrichment() {
         {startProblem && <div className="mb-4"><Notice kind="error" title="The enrichment run did not start">{startProblem}</Notice></div>}
         <EnrichmentSlice
           schema={schema.data}
-          hasRun={Boolean(runId)}
           starting={starting}
           onStart={start}
-          onInspectRun={() => goStep("run")}
         />
       </>
     );

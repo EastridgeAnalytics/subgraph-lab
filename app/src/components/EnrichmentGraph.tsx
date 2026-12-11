@@ -167,6 +167,9 @@ export function EnrichmentGraph({
                 <p className="font-semibold text-[#ffd36a]">
                   <span className="font-mono">{displayKey(sel)}</span>
                   <span className="ml-2 font-normal text-slate-300">:{sel.label}</span>
+                  {typeof sel.props.props_preview === "string" && sel.props.props_preview && (
+                    <span className="ml-2 font-normal text-xs text-slate-300">({sel.props.props_preview})</span>
+                  )}
                 </p>
                 <button
                   type="button"

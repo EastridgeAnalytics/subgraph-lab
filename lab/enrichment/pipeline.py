@@ -41,7 +41,7 @@ from lab.writeback import stage as wb_stage
 log = get_logger("enrichment.pipeline")
 
 RESULTS_FILE = "results.json"
-GRAPH_PREVIEW_CAP = 80
+GRAPH_PREVIEW_CAP = 180
 TABLE_ROW_CAP = 500
 _OWN_MARKERS = frozenset({"LabRun", "NextActionRun", "NextActionSeed", "EnrichmentRun", "Alert", "RiskCommunity", "MapCluster", "ReplayStep"})
 _LOCK = threading.Lock()
@@ -121,55 +121,88 @@ def _pull_into_relate(run: EnrichmentRun, nodes: list[ExtractedNode], rels: list
         )
 
     conn = run.store()
-    # Create a uniform internal node key `_eid` in the local Relate run store so arbitrary heterogeneous slices load
-    # cleanly without losing any node or relationship.
-    conn.execute("CREATE CONSTRAINT IF NOT EXISTS FOR (n:SubgraphNode) REQUIRE n._eid IS UNIQUE")
-
+    label_of_eid: dict[str, str] = {}
     by_label: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for n in nodes:
-        props = {
+        label_of_eid[n.element_id] = n.primary_label
+        props: dict[str, Any] = {
             "_eid": n.element_id,
-            "_primary_label": n.primary_label,
             "_key_prop": n.key_prop or "",
             "_key_value": str(n.key_value) if n.key_value is not None else "",
             "_key_is_int": isinstance(n.key_value, int) and not isinstance(n.key_value, bool),
         }
-        # Carry scalar properties cleanly into the local Relate store
+        # Carry scalar and float-list properties cleanly into the local Relate store
         for k, v in n.props.items():
-            if not k.startswith("_") and isinstance(v, str | int | float | bool):
+            if not k.startswith("_") and (
+                isinstance(v, str | int | float | bool)
+                or (isinstance(v, list) and all(isinstance(x, int | float) and not isinstance(x, bool) for x in v))
+            ):
                 props[k] = v
         by_label[n.primary_label].append({"eid": n.element_id, "props": props})
 
     for lbl, batch_rows in by_label.items():
+        conn.execute(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{ident(lbl)}) REQUIRE n._eid IS UNIQUE")
         stmt = (
             f"UNWIND $rows AS r "
-            f"MERGE (n:SubgraphNode:{ident(lbl)} {{_eid: r.eid}}) "
+            f"MERGE (n:{ident(lbl)} {{_eid: r.eid}}) "
             f"SET n += r.props"
         )
         load_rows(conn, stmt, batch_rows)
 
-    by_rel: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    by_rel: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for r in rels:
-        by_rel[r.type].append({"s": r.start_id, "e": r.end_id})
+        s_lbl = label_of_eid.get(r.start_id)
+        e_lbl = label_of_eid.get(r.end_id)
+        if not s_lbl or not e_lbl:
+            continue
+        rprops = {
+            k: v for k, v in r.props.items()
+            if not k.startswith("_") and isinstance(v, str | int | float | bool)
+        }
+        by_rel[(s_lbl, r.type, e_lbl)].append({"s": r.start_id, "e": r.end_id, "props": rprops})
 
-    for rtype, rel_rows in by_rel.items():
+    for (s_lbl, rtype, e_lbl), rel_rows in by_rel.items():
         stmt = (
             f"UNWIND $rows AS r "
-            f"MATCH (a:SubgraphNode {{_eid: r.s}}), (b:SubgraphNode {{_eid: r.e}}) "
-            f"MERGE (a)-[:{ident(rtype)}]->(b)"
+            f"MATCH (a:{ident(s_lbl)} {{_eid: r.s}}), (b:{ident(e_lbl)} {{_eid: r.e}}) "
+            f"MERGE (a)-[rel:{ident(rtype)}]->(b) "
+            f"SET rel += r.props"
         )
         load_rows(conn, stmt, rel_rows)
 
     return label_keys
 
 
+def _props_preview(props: dict[str, Any], key_prop: str | None) -> str:
+    bits: list[str] = []
+    # Highlight ring / name / risk_score / country / status / amount first when present
+    priority = ("ring", "name", "title", "family", "model_code", "outcome", "risk_score", "country", "status")
+    ordered = sorted(
+        props.keys(),
+        key=lambda k: (priority.index(k) if k in priority else len(priority), k),
+    )
+    for k in ordered:
+        if k.startswith("_") or k == key_prop:
+            continue
+        v = props[k]
+        if v is None or isinstance(v, list | dict):
+            continue
+        s = f"{v:.3f}" if isinstance(v, float) else str(v).strip()
+        if not s:
+            continue
+        bits.append(f"{k}: {s[:36]}")
+        if len(bits) >= 3:
+            break
+    return " · ".join(bits)
+
+
 def _read_from_relate(run: EnrichmentRun) -> tuple[list[dict[str, Any]], list[tuple[str, str, str]]]:
     conn = run.store()
     raw_nodes = store_rows(
         conn,
-        "MATCH (n:SubgraphNode) "
-        "RETURN n._eid AS node_id, n._primary_label AS label, n._key_prop AS key_prop, "
-        "n._key_value AS key_value, coalesce(n._key_is_int, false) AS key_is_int",
+        "MATCH (n) WHERE n._eid IS NOT NULL "
+        "RETURN n._eid AS node_id, labels(n)[0] AS label, n._key_prop AS key_prop, "
+        "n._key_value AS key_value, coalesce(n._key_is_int, false) AS key_is_int, properties(n) AS props",
     )
     nodes: list[dict[str, Any]] = []
     for r in raw_nodes:
@@ -184,22 +217,64 @@ def _read_from_relate(run: EnrichmentRun) -> tuple[list[dict[str, Any]], list[tu
                 kv = str(kv_raw)
         else:
             kv = str(kv_raw)
-        nodes.append({"node_id": str(r["node_id"]), "label": str(r["label"]), "key_prop": kp, "key_value": kv})
+        pdict = dict(r.get("props") or {})
+        nodes.append({
+            "node_id": str(r["node_id"]),
+            "label": str(r["label"]),
+            "key_prop": kp,
+            "key_value": kv,
+            "props_preview": _props_preview(pdict, kp),
+        })
 
     raw_edges = store_rows(
         conn,
-        "MATCH (a:SubgraphNode)-[r]->(b:SubgraphNode) "
+        "MATCH (a)-[r]->(b) WHERE a._eid IS NOT NULL AND b._eid IS NOT NULL "
         "RETURN a._eid AS s, b._eid AS e, type(r) AS t",
     )
     edges = [(str(r["s"]), str(r["e"]), str(r["t"])) for r in raw_edges]
     return nodes, edges
 
 
+def _write_enrichment_to_run_store(run: EnrichmentRun, outcome: AlgoOutcome) -> None:
+    """Write computed <prefix>* properties back onto the local Relate run store too, so `relate serve` on
+    ports 7474 / 7687 / 7475 immediately exposes the enriched subgraph for inspection."""
+    prefix = run.manifest.prefix
+    algos = set(run.manifest.algorithms)
+    by_label: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for e in outcome.nodes.values():
+        p: dict[str, Any] = {}
+        if "pagerank" in algos and e.pagerank is not None:
+            p[f"{prefix}pagerank"] = float(e.pagerank)
+        if "louvain" in algos and e.community is not None:
+            p[f"{prefix}community"] = int(e.community)
+        if "betweenness" in algos and e.betweenness is not None:
+            p[f"{prefix}betweenness"] = float(e.betweenness)
+        if "wcc" in algos and e.component is not None:
+            p[f"{prefix}component"] = int(e.component)
+        if "degree" in algos and e.degree is not None:
+            p[f"{prefix}degree"] = int(e.degree)
+            p[f"{prefix}degree_centrality"] = float(e.degree_centrality or 0.0)
+        if "triangles" in algos and e.triangles is not None:
+            p[f"{prefix}triangles"] = int(e.triangles)
+            p[f"{prefix}clustering"] = float(e.clustering or 0.0)
+        if "node2vec" in algos and e.embedding is not None:
+            p[f"{prefix}embedding"] = [float(x) for x in e.embedding]
+        if p:
+            by_label[e.label].append({"eid": e.node_id, "props": p})
+
+    conn = run.store()
+    for lbl, batch_rows in by_label.items():
+        stmt = f"UNWIND $rows AS r MATCH (n:{ident(lbl)} {{_eid: r.eid}}) SET n += r.props"
+        load_rows(conn, stmt, batch_rows)
+
+
 def _build_results(
     run: EnrichmentRun,
     outcome: AlgoOutcome,
     typed_edges: list[tuple[str, str, str]],
+    previews: dict[str, str] | None = None,
 ) -> EnrichResults:
+    prev_map = previews or {}
     keyed = run.manifest.label_keys
     writable_rows: list[NodeEnrichment] = [
         e for e in outcome.nodes.values() if e.label in keyed and e.key_prop == keyed[e.label] and e.key_value is not None
@@ -228,6 +303,7 @@ def _build_results(
                 label=e.label,
                 key_prop=e.key_prop or "",
                 key_value=e.key_value if e.key_value is not None else e.node_id,
+                props_preview=prev_map.get(e.node_id, ""),
                 pagerank=e.pagerank,
                 community=e.community,
                 betweenness=e.betweenness,
@@ -267,9 +343,31 @@ def _build_results(
             )
         )
 
-    # Basic visual subgraph preview: pick top nodes by rank (up to GRAPH_PREVIEW_CAP)
+    # Basic visual subgraph preview: seed with top-ranked nodes and pull in direct neighbors up to GRAPH_PREVIEW_CAP
+    # so bridging nodes (such as Person between Account and Device) stay connected instead of leaving isolated perimeter dots.
     all_ranked = sorted(outcome.nodes.values(), key=rank_key)
-    shown_list = all_ranked[:GRAPH_PREVIEW_CAP]
+    if len(all_ranked) <= GRAPH_PREVIEW_CAP:
+        shown_list = all_ranked
+    else:
+        adj_map: dict[str, list[str]] = defaultdict(list)
+        for s, t, _ in typed_edges:
+            adj_map[s].append(t)
+            adj_map[t].append(s)
+        picked_ids: list[str] = []
+        picked_set: set[str] = set()
+        for seed_node in all_ranked:
+            if len(picked_ids) >= GRAPH_PREVIEW_CAP:
+                break
+            if seed_node.node_id not in picked_set:
+                picked_set.add(seed_node.node_id)
+                picked_ids.append(seed_node.node_id)
+            for nb in adj_map.get(seed_node.node_id, ())[:4]:
+                if len(picked_ids) >= GRAPH_PREVIEW_CAP:
+                    break
+                if nb not in picked_set and nb in outcome.nodes:
+                    picked_set.add(nb)
+                    picked_ids.append(nb)
+        shown_list = [outcome.nodes[nid] for nid in picked_ids]
     shown_ids = {e.node_id for e in shown_list}
     graph_nodes = [
         GraphNode(
@@ -277,6 +375,7 @@ def _build_results(
             label=e.label,
             props={
                 "display_key": str(e.key_value) if e.key_value is not None else e.node_id[-8:],
+                "props_preview": prev_map.get(e.node_id, ""),
                 "pagerank": e.pagerank,
                 "community": e.community,
                 "betweenness": e.betweenness,
@@ -384,6 +483,7 @@ def execute_run(run: EnrichmentRun) -> None:
             run.save()
             t1 = time.monotonic()
             rel_nodes, typed_edges = _read_from_relate(run)
+            previews = {str(r["node_id"]): str(r.get("props_preview") or "") for r in rel_nodes}
             plain_edges = [(s, t) for s, t, _ in typed_edges]
             outcome = run_algorithms(
                 rel_nodes,
@@ -392,7 +492,8 @@ def execute_run(run: EnrichmentRun) -> None:
                 embedding_dim=run.request.embedding_dim,
                 seed=settings.seed,
             )
-            results = _build_results(run, outcome, typed_edges)
+            _write_enrichment_to_run_store(run, outcome)
+            results = _build_results(run, outcome, typed_edges, previews=previews)
             (run.paths.artifacts / RESULTS_FILE).write_text(results.model_dump_json(indent=2), encoding="utf-8")
             enrich_counts: dict[str, int] = {
                 "nodes": results.enriched_nodes,
