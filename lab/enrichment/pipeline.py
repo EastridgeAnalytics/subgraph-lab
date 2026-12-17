@@ -86,6 +86,7 @@ def list_runs() -> EnrichRunsList:
                     mode=m.mode,
                     algorithms=list(m.algorithms),
                     prefix=m.prefix,
+                    weight_property=m.weight_property,
                     nodes=int(pull_counts.get("nodes", 0)),
                     relationships=int(pull_counts.get("relationships", 0)),
                     pushed=pushed,
@@ -148,22 +149,27 @@ def _pull_into_relate(run: EnrichmentRun, nodes: list[ExtractedNode], rels: list
         load_rows(conn, stmt, batch_rows)
 
     by_rel: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    seen_rtypes: set[str] = set()
     for r in rels:
         s_lbl = label_of_eid.get(r.start_id)
         e_lbl = label_of_eid.get(r.end_id)
         if not s_lbl or not e_lbl:
             continue
+        seen_rtypes.add(r.type)
         rprops = {
             k: v for k, v in r.props.items()
             if not k.startswith("_") and isinstance(v, str | int | float | bool)
         }
-        by_rel[(s_lbl, r.type, e_lbl)].append({"s": r.start_id, "e": r.end_id, "props": rprops})
+        by_rel[(s_lbl, r.type, e_lbl)].append({"rid": r.element_id, "s": r.start_id, "e": r.end_id, "props": rprops})
+
+    for rtype in sorted(seen_rtypes):
+        conn.execute(f"CREATE CONSTRAINT IF NOT EXISTS FOR ()-[r:{ident(rtype)}]-() REQUIRE r._rid IS UNIQUE")
 
     for (s_lbl, rtype, e_lbl), rel_rows in by_rel.items():
         stmt = (
             f"UNWIND $rows AS r "
             f"MATCH (a:{ident(s_lbl)} {{_eid: r.s}}), (b:{ident(e_lbl)} {{_eid: r.e}}) "
-            f"MERGE (a)-[rel:{ident(rtype)}]->(b) "
+            f"MERGE (a)-[rel:{ident(rtype)} {{_rid: r.rid}}]->(b) "
             f"SET rel += r.props"
         )
         load_rows(conn, stmt, rel_rows)
@@ -194,8 +200,9 @@ def _props_preview(props: dict[str, Any], key_prop: str | None) -> str:
     return " · ".join(bits)
 
 
-def _read_from_relate(run: EnrichmentRun) -> tuple[list[dict[str, Any]], list[tuple[str, str, str]]]:
+def _read_from_relate(run: EnrichmentRun) -> tuple[list[dict[str, Any]], list[tuple[str, str, str, float | None]]]:
     conn = run.store()
+    weight_prop = run.request.weight_property
     raw_nodes = store_rows(
         conn,
         "MATCH (n) WHERE n._eid IS NOT NULL "
@@ -227,9 +234,17 @@ def _read_from_relate(run: EnrichmentRun) -> tuple[list[dict[str, Any]], list[tu
     raw_edges = store_rows(
         conn,
         "MATCH (a)-[r]->(b) WHERE a._eid IS NOT NULL AND b._eid IS NOT NULL "
-        "RETURN a._eid AS s, b._eid AS e, type(r) AS t",
+        "RETURN a._eid AS s, b._eid AS e, type(r) AS t, properties(r) AS props",
     )
-    edges = [(str(r["s"]), str(r["e"]), str(r["t"])) for r in raw_edges]
+    edges: list[tuple[str, str, str, float | None]] = []
+    for r in raw_edges:
+        w: float | None = None
+        if weight_prop:
+            p = dict(r.get("props") or {})
+            raw_w = p.get(weight_prop)
+            if isinstance(raw_w, int | float) and not isinstance(raw_w, bool):
+                w = float(raw_w)
+        edges.append((str(r["s"]), str(r["e"]), str(r["t"]), w))
     return nodes, edges
 
 
@@ -395,6 +410,7 @@ def _build_results(
         run_id=run.id,
         prefix=run.manifest.prefix,
         algorithms=list(run.manifest.algorithms),
+        weight_property=run.manifest.weight_property,
         total_nodes=len(outcome.nodes),
         total_relationships=len(typed_edges),
         enriched_nodes=len(writable_rows),
@@ -480,13 +496,20 @@ def execute_run(run: EnrichmentRun) -> None:
             m.start("enrich")
             run.save()
             t1 = time.monotonic()
-            rel_nodes, typed_edges = _read_from_relate(run)
+            rel_nodes, raw_rel_edges = _read_from_relate(run)
             previews = {str(r["node_id"]): str(r.get("props_preview") or "") for r in rel_nodes}
-            plain_edges = [(s, t) for s, t, _ in typed_edges]
+            typed_edges = [(s, t, rtype) for s, t, rtype, _ in raw_rel_edges]
+            weight_prop = run.request.weight_property
+            algo_edges: list[tuple[str, str]] | list[tuple[str, str, float | None]] = (
+                [(s, t, w) for s, t, _, w in raw_rel_edges]
+                if weight_prop
+                else [(s, t) for s, t, _, _ in raw_rel_edges]
+            )
             outcome = run_algorithms(
                 rel_nodes,
-                plain_edges,
+                algo_edges,
                 run.request.algorithms,
+                weight_property=weight_prop,
                 embedding_dim=run.request.embedding_dim,
                 seed=settings.seed,
             )
@@ -503,8 +526,13 @@ def execute_run(run: EnrichmentRun) -> None:
                 enrich_counts["components"] = outcome.components_count
             if outcome.embedding_dim is not None:
                 enrich_counts["embedding_dim"] = outcome.embedding_dim
+            weight_note = f", weighted by {weight_prop}" if weight_prop else ""
             backend_note = f", embeddings via {outcome.embedding_backend}" if outcome.embedding_backend else ""
-            m.finish("enrich", enrich_counts, note=f"{len(run.request.algorithms)} algorithms in {time.monotonic() - t1:.1f}s{backend_note}")
+            m.finish(
+                "enrich",
+                enrich_counts,
+                note=f"{len(run.request.algorithms)} algorithms in {time.monotonic() - t1:.1f}s{weight_note}{backend_note}",
+            )
             run.save()
 
             # 3. STAGE
@@ -616,6 +644,7 @@ def review(run_id: str) -> EnrichReview:
         run_id=rev.run_id,
         prefix=run.manifest.prefix,
         algorithms=list(run.manifest.algorithms),
+        weight_property=run.manifest.weight_property,
         label_keys=dict(run.manifest.label_keys),
         plan=rev.plan,
         plan_text=rev.plan_text,

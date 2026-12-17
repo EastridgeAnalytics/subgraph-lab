@@ -121,7 +121,8 @@ function EnrichmentSlice({
   starting: boolean;
   onStart: (payload: {
     mode: EnrichSliceMode; query: string; text: string; searchLabel: string;
-    k: number; hops: number; algorithms: EnrichAlgorithmId[]; prefix: string; embeddingDim: number;
+    k: number; hops: number; algorithms: EnrichAlgorithmId[]; prefix: string;
+    weightProperty: string | null; embeddingDim: number;
   }) => void;
 }) {
   const [mode, setMode] = useState<EnrichSliceMode>("cypher");
@@ -134,6 +135,7 @@ function EnrichmentSlice({
   const [hops, setHops] = useState("1");
   const [algorithms, setAlgorithms] = useState<EnrichAlgorithmId[]>(DEFAULT_ALGORITHMS);
   const [prefixInput, setPrefixInput] = useState("gds_");
+  const [weightProperty, setWeightProperty] = useState("");
   const [embeddingDim, setEmbeddingDim] = useState("32");
 
   const [estimate, setEstimate] = useState<EnrichSliceEstimate | null>(null);
@@ -142,6 +144,14 @@ function EnrichmentSlice({
 
   const presets = schema?.presets ?? [];
   const algos = schema?.algorithms?.length ? schema.algorithms : FALLBACK_ALGOS;
+  const weightCandidates = useMemo(() => {
+    const raw = [
+      ...(estimate?.weight_property_candidates ?? []),
+      ...(schema?.weight_property_candidates ?? []),
+      ...(weightProperty ? [weightProperty] : []),
+    ];
+    return Array.from(new Set(raw));
+  }, [estimate?.weight_property_candidates, schema?.weight_property_candidates, weightProperty]);
 
   // Seed default Cypher & search text from the live schema's presets as soon as schema arrives (unless user already typed!)
   const seededPreset = useRef(false);
@@ -226,6 +236,7 @@ function EnrichmentSlice({
     hops: Number(hops) || 1,
     algorithms,
     prefix: normPrefix || "gds_",
+    weightProperty: weightProperty.trim() || null,
     embeddingDim: Number(embeddingDim) || 32,
   });
 
@@ -417,7 +428,7 @@ function EnrichmentSlice({
             <span className="text-[13px] text-[#526277]">{runHint}</span>
           ) : (
             <span className="text-[13px] font-semibold text-[#059669]">
-              Ready: pull {formatInt(estimate!.nodes)} nodes into Relate and run {algorithms.length} GDS algorithms ({normPrefix}*).
+              Ready: pull {formatInt(estimate!.nodes)} nodes into Relate and run {algorithms.length} GDS algorithms ({normPrefix}*{weightProperty ? `, weighted by ${weightProperty}` : ""}).
             </span>
           )}
         </div>
@@ -532,6 +543,20 @@ function EnrichmentSlice({
             placeholder="gds_"
             hint="Every written property starts with this prefix, so runs stay clean and retractable."
           />
+          {(algorithms.includes("pagerank") || algorithms.includes("louvain")) && (
+            <Field
+              as="select"
+              label="Edge weight property (PageRank & Louvain)"
+              value={weightProperty}
+              onChange={(e) => setWeightProperty(e.target.value)}
+              hint="Optional numeric relationship property; unweighted links default to 1.0."
+            >
+              <option value="">None (unweighted)</option>
+              {weightCandidates.map((prop) => (
+                <option key={prop} value={prop}>{prop}</option>
+              ))}
+            </Field>
+          )}
           {algorithms.includes("node2vec") && (
             <Field
               as="select"
@@ -671,7 +696,7 @@ function EnrichmentResultsView({ runId, onReview }: { runId: string; onReview: (
         <Stat label="Communities (Louvain)" value={data.communities_count != null ? formatInt(data.communities_count) : "-"}
           hint={data.components_count != null ? `${formatInt(data.components_count)} connected components` : undefined} />
         <Stat label="Top PageRank" value={data.max_pagerank != null ? data.max_pagerank.toFixed(4) : "-"} accent="crimson"
-          hint={`${formatInt(data.total_relationships)} relationships analyzed`} />
+          hint={`${formatInt(data.total_relationships)} relationships${data.weight_property ? ` · weighted by ${data.weight_property}` : " analyzed"}`} />
         <Stat label="Node2Vec vector" value={data.embedding_dim != null ? `${data.embedding_dim}-dim` : "Off"} accent="emerald"
           hint={`${data.algorithms.length} algorithms staged`} />
       </div>
@@ -998,7 +1023,8 @@ export default function Enrichment() {
   const [startProblem, setStartProblem] = useState<string | null>(null);
   const start = async (cfg: {
     mode: EnrichSliceMode; query: string; text: string; searchLabel: string;
-    k: number; hops: number; algorithms: EnrichAlgorithmId[]; prefix: string; embeddingDim: number;
+    k: number; hops: number; algorithms: EnrichAlgorithmId[]; prefix: string;
+    weightProperty: string | null; embeddingDim: number;
   }) => {
     setStarting(true);
     setStartProblem(null);
@@ -1014,6 +1040,7 @@ export default function Enrichment() {
         },
         algorithms: cfg.algorithms,
         prefix: cfg.prefix,
+        weight_property: cfg.weightProperty,
         embedding_dim: cfg.embeddingDim,
       });
       setEnrichRunId(run_id);
@@ -1076,7 +1103,11 @@ export default function Enrichment() {
             <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums text-[#08223b]">
               {manifest ? plural(manifest.algorithms.length, "algorithm") : "-"}
             </p>
-            <p className="mt-0.5 text-xs text-[#526277]">{manifest ? manifest.algorithms.join(", ") : "NetworkX + PyG"}</p>
+            <p className="mt-0.5 text-xs text-[#526277]">
+              {manifest
+                ? `${manifest.algorithms.join(", ")}${manifest.weight_property ? ` · weighted by ${manifest.weight_property}` : ""}`
+                : "NetworkX + PyG"}
+            </p>
           </div>
           <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4">
             <p className="font-display text-[15px] font-bold text-[#08223b]">Structure discovered</p>

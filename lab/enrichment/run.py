@@ -26,7 +26,13 @@ def list_enrichment_runs(data_dir: Path | None = None) -> list[str]:
     return sorted((p.name for p in root.iterdir() if (p / "manifest.json").exists()), reverse=True)
 
 
-def writeback_spec(label_keys: dict[str, str], prefix: str, algorithms: list[str], mode: str) -> WritebackSpec:
+def writeback_spec(
+    label_keys: dict[str, str],
+    prefix: str,
+    algorithms: list[str],
+    mode: str,
+    weight_property: str | None = None,
+) -> WritebackSpec:
     """Build a dynamic, strictly checked WritebackSpec for the discovered keyed labels in this enrichment run."""
     targets = tuple(
         PropertyTarget(
@@ -37,18 +43,21 @@ def writeback_spec(label_keys: dict[str, str], prefix: str, algorithms: list[str
         )
         for label, key_prop in sorted(label_keys.items())
     )
+    marker_props: dict[str, object] = {
+        "prefix": prefix,
+        "mode": mode,
+        "algorithms": list(algorithms),
+        "labels": sorted(label_keys.keys()),
+    }
+    if weight_property:
+        marker_props["weight_property"] = weight_property
     return WritebackSpec(
         name="enrichment",
         targets=targets,
         marker=RunMarker(
             label="EnrichmentRun",
             key="run_id",
-            properties={
-                "prefix": prefix,
-                "mode": mode,
-                "algorithms": list(algorithms),
-                "labels": sorted(label_keys.keys()),
-            },
+            properties=marker_props,
         ),
         confirm_hint="confirm on the General enrichment Review and push screen for {run_id}",
     )
@@ -77,6 +86,7 @@ class EnrichmentRun:
             prefix=request.prefix,
             mode=request.slice.mode,
             algorithms=list(request.algorithms),
+            weight_property=request.weight_property,
         ).save(paths.manifest)
         return cls(rid, data_dir)
 
@@ -86,6 +96,7 @@ class EnrichmentRun:
             prefix=self.manifest.prefix,
             algorithms=self.manifest.algorithms,
             mode=self.manifest.mode,
+            weight_property=self.manifest.weight_property,
         )
 
     def save(self) -> None:

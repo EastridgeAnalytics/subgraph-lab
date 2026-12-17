@@ -236,6 +236,7 @@ export interface EnrichSchemaInfo {
   labels: string[];
   relationship_types: string[];
   label_keys: Record<string, string>;
+  weight_property_candidates?: string[];
   vector_indexes: EnrichIndexInfo[];
   fulltext_indexes: EnrichIndexInfo[];
   presets: EnrichPreset[];
@@ -278,6 +279,7 @@ export interface EnrichSliceEstimate {
   labels: EnrichLabelCount[];
   keyed_labels: Record<string, string>;
   unkeyed_labels: string[];
+  weight_property_candidates?: string[];
   sample_nodes: EnrichSampleNode[];
   note?: string | null;
 }
@@ -286,6 +288,7 @@ export interface EnrichRunRequest {
   slice: EnrichSliceRequest;
   algorithms: EnrichAlgorithmId[];
   prefix: string;
+  weight_property?: string | null;
   target_labels?: string[];
   embedding_dim?: number;
 }
@@ -303,6 +306,7 @@ export interface EnrichRunSummary {
   mode: EnrichSliceMode;
   algorithms: string[];
   prefix: string;
+  weight_property?: string | null;
   nodes: number;
   relationships: number;
   pushed: boolean;
@@ -317,6 +321,7 @@ export interface EnrichManifest extends RunManifest {
   prefix: string;
   mode: EnrichSliceMode;
   algorithms: string[];
+  weight_property?: string | null;
   label_keys: Record<string, string>;
 }
 
@@ -350,6 +355,7 @@ export interface EnrichResults {
   run_id: string;
   prefix: string;
   algorithms: string[];
+  weight_property?: string | null;
   total_nodes: number;
   total_relationships: number;
   enriched_nodes: number;
@@ -374,6 +380,7 @@ export interface EnrichReview {
   run_id: string;
   prefix: string;
   algorithms: string[];
+  weight_property?: string | null;
   label_keys: Record<string, string>;
   plan: PushEntity[];
   plan_text: string;

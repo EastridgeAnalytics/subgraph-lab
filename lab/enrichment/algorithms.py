@@ -7,6 +7,7 @@ spectral/SVD fallback when torch_geometric is absent or the subgraph has no edge
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
@@ -42,12 +43,22 @@ class AlgoOutcome:
     max_pagerank: float | None = None
     embedding_dim: int | None = None
     embedding_backend: str | None = None
+    weight_property: str | None = None
 
 
 def _clean_float(v: float, digits: int = 6) -> float:
     if not math.isfinite(v):
         return 0.0
     return round(float(v), digits)
+
+
+def _clean_weight(raw: Any) -> float:
+    """Return a finite positive float edge weight, defaulting unweighted or non-positive links to 1.0."""
+    if isinstance(raw, int | float) and not isinstance(raw, bool):
+        f = float(raw)
+        if math.isfinite(f) and f > 0.0:
+            return f
+    return 1.0
 
 
 def _compute_embeddings(
@@ -110,13 +121,18 @@ def _compute_embeddings(
 
 def run_algorithms(
     node_records: list[dict[str, Any]],
-    edge_records: list[tuple[str, str]],
+    edge_records: Sequence[tuple[str, str] | tuple[str, str, float | int | None]],
     algorithms: list[AlgorithmId],
     *,
+    weight_property: str | None = None,
     embedding_dim: int = 32,
     seed: int = 42,
 ) -> AlgoOutcome:
-    """Execute the requested graph data science algorithms over the pulled subgraph."""
+    """Execute the requested graph data science algorithms over the pulled subgraph.
+
+    When `weight_property` is set or 3-tuple `(u, v, weight)` edges are passed, PageRank and Louvain incorporate
+    positive numeric edge weights (accumulating parallel edges and defaulting unweighted structural edges to `1.0`).
+    """
     algo_set = set(algorithms)
     g_dir = nx.DiGraph()
     g_undir = nx.Graph()
@@ -135,13 +151,25 @@ def run_algorithms(
             key_value=rec.get("key_value"),
         )
 
-    for u, v in edge_records:
+    use_weights = weight_property is not None or any(len(edge) >= 3 for edge in edge_records)
+    plain_edges: list[tuple[str, str]] = []
+    for edge in edge_records:
+        u, v = edge[0], edge[1]
         if u in enrichments and v in enrichments:
-            g_dir.add_edge(u, v)
+            plain_edges.append((u, v))
+            w = _clean_weight(edge[2]) if len(edge) >= 3 else 1.0
+            if use_weights and g_dir.has_edge(u, v):
+                g_dir[u][v]["weight"] += w
+            else:
+                g_dir.add_edge(u, v, weight=w)
             if u != v:
-                g_undir.add_edge(u, v)
+                if use_weights and g_undir.has_edge(u, v):
+                    g_undir[u][v]["weight"] += w
+                else:
+                    g_undir.add_edge(u, v, weight=w)
 
-    outcome = AlgoOutcome(nodes=enrichments)
+    weight_attr = "weight" if use_weights else None
+    outcome = AlgoOutcome(nodes=enrichments, weight_property=weight_property)
     n_nodes = len(node_ids)
     if n_nodes == 0:
         return outcome
@@ -150,9 +178,9 @@ def run_algorithms(
     if "pagerank" in algo_set:
         if g_dir.number_of_edges() > 0:
             try:
-                pr = nx.pagerank(g_dir, alpha=0.85, max_iter=100)
+                pr = nx.pagerank(g_dir, alpha=0.85, max_iter=100, weight=weight_attr)
             except nx.PowerIterationFailedConvergence:
-                pr = nx.pagerank(g_dir, alpha=0.85, max_iter=200, tol=1e-4)
+                pr = nx.pagerank(g_dir, alpha=0.85, max_iter=200, tol=1e-4, weight=weight_attr)
         else:
             pr = {nid: 1.0 / n_nodes for nid in node_ids}
         max_pr = 0.0
@@ -166,7 +194,7 @@ def run_algorithms(
     # 2. Louvain communities (sorted largest-first so Community 0 is the biggest)
     if "louvain" in algo_set:
         if g_undir.number_of_edges() > 0:
-            comms = list(nx.community.louvain_communities(g_undir, seed=seed))
+            comms = list(nx.community.louvain_communities(g_undir, weight=weight_attr, seed=seed))
         else:
             comms = [{nid} for nid in node_ids]
         comms.sort(key=lambda c: (-len(c), sorted(c)[0]))
@@ -211,7 +239,7 @@ def run_algorithms(
 
     # 7. Node2Vec structural embeddings
     if "node2vec" in algo_set:
-        vecs, backend = _compute_embeddings(node_ids, edge_records, dim=embedding_dim, seed=seed)
+        vecs, backend = _compute_embeddings(node_ids, plain_edges, dim=embedding_dim, seed=seed)
         for nid, vec in vecs.items():
             enrichments[nid].embedding = vec
         outcome.embedding_dim = embedding_dim

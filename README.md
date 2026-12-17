@@ -49,7 +49,13 @@ the run's id, so a run can be taken back out.
 
 ## The examples
 
-**Fraud** is on by default. A synthetic bank of 10,000 accounts holds 60 planted fraud rings and 60 honest
+**General enrichment** works on any Neo4j schema out of the box (`http://localhost:8000/enrichment`). Paste a Cypher
+query or run a search, pull the subgraph into a local Relate store, run seven Python graph algorithms (PageRank and
+Louvain with optional numeric edge weights, betweenness, connected components, degree, triangles, and Node2Vec
+embeddings), review the dry run, and write prefixed `gds_*` properties back to Neo4j.
+[How general enrichment works](architecture-docs/11-general-enrichment.md).
+
+**Fraud detection** is on by default. A synthetic bank of 10,000 accounts holds 60 planted fraud rings and 60 honest
 look-alike groups. The lab scores the communities the accounts form, and writes an explanation an analyst can
 check. The rings are planted to be found, so this shows the loop working, no more.
 [Follow one ring from the graph to a reviewed push](demo/README.md).

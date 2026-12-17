@@ -1,10 +1,14 @@
 # app
 
-The seven screens: React 18, Vite, TypeScript and Tailwind. Page
-[06](../architecture-docs/06-the-app-and-the-agent.md) says what each one shows and why.
+The screens: React 18, Vite, TypeScript and Tailwind. Pages
+[06](../architecture-docs/06-the-app-and-the-agent.md) and [11](../architecture-docs/11-general-enrichment.md) say what
+each one shows and why. The header switches across three workflows: General enrichment, Next action, and Fraud
+detection.
 
 | Screen | File | Does |
 |---|---|---|
+| General enrichment | `src/screens/Enrichment.tsx` | Slice any Neo4j graph by Cypher or search, run seven Python GDS algorithms (with optional edge weights), inspect communities and scores, and push `<prefix>*` properties back |
+| Next action | `src/screens/NextAction.tsx` | Slice conversations, map clusters, train the recommender, replay journeys, and push recommendations back |
 | Connect | `src/screens/Connect.tsx` | Test the master graph and see the route the pull will take |
 | Models | `src/screens/Models.tsx` | Pick the factors and models, read each one's code, set weights and thresholds |
 | Slice | `src/screens/Slice.tsx` | By schema, by Cypher or by search. The estimate comes first. Then Run opens |

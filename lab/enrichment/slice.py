@@ -13,6 +13,7 @@ from lab.api.errors import ApiError
 from lab.common.neo4j import neo4j_session
 from lab.common.store import estimate_memory
 from lab.enrichment.contracts import (
+    WEIGHT_PROP_RE,
     EnrichIndexInfo,
     EnrichLabelCount,
     EnrichPreset,
@@ -28,6 +29,12 @@ from lab.settings import Settings, get_settings
 _TOKEN = re.compile(r"[a-z0-9_]+")
 _OWN_MARKERS = frozenset({"LabRun", "NextActionRun", "NextActionSeed", "EnrichmentRun", "Alert", "RiskCommunity", "MapCluster", "ReplayStep"})
 _FALLBACK_KEYS = ("id", "key", "code", "name", "email", "serial")
+_WEIGHT_PRIORITY = ("amount", "weight", "count", "value", "score", "cost", "volume", "total")
+
+
+def _order_weight_props(keys: set[str]) -> list[str]:
+    clean = [k for k in keys if WEIGHT_PROP_RE.match(k)]
+    return sorted(clean, key=lambda k: (_WEIGHT_PRIORITY.index(k) if k in _WEIGHT_PRIORITY else len(_WEIGHT_PRIORITY), k))
 
 
 @dataclass
@@ -118,11 +125,24 @@ def _discover_in_session(session) -> EnrichSchemaInfo:
     except Exception:  # noqa: BLE001
         pass
 
+    num_rel_keys: set[str] = set()
+    try:
+        rel_samples = _read(session, "MATCH ()-[r]->() RETURN properties(r) AS p LIMIT 250")
+        for row in rel_samples:
+            props = row.get("p") or {}
+            if isinstance(props, dict):
+                for k, v in props.items():
+                    if isinstance(v, int | float) and not isinstance(v, bool):
+                        num_rel_keys.add(str(k))
+    except Exception:  # noqa: BLE001
+        pass
+
     presets = _build_presets(session, set(labels), set(rel_types), label_keys)
     return EnrichSchemaInfo(
         labels=labels,
         relationship_types=rel_types,
         label_keys=label_keys,
+        weight_property_candidates=_order_weight_props(num_rel_keys),
         vector_indexes=vector_indexes,
         fulltext_indexes=fulltext_indexes,
         presets=presets,
@@ -556,6 +576,13 @@ def estimate(req: EnrichSliceRequest, settings: Settings | None = None) -> Enric
         for n in sorted_nodes[:10]
     ]
 
+    slice_num_keys: set[str] = set()
+    for r in rels:
+        for k, v in r.props.items():
+            if isinstance(v, int | float) and not isinstance(v, bool):
+                slice_num_keys.add(k)
+    weight_candidates = _order_weight_props(slice_num_keys) if rels else list(schema.weight_property_candidates)
+
     n_nodes = len(nodes)
     n_rels = len(rels)
     return EnrichSliceEstimate(
@@ -569,6 +596,7 @@ def estimate(req: EnrichSliceRequest, settings: Settings | None = None) -> Enric
         labels=label_counts,
         keyed_labels=keyed_labels,
         unkeyed_labels=sorted(unkeyed_labels),
+        weight_property_candidates=weight_candidates,
         sample_nodes=sample_nodes,
         note=note,
     )

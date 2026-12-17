@@ -54,9 +54,16 @@ test("Slice supports Cypher and vector/text search modes, algorithm selection, p
   expect(await screen.findByRole("region", { name: "Estimate" })).toHaveTextContent("94");
   expect(estSpy).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "search" }));
 
-  // Run starts enrichment and navigates to step=run
+  // Select optional numeric edge weight property (discovered from schema/estimate)
+  const weightSelect = screen.getByLabelText("Edge weight property (PageRank & Louvain)");
+  expect(weightSelect).toHaveValue("");
+  fireEvent.change(weightSelect, { target: { value: "amount" } });
+  expect(weightSelect).toHaveValue("amount");
+
+  // Run starts enrichment with weight_property and navigates to step=run
   fireEvent.click(screen.getByRole("button", { name: "Run enrichment" }));
   await waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1));
+  expect(startSpy).toHaveBeenCalledWith(expect.objectContaining({ weight_property: "amount" }));
   expect(await screen.findByRole("list", { name: "Enrichment steps" })).toBeInTheDocument();
 });
 

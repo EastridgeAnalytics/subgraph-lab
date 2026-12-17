@@ -19,6 +19,7 @@ export const mockEnrichSchema: T.EnrichSchemaInfo = {
   labels: ["Account", "Device", "Conversation", "Asset", "Issue"],
   relationship_types: ["TX", "USES_DEVICE", "REPORTED", "ABOUT_ASSET"],
   label_keys: { Account: "account_id", Device: "device_id", Conversation: "conversation_id", Asset: "asset_id", Issue: "issue_id" },
+  weight_property_candidates: ["amount", "count"],
   vector_indexes: [],
   fulltext_indexes: [],
   presets: [
@@ -157,6 +158,7 @@ export function mockEnrichmentAnswer(method: string, path: string, body?: unknow
       ],
       keyed_labels: { Account: "account_id", Device: "device_id" },
       unkeyed_labels: [],
+      weight_property_candidates: ["amount", "count"],
       sample_nodes: [
         { label: "Account", key_prop: "account_id", key_value: "A0001287", preview: "country: US · status: active", score: isSearch ? 0.0312 : null, found_by: isSearch ? ["vector", "fulltext"] : [] },
         { label: "Device", key_prop: "device_id", key_value: "D0000896", preview: "os: iOS", score: isSearch ? 0.0289 : null, found_by: isSearch ? ["fulltext"] : [] },

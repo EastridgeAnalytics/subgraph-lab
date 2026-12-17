@@ -75,6 +75,7 @@ ALGORITHM_INFO: tuple[dict[str, Any], ...] = (
 )
 
 PREFIX_RE = re.compile(r"^[a-z][a-z0-9_]{0,20}_$")
+WEIGHT_PROP_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}$")
 ENRICH_STEPS = ("pull", "enrich", "stage", "review", "push")
 
 
@@ -84,6 +85,17 @@ def check_prefix(value: str) -> str:
         v = f"{v}_"
     if not PREFIX_RE.match(v):
         raise ValueError("property prefix must start with a lowercase letter, use only lowercase letters/digits/underscores, and end with '_'")
+    return v
+
+
+def check_weight_property(value: str | None) -> str | None:
+    if value is None:
+        return None
+    v = value.strip()
+    if not v:
+        return None
+    if not WEIGHT_PROP_RE.match(v):
+        raise ValueError("weight property must start with a letter and use only letters, digits, and underscores")
     return v
 
 
@@ -110,6 +122,7 @@ class EnrichSchemaInfo(BaseModel):
     labels: list[str] = Field(default_factory=list)
     relationship_types: list[str] = Field(default_factory=list)
     label_keys: dict[str, str] = Field(default_factory=dict)
+    weight_property_candidates: list[str] = Field(default_factory=list)
     vector_indexes: list[EnrichIndexInfo] = Field(default_factory=list)
     fulltext_indexes: list[EnrichIndexInfo] = Field(default_factory=list)
     presets: list[EnrichPreset] = Field(default_factory=list)
@@ -152,6 +165,7 @@ class EnrichSliceEstimate(BaseModel):
     labels: list[EnrichLabelCount] = Field(default_factory=list)
     keyed_labels: dict[str, str] = Field(default_factory=dict)
     unkeyed_labels: list[str] = Field(default_factory=list)
+    weight_property_candidates: list[str] = Field(default_factory=list)
     sample_nodes: list[EnrichSampleNode] = Field(default_factory=list)
     note: str | None = None
 
@@ -160,6 +174,7 @@ class EnrichRunRequest(BaseModel):
     slice: EnrichSliceRequest
     algorithms: list[AlgorithmId] = Field(default_factory=lambda: ["pagerank", "louvain", "betweenness", "wcc", "degree", "triangles", "node2vec"])
     prefix: str = "gds_"
+    weight_property: str | None = None
     target_labels: list[str] = Field(default_factory=list)
     embedding_dim: int = Field(default=32, ge=8, le=128)
 
@@ -167,6 +182,11 @@ class EnrichRunRequest(BaseModel):
     @classmethod
     def _valid_prefix(cls, v: str) -> str:
         return check_prefix(v)
+
+    @field_validator("weight_property")
+    @classmethod
+    def _valid_weight_property(cls, v: str | None) -> str | None:
+        return check_weight_property(v)
 
     @field_validator("algorithms")
     @classmethod
@@ -190,6 +210,7 @@ class EnrichRunSummary(BaseModel):
     mode: SliceMode = "cypher"
     algorithms: list[str] = Field(default_factory=list)
     prefix: str = "gds_"
+    weight_property: str | None = None
     nodes: int = 0
     relationships: int = 0
     pushed: bool = False
@@ -206,6 +227,7 @@ class EnrichManifest(RunManifest):
     prefix: str = "gds_"
     mode: SliceMode = "cypher"
     algorithms: list[str] = Field(default_factory=list)
+    weight_property: str | None = None
     label_keys: dict[str, str] = Field(default_factory=dict)
     steps: list[Step] = Field(default_factory=lambda: [Step(name=n) for n in ENRICH_STEPS])
 
@@ -240,6 +262,7 @@ class EnrichResults(BaseModel):
     run_id: str
     prefix: str
     algorithms: list[str]
+    weight_property: str | None = None
     total_nodes: int
     total_relationships: int
     enriched_nodes: int
@@ -264,6 +287,7 @@ class EnrichReview(BaseModel):
     run_id: str
     prefix: str
     algorithms: list[str]
+    weight_property: str | None = None
     label_keys: dict[str, str] = Field(default_factory=dict)
     plan: list[PushEntity]
     plan_text: str
